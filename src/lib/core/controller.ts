@@ -157,4 +157,8 @@ export class FamilyTreeController {
       .map(r => this.persons.get(r.fromId.toString())!)
       .filter(Boolean);
   }
+
+  public getAllPersons(): Person[] {
+    return Array.from(this.persons.values());
+  }
 }
