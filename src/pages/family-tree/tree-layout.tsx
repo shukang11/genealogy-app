@@ -1,13 +1,16 @@
 import { Component, JSX, onMount } from 'solid-js';
-import { hierarchy, tree } from 'd3-hierarchy';
+import { hierarchy } from 'd3-hierarchy';
 import { zoom, zoomIdentity } from 'd3-zoom';
 import { select } from 'd3-selection';
 import type { D3ZoomEvent } from 'd3-zoom';
-import { TreeNode } from '../../lib/core/type';
+import { TreeNode as TreeNodeType } from '../../lib/core/type';
+import { TreeNode } from './components/TreeNode';
+import { GenerationLabel } from './components/GenerationLabel';
+import { createCustomLayout, generateLinkPath } from './utils/treeLayout';
 
 export function createTreeLayout(
-  data: TreeNode, 
-  NodeComponent: Component<{ node: TreeNode }>
+  data: TreeNodeType, 
+  NodeComponent: Component<{ node: TreeNodeType }>
 ): JSX.Element {
   let svgRef: SVGSVGElement | undefined;
   
@@ -20,121 +23,25 @@ export function createTreeLayout(
     depthCount.set(node.depth, (depthCount.get(node.depth) || 0) + 1);
   });
 
-  // 自定义布局函数
-  function customLayout(root: any) {
-    const dx = 200; // 代际间距（水平间距）
-    const dy = 100; // 同代节点间距（垂直间距）
-    const startY = 100; // 每代起始的Y坐标
-    
-    // 为每个节点分配位置
-    root.descendants().forEach((node: any) => {
-      // 水平位置由深度决定，所有同代节点的x坐标相同
-      node.y = node.depth * dx;
-      
-      // 找出同深度的所有节点
-      const nodesAtDepth = root.descendants()
-        .filter((n: any) => n.depth === node.depth)
-        .sort((a: any, b: any) => {
-          // 可以根据需要添加排序逻辑
-          return a.data.person.birthDate?.localeCompare(b.data.person.birthDate || '') || 0;
-        });
-      
-      // 获取当前节点在同深度节点中的索引
-      const index = nodesAtDepth.indexOf(node);
-      
-      // 垂直位置：每代都从相同的Y坐标开始，然后按索引递增
-      node.x = startY + (index * dy);
-    });
-
-    return root;
-  }
-
   // 应用自定义布局
-  const nodes = customLayout(root);
+  const nodes = createCustomLayout(root);
   
-  // 修改连接线生成函数
-  function generateLinkPath(source: any, target: any): string {
-    const sourceX = source.x;
-    const sourceY = source.y;
-    const targetX = target.x;
-    const targetY = target.y;
-    
-    // 控制点的水平偏移量
-    const deltaX = (targetY - sourceY) * 0.4;
-    
-    // 使用三次贝塞尔曲线
-    return `
-      M ${sourceY} ${sourceX}
-      C ${sourceY + deltaX} ${sourceX},
-        ${targetY - deltaX} ${targetX},
-        ${targetY} ${targetX}
-    `;
+  // 渲染连接线
+  function renderLinks() {
+    return nodes.descendants().map((node: any) => {
+      if (!node.parent) return null;
+      return (
+        <path
+          d={generateLinkPath(node.parent, node)}
+          stroke="#999"
+          stroke-width="1.5"
+          fill="none"
+          class="tree-connection"
+        />
+      );
+    });
   }
-
-  function renderNode(node: any): JSX.Element {
-    const x = node.x;
-    const y = node.y;
-
-    return (
-      <>
-        {node.children?.map((child: any) => (
-          <>
-            <path
-              d={generateLinkPath(node, child)}
-              stroke="#999"
-              stroke-width="1.5"
-              fill="none"
-              class="tree-connection"
-              style={{
-                "stroke-dasharray": "none",  // 移除虚线效果
-                "transition": "stroke-width 0.3s ease, opacity 0.3s ease"  // 添加过渡效果
-              }}
-            />
-            {renderNode(child)}
-          </>
-        ))}
-
-        <g transform={`translate(${y},${x})`}>
-          <circle 
-            r="24" 
-            fill="white" 
-            stroke={node.data.person.gender === 0 ? "#4a9eff" : "#ff4a4a"}
-            stroke-width="2"
-            class="node-circle"
-          />
-          <circle 
-            r="22" 
-            fill={node.data.person.gender === 0 ? "#4a9eff" : "#ff4a4a"}
-            opacity="0.9"
-          />
-          <text
-            text-anchor="middle"
-            dy="5"
-            fill="white"
-            style={{ 
-              "font-size": "12px",
-              "font-weight": "bold",
-              "text-shadow": "0 1px 2px rgba(0,0,0,0.2)"
-            }}
-          >
-            {node.data.person.firstName}
-          </text>
-          
-          <text
-            text-anchor="middle"
-            y="30"
-            fill="#666"
-            style={{ 
-              "font-size": "10px"
-            }}
-          >
-            {node.data.person.birthDate?.slice(0,4)}
-          </text>
-        </g>
-      </>
-    );
-  }
-
+  
   onMount(() => {
     if (!svgRef) return;
 
@@ -200,7 +107,18 @@ export function createTreeLayout(
         </text>
         
         <g class="zoom-container">
-          {nodes && renderNode(nodes)}
+          {/* 先渲染代数标识 */}
+          {Array.from(depthCount.entries()).map(([depth, count]) => (
+            <GenerationLabel depth={depth} y={depth * 200} />
+          ))}
+          
+          {/* 渲染连接线 */}
+          {renderLinks()}
+          
+          {/* 最后渲染树节点，确保节点在连线上层 */}
+          {nodes && nodes.descendants().map((node: any) => (
+            <TreeNode node={node.data} x={node.x} y={node.y} />
+          ))}
         </g>
       </svg>
     </div>

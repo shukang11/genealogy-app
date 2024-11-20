@@ -46,3 +46,24 @@
 }
 
 /* 移除了 g 元素的过渡效果，因为它会导致拖动时的闪动 */
+
+.shared-card {
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.05));
+  transition: all 0.3s ease;
+}
+
+.shared-card:hover {
+  filter: drop-shadow(0 4px 8px rgba(0,0,0,0.1));
+}
+
+.node-circle {
+  transition: all 0.3s ease;
+}
+
+g:hover .node-circle {
+  transform: scale(1.05);
+}
+
+.spouse-card {
+  filter: drop-shadow(0 1px 3px rgba(0,0,0,0.1));
+}
