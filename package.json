@@ -1,34 +1,24 @@
 {
   "name": "genealogy-app",
-  "version": "0.1.0",
-  "description": "",
-  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Modern genealogy application with React + Bun + Prisma",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
-    "start": "vite",
-    "dev": "vite",
-    "build": "vite build",
-    "serve": "vite preview",
-    "tauri": "tauri"
-  },
-  "license": "MIT",
-  "dependencies": {
-    "@hope-ui/solid": "^0.6.7",
-    "@solidjs/router": "^0.15.1",
-    "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-shell": "^2",
-    "@types/d3-hierarchy": "^3.1.7",
-    "@types/d3-selection": "^3.0.11",
-    "@types/d3-zoom": "^3.0.8",
-    "d3": "^7.9.0",
-    "d3-hierarchy": "^3.1.2",
-    "d3-selection": "^3.0.0",
-    "d3-zoom": "^3.0.0",
-    "solid-js": "^1.7.8"
+    "dev": "bun run --filter=\"*\" dev",
+    "build": "bun run --filter=\"*\" build",
+    "test": "bun run --filter=\"*\" test",
+    "lint": "bun run --filter=\"*\" lint",
+    "db:generate": "bun run --filter=\"@genealogy/database\" generate",
+    "db:push": "bun run --filter=\"@genealogy/database\" push",
+    "db:studio": "bun run --filter=\"@genealogy/database\" studio"
   },
   "devDependencies": {
-    "typescript": "^5.2.2",
-    "vite": "^5.3.1",
-    "vite-plugin-solid": "^2.8.0",
-    "@tauri-apps/cli": "^2"
-  }
+    "@types/bun": "latest",
+    "typescript": "^5.0.0"
+  },
+  "packageManager": "bun@1.0.0"
 }
