@@ -1,13 +1,24 @@
 import Fastify from 'fastify'
+import multipart from '@fastify/multipart'
 import { connectDatabase, disconnectDatabase } from './database'
 import { authMiddleware } from './auth/auth.service'
 import { responseHandler } from './utils/responseHandler'
 import { errorHandler, notFoundHandler } from './utils/errorHandler'
 import authRoutes from './auth/auth.routes'
+import personsRoutes from './persons/persons.routes'
+import relationshipsRoutes from './relationships/relationships.routes'
+import familiesRoutes from './families/families.routes'
+import eventsRoutes from './events/events.routes'
+import mediaRoutes from './media/media.routes'
+import searchRoutes from './search/search.routes'
+import statsRoutes from './stats/stats.routes'
 
 const fastify = Fastify({
   logger: true
 })
+
+// 注册文件上传插件
+fastify.register(multipart)
 
 // 注册全局中间件
 fastify.addHook('preHandler', responseHandler)
@@ -19,6 +30,13 @@ fastify.decorate('authMiddleware', authMiddleware)
 
 // 注册路由
 fastify.register(authRoutes, { prefix: '/api/v1/auth' })
+fastify.register(personsRoutes, { prefix: '/api/v1/persons' })
+fastify.register(relationshipsRoutes, { prefix: '/api/v1/relationships' })
+fastify.register(familiesRoutes, { prefix: '/api/v1/families' })
+fastify.register(eventsRoutes, { prefix: '/api/v1/events' })
+fastify.register(mediaRoutes, { prefix: '/api/v1/media' })
+fastify.register(searchRoutes, { prefix: '/api/v1/search' })
+fastify.register(statsRoutes, { prefix: '/api/v1/stats' })
 
 // Health check
 fastify.get('/', async (request, reply) => {

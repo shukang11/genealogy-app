@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "bun --watch src/index.ts",
-    "build": "bun build src/index.ts --outdir dist",
+    "build": "bun build src/index.ts --outdir dist --target node",
     "start": "bun dist/index.js"
   },
   "dependencies": {
+    "@fastify/multipart": "^9.0.0",
     "@genealogy/database": "workspace:*",
     "@genealogy/types": "workspace:*",
     "@genealogy/utils": "workspace:*",
