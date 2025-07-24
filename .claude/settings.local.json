@@ -5,7 +5,8 @@
       "Bash(mkdir:*)",
       "Bash(bun install:*)",
       "Bash(bunx prisma init:*)",
-      "Bash(bun add:*)"
+      "Bash(bun add:*)",
+      "Bash(bunx:*)"
     ],
     "deny": []
   }
