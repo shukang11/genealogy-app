@@ -5,11 +5,16 @@ pub mod services;
 
 pub use database::*;
 pub use errors::*;
-pub use services::*;
+pub use services::{
+    EventService, FamilyService, MediaService, PersonService, ProjectService, RelationshipService,
+};
 
 // Re-export commonly used types
 pub use genealogy_database::entities;
-pub use genealogy_types::*;
+pub use genealogy_types::{
+    event::*, family::*, media::*, person::*, project::*, relationship::*,
+    GenealogyError,
+};
 
 use sea_orm::entity::prelude::DatabaseConnection;
 use sea_orm::{ConnectOptions, Database};

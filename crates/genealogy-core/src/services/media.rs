@@ -1,9 +1,9 @@
 use crate::errors::{GenealogyError, Result};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use genealogy_database::entities::{Media, media};
 use genealogy_types::media::{CreateMediaInput, MediaSchema, MediaType, UpdateMediaInput};
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect, Set,
 };
 use uuid::Uuid;
 
@@ -80,7 +80,7 @@ impl MediaService {
 
     pub async fn find_by_type(&self, media_type: MediaType) -> Result<Vec<MediaSchema>> {
         let media_items = Media::find()
-            .filter(media::Column::MediaType.eq(media_type.to_string()))
+            .filter(media::Column::MediaType.eq(String::from(media_type)))
             .order_by_desc(media::Column::CreatedAt)
             .all(&self.db)
             .await?;
@@ -106,30 +106,30 @@ impl MediaService {
 
         let mut active_model = media::ActiveModel {
             id: Set(existing.id),
-            updated_at: Set(Utc::now()),
+            updated_at: Set(Utc::now().naive_utc()),
             ..Default::default()
         };
 
         if let Some(title) = input.title {
-            active_model.title = Set(title);
+            active_model.title = Set(Some(title));
         }
         if let Some(description) = input.description {
-            active_model.description = Set(description);
+            active_model.description = Set(Some(description));
         }
         if let Some(capture_date) = input.capture_date {
-            active_model.capture_date = Set(capture_date);
+            active_model.capture_date = Set(Some(capture_date.naive_utc()));
         }
         if let Some(privacy) = input.privacy {
             active_model.privacy = Set(privacy.to_string());
         }
         if let Some(person_id) = input.person_id {
-            active_model.person_id = Set(person_id);
+            active_model.person_id = Set(Some(person_id));
         }
         if let Some(event_id) = input.event_id {
-            active_model.event_id = Set(event_id);
+            active_model.event_id = Set(Some(event_id));
         }
         if let Some(family_id) = input.family_id {
-            active_model.family_id = Set(family_id);
+            active_model.family_id = Set(Some(family_id));
         }
 
         let media_item = active_model.update(&self.db).await?;
@@ -169,7 +169,7 @@ impl MediaService {
 
     pub async fn count_by_type(&self, media_type: MediaType) -> Result<u64> {
         let count = Media::find()
-            .filter(media::Column::MediaType.eq(media_type.to_string()))
+            .filter(media::Column::MediaType.eq(String::from(media_type)))
             .count(&self.db)
             .await?;
         Ok(count)
@@ -235,10 +235,10 @@ impl MediaService {
             media_type: db_media.media_type.parse().unwrap_or_default(),
             title: db_media.title,
             description: db_media.description,
-            capture_date: db_media.capture_date,
+            capture_date: db_media.capture_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             privacy: db_media.privacy.parse().unwrap_or_default(),
-            created_at: db_media.created_at,
-            updated_at: db_media.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_media.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_media.updated_at, Utc),
         }
     }
 
@@ -253,13 +253,13 @@ impl MediaService {
                 file_path: Set(domain_media.file_path.clone()),
                 file_size: Set(domain_media.file_size),
                 mime_type: Set(domain_media.mime_type.clone()),
-                media_type: Set(domain_media.media_type.to_string()),
+                media_type: Set(String::from(domain_media.media_type.clone())),
                 title: Set(domain_media.title.clone()),
                 description: Set(domain_media.description.clone()),
-                capture_date: Set(domain_media.capture_date),
+                capture_date: Set(domain_media.capture_date.map(|dt| dt.naive_utc())),
                 privacy: Set(domain_media.privacy.to_string()),
-                created_at: Set(domain_media.created_at),
-                updated_at: Set(domain_media.updated_at),
+                created_at: Set(domain_media.created_at.naive_utc()),
+                updated_at: Set(domain_media.updated_at.naive_utc()),
             }
         } else {
             media::ActiveModel {
@@ -271,12 +271,12 @@ impl MediaService {
                 file_path: Set(domain_media.file_path.clone()),
                 file_size: Set(domain_media.file_size),
                 mime_type: Set(domain_media.mime_type.clone()),
-                media_type: Set(domain_media.media_type.to_string()),
+                media_type: Set(String::from(domain_media.media_type.clone())),
                 title: Set(domain_media.title.clone()),
                 description: Set(domain_media.description.clone()),
-                capture_date: Set(domain_media.capture_date),
+                capture_date: Set(domain_media.capture_date.map(|dt| dt.naive_utc())),
                 privacy: Set(domain_media.privacy.to_string()),
-                updated_at: Set(Utc::now()),
+                updated_at: Set(Utc::now().naive_utc()),
                 ..Default::default()
             }
         }

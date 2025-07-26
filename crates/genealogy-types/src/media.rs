@@ -1,15 +1,29 @@
 use crate::common::Privacy;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use std::str::FromStr;
+use std::fmt;
 use uuid::Uuid;
 
 /// Types of media files
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub enum MediaType {
     Photo,
+    #[default]
     Document,
     Video,
     Audio,
+}
+
+impl fmt::Display for MediaType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            MediaType::Photo => write!(f, "photo"),
+            MediaType::Document => write!(f, "document"),
+            MediaType::Video => write!(f, "video"),
+            MediaType::Audio => write!(f, "audio"),
+        }  
+    }
 }
 
 /// Domain model for media files
@@ -164,6 +178,20 @@ impl From<String> for MediaType {
             "video" => MediaType::Video,
             "audio" => MediaType::Audio,
             _ => MediaType::Document, // default
+        }
+    }
+}
+
+impl FromStr for MediaType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "photo" => Ok(MediaType::Photo),
+            "document" => Ok(MediaType::Document),
+            "video" => Ok(MediaType::Video),
+            "audio" => Ok(MediaType::Audio),
+            _ => Ok(MediaType::Document), // default, no error
         }
     }
 }

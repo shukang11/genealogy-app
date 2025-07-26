@@ -1,12 +1,12 @@
-use crate::errors::{GenealogyError, Result};
+use crate::errors::Result;
 use crate::services::{EventService, FamilyService, MediaService, PersonService};
-use chrono::{DateTime, Utc};
-use genealogy_database::entities::{Event, Family, Media, Person, event, family, media, person};
+use chrono::{Utc, Datelike};
+use genealogy_database::entities::{Event, Family, Media, Person, media, person};
 use genealogy_types::event::EventSchema;
 use genealogy_types::event::EventType;
 use genealogy_types::media::MediaType;
 use genealogy_types::person::PersonSchema;
-use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder, QuerySelect};
+use sea_orm::{ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 

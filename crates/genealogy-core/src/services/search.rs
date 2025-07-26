@@ -1,11 +1,11 @@
-use sea_orm::{DatabaseConnection, EntityTrait, QueryFilter, ColumnTrait, QueryOrder};
-use crate::errors::{GenealogyError, Result};
+use sea_orm::{DatabaseConnection, EntityTrait, QueryFilter, ColumnTrait, QueryOrder, QuerySelect};
+use crate::errors::Result;
 use genealogy_database::entities::{person, family, event, Person, Family, Event};
 use genealogy_types::person::PersonSchema;
 use genealogy_types::family::FamilySchema;
 use genealogy_types::event::EventSchema;
-use uuid::Uuid;
 use serde::{Deserialize, Serialize};
+use chrono::{DateTime, Utc, TimeZone};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct SearchResults {
@@ -294,8 +294,8 @@ impl SearchService {
             last_name: db_person.last_name,
             middle_name: db_person.middle_name,
             gender: db_person.gender.parse().unwrap_or(Gender::Unknown),
-            birth_date: db_person.birth_date,
-            death_date: db_person.death_date,
+            birth_date: db_person.birth_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            death_date: db_person.death_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             birth_place: db_person.birth_place,
             death_place: db_person.death_place,
             occupation: db_person.occupation,
@@ -303,8 +303,8 @@ impl SearchService {
             avatar: db_person.avatar,
             is_living: db_person.is_living,
             privacy: db_person.privacy.parse().unwrap_or(Privacy::Public),
-            created_at: db_person.created_at,
-            updated_at: db_person.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_person.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_person.updated_at, Utc),
         }
     }
 
@@ -315,13 +315,13 @@ impl SearchService {
             id: db_family.id,
             family_name: db_family.family_name,
             description: db_family.description,
-            founded_date: db_family.founded_date,
+            founded_date: db_family.founded_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             origin: db_family.origin,
             motto: db_family.motto,
             coat_of_arms: db_family.coat_of_arms,
             privacy: db_family.privacy.parse().unwrap_or(Privacy::Public),
-            created_at: db_family.created_at,
-            updated_at: db_family.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_family.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_family.updated_at, Utc),
         }
     }
 
@@ -334,12 +334,12 @@ impl SearchService {
             event_type: db_event.event_type.parse().unwrap_or_default(),
             title: db_event.title,
             description: db_event.description,
-            event_date: db_event.event_date,
+            event_date: db_event.event_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             location: db_event.location,
             source: db_event.source,
             certainty: db_event.certainty.parse().unwrap_or(Certainty::Unknown),
-            created_at: db_event.created_at,
-            updated_at: db_event.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_event.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_event.updated_at, Utc),
         }
     }
 }

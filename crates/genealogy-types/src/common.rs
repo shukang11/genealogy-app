@@ -53,6 +53,12 @@ impl Default for Certainty {
     }
 }
 
+impl Default for FamilyRole {
+    fn default() -> Self {
+        FamilyRole::Member
+    }
+}
+
 impl From<Privacy> for String {
     fn from(privacy: Privacy) -> Self {
         match privacy {
@@ -95,6 +101,34 @@ impl From<String> for Gender {
     }
 }
 
+impl Display for Gender {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(f, "{}", String::from(self.clone()))
+    }
+}
+
+impl FromStr for Gender {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(s.to_string()))
+    }
+}
+
+impl Display for Privacy {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(f, "{}", String::from(self.clone()))
+    }
+}
+
+impl FromStr for Privacy {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(s.to_string()))
+    }
+}
+
 impl From<Certainty> for String {
     fn from(certainty: Certainty) -> Self {
         match certainty {
@@ -125,6 +159,20 @@ impl Display for Certainty {
 }
 
 impl FromStr for Certainty {
+    type Err = ();
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        Ok(Self::from(s.to_string()))
+    }
+}
+
+impl Display for FamilyRole {
+    fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
+        write!(f, "{}", String::from(self.clone()))
+    }
+}
+
+impl FromStr for FamilyRole {
     type Err = ();
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {

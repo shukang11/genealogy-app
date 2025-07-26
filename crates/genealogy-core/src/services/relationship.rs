@@ -1,5 +1,5 @@
 use crate::errors::{GenealogyError, Result};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use genealogy_database::entities::{Relationship, relationship};
 use genealogy_types::relationship::{
     CreateRelationshipInput, Relationship as RelationshipSchema, RelationshipType,
@@ -80,7 +80,7 @@ impl RelationshipService {
 
         let mut active_model = relationship::ActiveModel {
             id: Set(existing.id),
-            updated_at: Set(Utc::now()),
+            updated_at: Set(Utc::now().naive_utc()),
             ..Default::default()
         };
 
@@ -88,13 +88,13 @@ impl RelationshipService {
             active_model.relationship_type = Set(relationship_type.to_string());
         }
         if let Some(start_date) = input.start_date {
-            active_model.start_date = Set(start_date);
+            active_model.start_date = Set(Some(start_date.naive_utc()));
         }
         if let Some(end_date) = input.end_date {
-            active_model.end_date = Set(end_date);
+            active_model.end_date = Set(Some(end_date.naive_utc()));
         }
         if let Some(notes) = input.notes {
-            active_model.notes = Set(notes);
+            active_model.notes = Set(Some(notes));
         }
 
         let relationship = active_model.update(&self.db).await?;
@@ -151,11 +151,11 @@ impl RelationshipService {
                 .relationship_type
                 .parse()
                 .unwrap_or_default(),
-            start_date: db_relationship.start_date,
-            end_date: db_relationship.end_date,
+            start_date: db_relationship.start_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            end_date: db_relationship.end_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             notes: db_relationship.notes,
-            created_at: db_relationship.created_at,
-            updated_at: db_relationship.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_relationship.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_relationship.updated_at, Utc),
         }
     }
 
@@ -170,11 +170,11 @@ impl RelationshipService {
                 person1_id: Set(domain_relationship.person1_id),
                 person2_id: Set(domain_relationship.person2_id),
                 relationship_type: Set(domain_relationship.relationship_type.to_string()),
-                start_date: Set(domain_relationship.start_date),
-                end_date: Set(domain_relationship.end_date),
+                start_date: Set(domain_relationship.start_date.map(|dt| dt.naive_utc())),
+                end_date: Set(domain_relationship.end_date.map(|dt| dt.naive_utc())),
                 notes: Set(domain_relationship.notes.clone()),
-                created_at: Set(domain_relationship.created_at),
-                updated_at: Set(domain_relationship.updated_at),
+                created_at: Set(domain_relationship.created_at.naive_utc()),
+                updated_at: Set(domain_relationship.updated_at.naive_utc()),
             }
         } else {
             relationship::ActiveModel {
@@ -182,10 +182,10 @@ impl RelationshipService {
                 person1_id: Set(domain_relationship.person1_id),
                 person2_id: Set(domain_relationship.person2_id),
                 relationship_type: Set(domain_relationship.relationship_type.to_string()),
-                start_date: Set(domain_relationship.start_date),
-                end_date: Set(domain_relationship.end_date),
+                start_date: Set(domain_relationship.start_date.map(|dt| dt.naive_utc())),
+                end_date: Set(domain_relationship.end_date.map(|dt| dt.naive_utc())),
                 notes: Set(domain_relationship.notes.clone()),
-                updated_at: Set(Utc::now()),
+                updated_at: Set(Utc::now().naive_utc()),
                 ..Default::default()
             }
         }

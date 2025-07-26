@@ -1,12 +1,11 @@
 use crate::errors::{GenealogyError, Result};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use genealogy_database::entities::{Family, FamilyMember, family, family_member};
 use genealogy_types::family::{
     AddFamilyMemberInput, CreateFamilyInput, FamilyMemberSchema, FamilySchema, UpdateFamilyInput,
 };
-use genealogy_types::person::PersonSchema;
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, QueryOrder,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, PaginatorTrait, QueryFilter, QueryOrder,
     QuerySelect, Set,
 };
 use uuid::Uuid;
@@ -49,7 +48,7 @@ impl FamilyService {
 
         let mut active_model = family::ActiveModel {
             id: Set(existing.id),
-            updated_at: Set(Utc::now()),
+            updated_at: Set(Utc::now().naive_utc()),
             ..Default::default()
         };
 
@@ -57,19 +56,19 @@ impl FamilyService {
             active_model.family_name = Set(family_name);
         }
         if let Some(description) = input.description {
-            active_model.description = Set(description);
+            active_model.description = Set(Some(description));
         }
         if let Some(founded_date) = input.founded_date {
-            active_model.founded_date = Set(founded_date);
+            active_model.founded_date = Set(Some(founded_date.naive_utc()));
         }
         if let Some(origin) = input.origin {
-            active_model.origin = Set(origin);
+            active_model.origin = Set(Some(origin));
         }
         if let Some(motto) = input.motto {
-            active_model.motto = Set(motto);
+            active_model.motto = Set(Some(motto));
         }
         if let Some(coat_of_arms) = input.coat_of_arms {
-            active_model.coat_of_arms = Set(coat_of_arms);
+            active_model.coat_of_arms = Set(Some(coat_of_arms));
         }
         if let Some(privacy) = input.privacy {
             active_model.privacy = Set(privacy.to_string());
@@ -160,7 +159,7 @@ impl FamilyService {
         use sea_orm::{JoinType, RelationTrait};
 
         let families = Family::find()
-            .join(JoinType::InnerJoin, family::Relation::FamilyMember.def())
+            .join(JoinType::InnerJoin, family::Relation::FamilyMembers.def())
             .filter(family_member::Column::PersonId.eq(person_id))
             .all(&self.db)
             .await?;
@@ -196,13 +195,13 @@ impl FamilyService {
             id: db_family.id,
             family_name: db_family.family_name,
             description: db_family.description,
-            founded_date: db_family.founded_date,
+            founded_date: db_family.founded_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             origin: db_family.origin,
             motto: db_family.motto,
             coat_of_arms: db_family.coat_of_arms,
             privacy: db_family.privacy.parse().unwrap_or_default(),
-            created_at: db_family.created_at,
-            updated_at: db_family.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_family.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_family.updated_at, Utc),
         }
     }
 
@@ -216,25 +215,25 @@ impl FamilyService {
                 id: Set(domain_family.id),
                 family_name: Set(domain_family.family_name.clone()),
                 description: Set(domain_family.description.clone()),
-                founded_date: Set(domain_family.founded_date),
+                founded_date: Set(domain_family.founded_date.map(|dt| dt.naive_utc())),
                 origin: Set(domain_family.origin.clone()),
                 motto: Set(domain_family.motto.clone()),
                 coat_of_arms: Set(domain_family.coat_of_arms.clone()),
                 privacy: Set(domain_family.privacy.to_string()),
-                created_at: Set(domain_family.created_at),
-                updated_at: Set(domain_family.updated_at),
+                created_at: Set(domain_family.created_at.naive_utc()),
+                updated_at: Set(domain_family.updated_at.naive_utc()),
             }
         } else {
             family::ActiveModel {
                 id: Set(domain_family.id),
                 family_name: Set(domain_family.family_name.clone()),
                 description: Set(domain_family.description.clone()),
-                founded_date: Set(domain_family.founded_date),
+                founded_date: Set(domain_family.founded_date.map(|dt| dt.naive_utc())),
                 origin: Set(domain_family.origin.clone()),
                 motto: Set(domain_family.motto.clone()),
                 coat_of_arms: Set(domain_family.coat_of_arms.clone()),
                 privacy: Set(domain_family.privacy.to_string()),
-                updated_at: Set(Utc::now()),
+                updated_at: Set(Utc::now().naive_utc()),
                 ..Default::default()
             }
         }
@@ -246,9 +245,9 @@ impl FamilyService {
             family_id: db_member.family_id,
             person_id: db_member.person_id,
             role: db_member.role.parse().unwrap_or_default(),
-            joined_date: db_member.joined_date,
+            joined_date: db_member.joined_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             notes: db_member.notes,
-            created_at: db_member.created_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_member.created_at, Utc),
         }
     }
 
@@ -261,9 +260,9 @@ impl FamilyService {
             family_id: Set(domain_member.family_id),
             person_id: Set(domain_member.person_id),
             role: Set(domain_member.role.to_string()),
-            joined_date: Set(domain_member.joined_date),
+            joined_date: Set(domain_member.joined_date.map(|dt| dt.naive_utc())),
             notes: Set(domain_member.notes.clone()),
-            created_at: Set(domain_member.created_at),
+            created_at: Set(domain_member.created_at.naive_utc()),
         }
     }
 }

@@ -1,5 +1,5 @@
 use crate::errors::{GenealogyError, Result};
-use chrono::Utc;
+use chrono::{DateTime, Utc};
 use genealogy_database::entities::{Person, person};
 use genealogy_types::person::{CreatePersonInput, PersonSchema, PersonSummary, UpdatePersonInput};
 use sea_orm::{ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
@@ -39,7 +39,7 @@ impl PersonService {
 
         let mut active_model = person::ActiveModel {
             id: Set(existing.id),
-            updated_at: Set(Utc::now()),
+            updated_at: Set(Utc::now().naive_utc()),
             ..Default::default()
         };
 
@@ -50,31 +50,31 @@ impl PersonService {
             active_model.last_name = Set(last_name);
         }
         if let Some(middle_name) = input.middle_name {
-            active_model.middle_name = Set(middle_name);
+            active_model.middle_name = Set(Some(middle_name));
         }
         if let Some(gender) = input.gender {
             active_model.gender = Set(gender.to_string());
         }
         if let Some(birth_date) = input.birth_date {
-            active_model.birth_date = Set(birth_date);
+            active_model.birth_date = Set(Some(birth_date.naive_utc()));
         }
         if let Some(death_date) = input.death_date {
-            active_model.death_date = Set(death_date);
+            active_model.death_date = Set(Some(death_date.naive_utc()));
         }
         if let Some(birth_place) = input.birth_place {
-            active_model.birth_place = Set(birth_place);
+            active_model.birth_place = Set(Some(birth_place));
         }
         if let Some(death_place) = input.death_place {
-            active_model.death_place = Set(death_place);
+            active_model.death_place = Set(Some(death_place));
         }
         if let Some(occupation) = input.occupation {
-            active_model.occupation = Set(occupation);
+            active_model.occupation = Set(Some(occupation));
         }
         if let Some(biography) = input.biography {
-            active_model.biography = Set(biography);
+            active_model.biography = Set(Some(biography));
         }
         if let Some(avatar) = input.avatar {
-            active_model.avatar = Set(avatar);
+            active_model.avatar = Set(Some(avatar));
         }
         if let Some(is_living) = input.is_living {
             active_model.is_living = Set(is_living);
@@ -128,8 +128,8 @@ impl PersonService {
             last_name: db_person.last_name,
             middle_name: db_person.middle_name,
             gender: db_person.gender.parse().unwrap_or_default(),
-            birth_date: db_person.birth_date,
-            death_date: db_person.death_date,
+            birth_date: db_person.birth_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            death_date: db_person.death_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             birth_place: db_person.birth_place,
             death_place: db_person.death_place,
             occupation: db_person.occupation,
@@ -137,8 +137,8 @@ impl PersonService {
             avatar: db_person.avatar,
             is_living: db_person.is_living,
             privacy: db_person.privacy.parse().unwrap_or_default(),
-            created_at: db_person.created_at,
-            updated_at: db_person.updated_at,
+            created_at: DateTime::<Utc>::from_naive_utc_and_offset(db_person.created_at, Utc),
+            updated_at: DateTime::<Utc>::from_naive_utc_and_offset(db_person.updated_at, Utc),
         }
     }
 
@@ -154,8 +154,8 @@ impl PersonService {
                 last_name: Set(domain_person.last_name.clone()),
                 middle_name: Set(domain_person.middle_name.clone()),
                 gender: Set(domain_person.gender.to_string()),
-                birth_date: Set(domain_person.birth_date),
-                death_date: Set(domain_person.death_date),
+                birth_date: Set(domain_person.birth_date.map(|dt| dt.naive_utc())),
+                death_date: Set(domain_person.death_date.map(|dt| dt.naive_utc())),
                 birth_place: Set(domain_person.birth_place.clone()),
                 death_place: Set(domain_person.death_place.clone()),
                 occupation: Set(domain_person.occupation.clone()),
@@ -163,8 +163,8 @@ impl PersonService {
                 avatar: Set(domain_person.avatar.clone()),
                 is_living: Set(domain_person.is_living),
                 privacy: Set(domain_person.privacy.to_string()),
-                created_at: Set(domain_person.created_at),
-                updated_at: Set(domain_person.updated_at),
+                created_at: Set(domain_person.created_at.naive_utc()),
+                updated_at: Set(domain_person.updated_at.naive_utc()),
             }
         } else {
             person::ActiveModel {
@@ -173,8 +173,8 @@ impl PersonService {
                 last_name: Set(domain_person.last_name.clone()),
                 middle_name: Set(domain_person.middle_name.clone()),
                 gender: Set(domain_person.gender.to_string()),
-                birth_date: Set(domain_person.birth_date),
-                death_date: Set(domain_person.death_date),
+                birth_date: Set(domain_person.birth_date.map(|dt| dt.naive_utc())),
+                death_date: Set(domain_person.death_date.map(|dt| dt.naive_utc())),
                 birth_place: Set(domain_person.birth_place.clone()),
                 death_place: Set(domain_person.death_place.clone()),
                 occupation: Set(domain_person.occupation.clone()),
@@ -182,7 +182,7 @@ impl PersonService {
                 avatar: Set(domain_person.avatar.clone()),
                 is_living: Set(domain_person.is_living),
                 privacy: Set(domain_person.privacy.to_string()),
-                updated_at: Set(Utc::now()),
+                updated_at: Set(Utc::now().naive_utc()),
                 ..Default::default()
             }
         }

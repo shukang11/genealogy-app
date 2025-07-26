@@ -1,10 +1,13 @@
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 use chrono::{DateTime, Utc};
+use std::fmt;
+use std::str::FromStr;
 
 /// Types of relationships between people
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Default)]
 pub enum RelationshipType {
+    #[default]
     Parent,
     Child,
     Spouse,
@@ -14,6 +17,41 @@ pub enum RelationshipType {
     UncleAunt,
     NephewNiece,
     Cousin,
+}
+
+impl fmt::Display for RelationshipType {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            RelationshipType::Parent => write!(f, "parent"),
+            RelationshipType::Child => write!(f, "child"),
+            RelationshipType::Spouse => write!(f, "spouse"),
+            RelationshipType::Sibling => write!(f, "sibling"),
+            RelationshipType::Grandparent => write!(f, "grandparent"),
+            RelationshipType::Grandchild => write!(f, "grandchild"),
+            RelationshipType::UncleAunt => write!(f, "uncle_aunt"),
+            RelationshipType::NephewNiece => write!(f, "nephew_niece"),
+            RelationshipType::Cousin => write!(f, "cousin"),
+        }  
+    }
+}
+
+impl FromStr for RelationshipType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "parent" => Ok(RelationshipType::Parent),
+            "child" => Ok(RelationshipType::Child),
+            "spouse" => Ok(RelationshipType::Spouse),
+            "sibling" => Ok(RelationshipType::Sibling),
+            "grandparent" => Ok(RelationshipType::Grandparent),
+            "grandchild" => Ok(RelationshipType::Grandchild),
+            "uncle_aunt" => Ok(RelationshipType::UncleAunt),
+            "nephew_niece" => Ok(RelationshipType::NephewNiece),
+            "cousin" => Ok(RelationshipType::Cousin),
+            _ => Err(format!("Unknown relationship type: {}", s)),
+        }
+    }
 }
 
 /// Domain model for relationships between people

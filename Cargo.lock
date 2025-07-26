@@ -1629,6 +1629,7 @@ name = "genealogy-core"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "async-recursion",
  "chrono",
  "genealogy-database",
  "genealogy-types",

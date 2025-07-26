@@ -1,8 +1,8 @@
-use sea_orm::{DatabaseConnection, EntityTrait, QueryFilter, ColumnTrait};
+use sea_orm::DatabaseConnection;
 use crate::errors::{GenealogyError, Result};
 use crate::services::{PersonService, RelationshipService};
 use genealogy_types::person::PersonSchema;
-use genealogy_types::relationship::{Relationship, RelationshipType};
+use genealogy_types::relationship::RelationshipType;
 use uuid::Uuid;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -114,6 +114,7 @@ impl FamilyTreeService {
         })
     }
 
+    #[async_recursion::async_recursion]
     async fn build_ancestors(
         &self,
         person: &PersonSchema,
@@ -151,6 +152,7 @@ impl FamilyTreeService {
         Ok(())
     }
 
+    #[async_recursion::async_recursion]
     async fn build_descendants(
         &self,
         person: &PersonSchema,
@@ -249,7 +251,7 @@ impl FamilyTreeService {
         }
     }
 
-    fn calculate_tree_stats(&self, nodes: &[FamilyTreeNode], root_person: &PersonSchema, direction: TreeDirection) -> TreeStats {
+    fn calculate_tree_stats(&self, nodes: &[FamilyTreeNode], _root_person: &PersonSchema, _direction: TreeDirection) -> TreeStats {
         let total_persons = nodes.len();
         let mut ancestors_count = 0;
         let mut descendants_count = 0;

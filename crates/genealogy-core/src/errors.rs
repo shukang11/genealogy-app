@@ -24,6 +24,12 @@ pub enum GenealogyError {
     #[error("Not found: {0}")]
     NotFound(String),
     
+    #[error("Internal error: {0}")]
+    Internal(String),
+    
+    #[error("Conflict: {0}")]
+    Conflict(String),
+    
     #[error("IO error: {0}")]
     IoError(#[from] std::io::Error),
 }
