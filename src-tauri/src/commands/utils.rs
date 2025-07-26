@@ -1,6 +1,3 @@
-use genealogy_core::{errors::GenealogyError, get_db_conn};
-use uuid::Uuid;
-
 //! 通用工具模块
 //! 
 //! 为 Tauri 命令提供通用的工具函数和类型定义，包括：
@@ -8,6 +5,9 @@ use uuid::Uuid;
 //! - 数据库连接管理
 //! - UUID 解析和验证
 //! - JSON 序列化工具
+
+use genealogy_core::{errors::GenealogyError, get_db_conn};
+use uuid::Uuid;
 
 /// Tauri 兼容的结果类型
 /// 
