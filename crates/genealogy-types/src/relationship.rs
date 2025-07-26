@@ -58,6 +58,7 @@ impl FromStr for RelationshipType {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Relationship {
     pub id: Uuid,
+    pub genealogy_id: Uuid,  // 关联到特定族谱
     pub person1_id: Uuid,
     pub person2_id: Uuid,
     pub relationship_type: RelationshipType,
@@ -71,6 +72,7 @@ pub struct Relationship {
 /// Input model for creating a new relationship
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreateRelationshipInput {
+    pub genealogy_id: Uuid,  // 关联到特定族谱
     pub person1_id: Uuid,
     pub person2_id: Uuid,
     pub relationship_type: RelationshipType,
@@ -203,6 +205,7 @@ impl From<CreateRelationshipInput> for Relationship {
         let now = Utc::now();
         Self {
             id: Uuid::new_v4(),
+            genealogy_id: input.genealogy_id,
             person1_id: input.person1_id,
             person2_id: input.person2_id,
             relationship_type: input.relationship_type,

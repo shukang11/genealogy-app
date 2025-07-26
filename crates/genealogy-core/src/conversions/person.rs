@@ -21,6 +21,7 @@ impl ToDomain<DomainPerson> for person::Model {
     fn to_domain(self) -> DomainPerson {
         DomainPerson {
             id: self.id,
+            genealogy_id: self.genealogy_id,
             first_name: self.first_name,
             last_name: self.last_name,
             middle_name: self.middle_name,
@@ -45,6 +46,7 @@ impl ToActiveModel<person::ActiveModel> for DomainPerson {
     fn to_active_model(self) -> person::ActiveModel {
         person::ActiveModel {
             id: Set(self.id),
+            genealogy_id: Set(self.genealogy_id),
             first_name: Set(self.first_name),
             last_name: Set(self.last_name),
             middle_name: Set(self.middle_name),
@@ -73,6 +75,7 @@ impl PersonActiveModel {
         let now = Utc::now().naive_utc();
         person::ActiveModel {
             id: Set(Uuid::new_v4()),
+            genealogy_id: Set(input.genealogy_id),
             first_name: Set(input.first_name),
             last_name: Set(input.last_name),
             middle_name: Set(input.middle_name),
@@ -92,11 +95,12 @@ impl PersonActiveModel {
     }
 
     /// Update ActiveModel from UpdatePersonInput
-    pub fn from_update_input(id: Uuid, input: UpdatePersonInput) -> person::ActiveModel {
+    pub fn from_update_input(id: Uuid, genealogy_id: Uuid, input: UpdatePersonInput) -> person::ActiveModel {
         use sea_orm::ActiveValue::NotSet;
 
         person::ActiveModel {
             id: Set(id),
+            genealogy_id: Set(genealogy_id),
             first_name: input.first_name.map_or(NotSet, Set),
             last_name: input.last_name.map_or(NotSet, Set),
             middle_name: Set(input.middle_name),

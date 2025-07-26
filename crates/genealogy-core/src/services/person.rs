@@ -124,12 +124,17 @@ impl PersonService {
     fn db_to_domain(&self, db_person: person::Model) -> PersonSchema {
         PersonSchema {
             id: db_person.id,
+            genealogy_id: db_person.genealogy_id,
             first_name: db_person.first_name,
             last_name: db_person.last_name,
             middle_name: db_person.middle_name,
             gender: db_person.gender.parse().unwrap_or_default(),
-            birth_date: db_person.birth_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
-            death_date: db_person.death_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            birth_date: db_person
+                .birth_date
+                .map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            death_date: db_person
+                .death_date
+                .map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             birth_place: db_person.birth_place,
             death_place: db_person.death_place,
             occupation: db_person.occupation,
@@ -150,6 +155,7 @@ impl PersonService {
         if is_new {
             person::ActiveModel {
                 id: Set(domain_person.id),
+                genealogy_id: Set(domain_person.genealogy_id),
                 first_name: Set(domain_person.first_name.clone()),
                 last_name: Set(domain_person.last_name.clone()),
                 middle_name: Set(domain_person.middle_name.clone()),
@@ -169,6 +175,7 @@ impl PersonService {
         } else {
             person::ActiveModel {
                 id: Set(domain_person.id),
+                genealogy_id: Set(domain_person.genealogy_id),
                 first_name: Set(domain_person.first_name.clone()),
                 last_name: Set(domain_person.last_name.clone()),
                 middle_name: Set(domain_person.middle_name.clone()),

@@ -5,7 +5,6 @@ members = [
     "crates/genealogy-types",
     "crates/genealogy-database",
     "crates/genealogy-core",
-    "crates/genealogy-api",
     "crates/genealogy-export",
     "crates/genealogy-search",
     "crates/genealogy-media",
@@ -20,13 +19,13 @@ anyhow = "1.0"
 thiserror = "2.0"
 chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.0", features = ["v4", "serde"] }
-sqlx = { version = "0.8", features = [
+sqlx = { version = "0.7", features = [
     "runtime-tokio-rustls",
     "sqlite",
     "chrono",
     "uuid",
 ] }
-sea-orm = { version = "1.1.0", features = [
+sea-orm = { version = "1", features = [
     "sqlx-sqlite",
     "runtime-tokio-rustls",
     "macros",

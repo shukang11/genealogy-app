@@ -145,6 +145,7 @@ impl RelationshipService {
     fn db_to_domain(&self, db_relationship: relationship::Model) -> RelationshipSchema {
         RelationshipSchema {
             id: db_relationship.id,
+            genealogy_id: db_relationship.genealogy_id,
             person1_id: db_relationship.person1_id,
             person2_id: db_relationship.person2_id,
             relationship_type: db_relationship
@@ -167,6 +168,7 @@ impl RelationshipService {
         if is_new {
             relationship::ActiveModel {
                 id: Set(domain_relationship.id),
+                genealogy_id: Set(domain_relationship.genealogy_id),
                 person1_id: Set(domain_relationship.person1_id),
                 person2_id: Set(domain_relationship.person2_id),
                 relationship_type: Set(domain_relationship.relationship_type.to_string()),
@@ -179,6 +181,7 @@ impl RelationshipService {
         } else {
             relationship::ActiveModel {
                 id: Set(domain_relationship.id),
+                genealogy_id: Set(domain_relationship.genealogy_id),
                 person1_id: Set(domain_relationship.person1_id),
                 person2_id: Set(domain_relationship.person2_id),
                 relationship_type: Set(domain_relationship.relationship_type.to_string()),

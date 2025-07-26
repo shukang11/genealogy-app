@@ -8,6 +8,7 @@ use uuid::Uuid;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: Uuid,
+    pub genealogy_id: Uuid,  // 新增：关联到特定族谱
     pub person1_id: Uuid,
     pub person2_id: Uuid,
     pub relationship_type: String, // enum stored as string

@@ -290,6 +290,7 @@ impl SearchService {
         
         PersonSchema {
             id: db_person.id,
+            genealogy_id: db_person.genealogy_id,
             first_name: db_person.first_name,
             last_name: db_person.last_name,
             middle_name: db_person.middle_name,

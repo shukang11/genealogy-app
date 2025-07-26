@@ -7,6 +7,7 @@ use uuid::Uuid;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PersonSchema {
     pub id: Uuid,
+    pub genealogy_id: Uuid,  // 关联到特定族谱
     pub first_name: String,
     pub last_name: String,
     pub middle_name: Option<String>,
@@ -27,6 +28,7 @@ pub struct PersonSchema {
 /// Input model for creating a new person
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CreatePersonInput {
+    pub genealogy_id: Uuid,  // 关联到特定族谱
     pub first_name: String,
     pub last_name: String,
     pub middle_name: Option<String>,
@@ -127,6 +129,7 @@ impl From<CreatePersonInput> for PersonSchema {
         let now = Utc::now();
         Self {
             id: Uuid::new_v4(),
+            genealogy_id: input.genealogy_id,
             first_name: input.first_name,
             last_name: input.last_name,
             middle_name: input.middle_name,

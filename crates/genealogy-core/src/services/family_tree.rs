@@ -55,6 +55,7 @@ pub enum TreeDirection {
 }
 
 pub struct FamilyTreeService {
+    #[allow(dead_code)]
     db: DatabaseConnection,
     person_service: PersonService,
     relationship_service: RelationshipService,

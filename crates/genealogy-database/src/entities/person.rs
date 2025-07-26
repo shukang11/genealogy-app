@@ -8,6 +8,7 @@ use uuid::Uuid;
 pub struct Model {
     #[sea_orm(primary_key, auto_increment = false)]
     pub id: Uuid,
+    pub genealogy_id: Uuid,  // 新增：关联到特定族谱
     pub first_name: String,
     pub last_name: String,
     pub middle_name: Option<String>,
@@ -27,6 +28,7 @@ pub struct Model {
 
 #[derive(Copy, Clone, Debug, EnumIter)]
 pub enum Relation {
+    Genealogy,
     Relationships1,
     Relationships2,
     Events,
@@ -37,6 +39,10 @@ pub enum Relation {
 impl RelationTrait for Relation {
     fn def(&self) -> RelationDef {
         match self {
+            Self::Genealogy => Entity::belongs_to(super::genealogy::Entity)
+                .from(Column::GenealogyId)
+                .to(super::genealogy::Column::Id)
+                .into(),
             Self::Relationships1 => Entity::has_many(super::relationship::Entity)
                 .from(Column::Id)
                 .to(super::relationship::Column::Person1Id)

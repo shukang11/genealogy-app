@@ -10,6 +10,7 @@ impl ToDomain<DomainRelationship> for relationship::Model {
     fn to_domain(self) -> DomainRelationship {
         DomainRelationship {
             id: self.id,
+            genealogy_id: self.genealogy_id,
             person1_id: self.person1_id,
             person2_id: self.person2_id,
             relationship_type: RelationshipType::from(self.relationship_type),
@@ -27,6 +28,7 @@ impl ToActiveModel<relationship::ActiveModel> for DomainRelationship {
     fn to_active_model(self) -> relationship::ActiveModel {
         relationship::ActiveModel {
             id: Set(self.id),
+            genealogy_id: Set(self.genealogy_id),
             person1_id: Set(self.person1_id),
             person2_id: Set(self.person2_id),
             relationship_type: Set(String::from(self.relationship_type)),
@@ -47,6 +49,7 @@ impl RelationshipActiveModel {
         let now = Utc::now().naive_utc();
         relationship::ActiveModel {
             id: Set(Uuid::new_v4()),
+            genealogy_id: Set(input.genealogy_id),
             person1_id: Set(input.person1_id),
             person2_id: Set(input.person2_id),
             relationship_type: Set(String::from(input.relationship_type)),
@@ -58,11 +61,12 @@ impl RelationshipActiveModel {
         }
     }
 
-    pub fn from_update_input(id: Uuid, input: UpdateRelationshipInput) -> relationship::ActiveModel {
+    pub fn from_update_input(id: Uuid, genealogy_id: Uuid, input: UpdateRelationshipInput) -> relationship::ActiveModel {
         use sea_orm::ActiveValue::NotSet;
         
         relationship::ActiveModel {
             id: Set(id),
+            genealogy_id: Set(genealogy_id),
             person1_id: NotSet,
             person2_id: NotSet,
             relationship_type: input.relationship_type.map_or(NotSet, |rt| Set(String::from(rt))),
