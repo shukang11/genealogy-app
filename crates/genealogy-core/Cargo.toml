@@ -1,0 +1,21 @@
+[package]
+name = "genealogy-core"
+version = "0.1.0"
+edition = "2024"
+description = "Core business logic and algorithms for genealogy operations"
+
+[dependencies]
+genealogy-types = { path = "../genealogy-types" }
+genealogy-database = { path = "../genealogy-database" }
+sea-orm = { workspace = true }
+sqlx = { workspace = true }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+chrono = { workspace = true }
+uuid = { workspace = true }
+serde = { workspace = true }
+tracing = "0.1"
+
+[lints]
+workspace = true

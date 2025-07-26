@@ -6,7 +6,8 @@
       "Bash(bun install:*)",
       "Bash(bunx prisma init:*)",
       "Bash(bun add:*)",
-      "Bash(bunx:*)"
+      "Bash(bunx:*)",
+      "Bash(cargo check:*)"
     ],
     "deny": []
   }

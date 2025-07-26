@@ -1,0 +1,190 @@
+use crate::errors::{GenealogyError, Result};
+use chrono::Utc;
+use genealogy_database::entities::{Person, person};
+use genealogy_types::person::{CreatePersonInput, PersonSchema, PersonSummary, UpdatePersonInput};
+use sea_orm::{ActiveModelTrait, ColumnTrait, DatabaseConnection, EntityTrait, QueryFilter, Set};
+use uuid::Uuid;
+
+pub struct PersonService {
+    db: DatabaseConnection,
+}
+
+impl PersonService {
+    pub fn new(db: DatabaseConnection) -> Self {
+        Self { db }
+    }
+
+    pub async fn find_all(&self) -> Result<Vec<PersonSchema>> {
+        let persons = Person::find().all(&self.db).await?;
+        Ok(persons.into_iter().map(|p| self.db_to_domain(p)).collect())
+    }
+
+    pub async fn find_by_id(&self, id: Uuid) -> Result<Option<PersonSchema>> {
+        let person = Person::find_by_id(id).one(&self.db).await?;
+        Ok(person.map(|p| self.db_to_domain(p)))
+    }
+
+    pub async fn create(&self, input: CreatePersonInput) -> Result<PersonSchema> {
+        let domain_person = PersonSchema::from(input);
+        let active_model = self.domain_to_db_active(&domain_person, true);
+        let person = active_model.insert(&self.db).await?;
+        Ok(self.db_to_domain(person))
+    }
+
+    pub async fn update(&self, id: Uuid, input: UpdatePersonInput) -> Result<PersonSchema> {
+        let existing = Person::find_by_id(id)
+            .one(&self.db)
+            .await?
+            .ok_or_else(|| GenealogyError::NotFound(format!("Person with id {} not found", id)))?;
+
+        let mut active_model = person::ActiveModel {
+            id: Set(existing.id),
+            updated_at: Set(Utc::now()),
+            ..Default::default()
+        };
+
+        if let Some(first_name) = input.first_name {
+            active_model.first_name = Set(first_name);
+        }
+        if let Some(last_name) = input.last_name {
+            active_model.last_name = Set(last_name);
+        }
+        if let Some(middle_name) = input.middle_name {
+            active_model.middle_name = Set(middle_name);
+        }
+        if let Some(gender) = input.gender {
+            active_model.gender = Set(gender.to_string());
+        }
+        if let Some(birth_date) = input.birth_date {
+            active_model.birth_date = Set(birth_date);
+        }
+        if let Some(death_date) = input.death_date {
+            active_model.death_date = Set(death_date);
+        }
+        if let Some(birth_place) = input.birth_place {
+            active_model.birth_place = Set(birth_place);
+        }
+        if let Some(death_place) = input.death_place {
+            active_model.death_place = Set(death_place);
+        }
+        if let Some(occupation) = input.occupation {
+            active_model.occupation = Set(occupation);
+        }
+        if let Some(biography) = input.biography {
+            active_model.biography = Set(biography);
+        }
+        if let Some(avatar) = input.avatar {
+            active_model.avatar = Set(avatar);
+        }
+        if let Some(is_living) = input.is_living {
+            active_model.is_living = Set(is_living);
+        }
+        if let Some(privacy) = input.privacy {
+            active_model.privacy = Set(privacy.to_string());
+        }
+
+        let person = active_model.update(&self.db).await?;
+        Ok(self.db_to_domain(person))
+    }
+
+    pub async fn delete(&self, id: Uuid) -> Result<()> {
+        Person::delete_by_id(id).exec(&self.db).await?;
+        Ok(())
+    }
+
+    pub async fn find_by_name(
+        &self,
+        first_name: &str,
+        last_name: &str,
+    ) -> Result<Vec<PersonSchema>> {
+        let persons = Person::find()
+            .filter(person::Column::FirstName.contains(first_name))
+            .filter(person::Column::LastName.contains(last_name))
+            .all(&self.db)
+            .await?;
+        Ok(persons.into_iter().map(|p| self.db_to_domain(p)).collect())
+    }
+
+    pub async fn find_living(&self) -> Result<Vec<PersonSchema>> {
+        let persons = Person::find()
+            .filter(person::Column::IsLiving.eq(true))
+            .all(&self.db)
+            .await?;
+        Ok(persons.into_iter().map(|p| self.db_to_domain(p)).collect())
+    }
+
+    pub async fn get_summaries(&self) -> Result<Vec<PersonSummary>> {
+        let persons = Person::find().all(&self.db).await?;
+        Ok(persons
+            .into_iter()
+            .map(|p| self.db_to_domain(p).to_summary())
+            .collect())
+    }
+
+    fn db_to_domain(&self, db_person: person::Model) -> PersonSchema {
+        PersonSchema {
+            id: db_person.id,
+            first_name: db_person.first_name,
+            last_name: db_person.last_name,
+            middle_name: db_person.middle_name,
+            gender: db_person.gender.parse().unwrap_or_default(),
+            birth_date: db_person.birth_date,
+            death_date: db_person.death_date,
+            birth_place: db_person.birth_place,
+            death_place: db_person.death_place,
+            occupation: db_person.occupation,
+            biography: db_person.biography,
+            avatar: db_person.avatar,
+            is_living: db_person.is_living,
+            privacy: db_person.privacy.parse().unwrap_or_default(),
+            created_at: db_person.created_at,
+            updated_at: db_person.updated_at,
+        }
+    }
+
+    fn domain_to_db_active(
+        &self,
+        domain_person: &PersonSchema,
+        is_new: bool,
+    ) -> person::ActiveModel {
+        if is_new {
+            person::ActiveModel {
+                id: Set(domain_person.id),
+                first_name: Set(domain_person.first_name.clone()),
+                last_name: Set(domain_person.last_name.clone()),
+                middle_name: Set(domain_person.middle_name.clone()),
+                gender: Set(domain_person.gender.to_string()),
+                birth_date: Set(domain_person.birth_date),
+                death_date: Set(domain_person.death_date),
+                birth_place: Set(domain_person.birth_place.clone()),
+                death_place: Set(domain_person.death_place.clone()),
+                occupation: Set(domain_person.occupation.clone()),
+                biography: Set(domain_person.biography.clone()),
+                avatar: Set(domain_person.avatar.clone()),
+                is_living: Set(domain_person.is_living),
+                privacy: Set(domain_person.privacy.to_string()),
+                created_at: Set(domain_person.created_at),
+                updated_at: Set(domain_person.updated_at),
+            }
+        } else {
+            person::ActiveModel {
+                id: Set(domain_person.id),
+                first_name: Set(domain_person.first_name.clone()),
+                last_name: Set(domain_person.last_name.clone()),
+                middle_name: Set(domain_person.middle_name.clone()),
+                gender: Set(domain_person.gender.to_string()),
+                birth_date: Set(domain_person.birth_date),
+                death_date: Set(domain_person.death_date),
+                birth_place: Set(domain_person.birth_place.clone()),
+                death_place: Set(domain_person.death_place.clone()),
+                occupation: Set(domain_person.occupation.clone()),
+                biography: Set(domain_person.biography.clone()),
+                avatar: Set(domain_person.avatar.clone()),
+                is_living: Set(domain_person.is_living),
+                privacy: Set(domain_person.privacy.to_string()),
+                updated_at: Set(Utc::now()),
+                ..Default::default()
+            }
+        }
+    }
+}

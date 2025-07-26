@@ -1,0 +1,17 @@
+[package]
+name = "genealogy-database"
+version = "0.1.0"
+edition = "2024"
+description = "Database operations and repository layer for genealogy data"
+
+[dependencies]
+sqlx = { workspace = true }
+tokio = { workspace = true }
+anyhow = { workspace = true }
+uuid = { workspace = true }
+chrono = { workspace = true }
+sea-orm = { workspace = true }
+refinery = { version = "0.8", features = ["rusqlite"] }
+
+[lints]
+workspace = true

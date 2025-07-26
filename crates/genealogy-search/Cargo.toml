@@ -1,0 +1,16 @@
+[package]
+name = "genealogy-search"
+version = "0.1.0"
+edition = "2024"
+description = "Search functionality with full-text search and relationship queries"
+
+[dependencies]
+genealogy-types = { path = "../genealogy-types" }
+genealogy-database = { path = "../genealogy-database" }
+pinyin = "0.10"
+serde = { workspace = true }
+anyhow = { workspace = true }
+tokio = { workspace = true }
+
+[lints]
+workspace = true
