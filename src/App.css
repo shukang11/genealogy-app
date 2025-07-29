@@ -4,6 +4,106 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Radix UI Dialog 样式 */
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 222.2 84% 4.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222.2 84% 4.9%;
+    --primary: 221.2 83.2% 53.3%;
+    --primary-foreground: 210 40% 98%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222.2 84% 4.9%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215.4 16.3% 46.9%;
+    --accent: 210 40% 96%;
+    --accent-foreground: 222.2 84% 4.9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 214.3 31.8% 91.4%;
+    --input: 214.3 31.8% 91.4%;
+    --ring: 221.2 83.2% 53.3%;
+    --radius: 0.5rem;
+  }
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+
+/* Radix UI CSS 变量映射 */
+.bg-background { background-color: hsl(var(--background)); }
+.text-foreground { color: hsl(var(--foreground)); }
+.text-muted-foreground { color: hsl(var(--muted-foreground)); }
+.ring-offset-background { --tw-ring-offset-color: hsl(var(--background)); }
+.focus\\:ring-ring:focus { --tw-ring-color: hsl(var(--ring)); }
+
+/* Dialog 动画修复 */
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes dialog-out {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.95);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 确保 Radix UI 动画类工作 */
+.data-\\[state\\=open\\]\\:animate-in[data-state="open"] {
+  animation: dialog-in 200ms ease-out;
+}
+
+.data-\\[state\\=closed\\]\\:animate-out[data-state="closed"] {
+  animation: dialog-out 200ms ease-in;
+}
+
+.data-\\[state\\=open\\]\\:fade-in-0[data-state="open"] {
+  animation: fade-in 200ms ease-out;
+}
+
+.data-\\[state\\=closed\\]\\:fade-out-0[data-state="closed"] {
+  animation: fade-out 200ms ease-in;
+}
+
 /* 自定义基础样式 */
 @layer base {
   html {

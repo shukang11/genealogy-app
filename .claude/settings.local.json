@@ -8,7 +8,8 @@
       "Bash(bun add:*)",
       "Bash(bunx:*)",
       "Bash(cargo check:*)",
-      "Bash(bun run:*)"
+      "Bash(bun run:*)",
+      "Bash(powershell:*)"
     ],
     "deny": []
   }

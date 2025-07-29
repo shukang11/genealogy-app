@@ -1,3 +1,8 @@
 export default function TreePage() {
-  return <div className="p-6"><h1 className="text-xl font-bold">族谱图谱</h1><p className="text-gray-600 mt-2">功能开发中...</p></div>;
+  return (
+    <div className="p-8">
+      <h1 className="text-2xl font-bold">族谱树图</h1>
+      <p className="text-muted-foreground mt-2">族谱树图页面开发中...</p>
+    </div>
+  );
 }

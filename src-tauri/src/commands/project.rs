@@ -14,17 +14,15 @@ use genealogy_core::{CreateProjectInput, UpdateProjectInput, CreateGenealogyInpu
 /// 在系统中创建一个新的族谱项目。每个项目可以包含多个族谱。
 /// 
 /// # 参数
-/// * `name` - 项目名称
-/// * `description` - 项目描述（可选）
+/// * `input` - 项目创建输入，包含name和description
 /// 
 /// # 返回值
 /// * `Ok(serde_json::Value)` - 成功创建的项目信息
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
-pub async fn create_project(name: String, description: Option<String>) -> Result<serde_json::Value> {
+pub async fn create_project(input: CreateProjectInput) -> Result<serde_json::Value> {
     let db = get_project_db_connection("main").await?;
     let service = ProjectService::new(db, "projects");
-    let input = CreateProjectInput { name, description };
     let project = service.create_project(input).await.map_err(convert_error)?;
     to_json_value(project)
 }
@@ -37,7 +35,7 @@ pub async fn create_project(name: String, description: Option<String>) -> Result
 /// * `Ok(Vec<serde_json::Value>)` - 项目列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn get_projects() -> Result<Vec<serde_json::Value>> {
+pub async fn find_all_projects() -> Result<Vec<serde_json::Value>> {
     let db = get_project_db_connection("main").await?;
     let service = ProjectService::new(db, "projects");
     let projects = service.find_all_projects().await.map_err(convert_error)?;
@@ -46,6 +44,18 @@ pub async fn get_projects() -> Result<Vec<serde_json::Value>> {
         .map(|p| to_json_value(p))
         .collect();
     json_projects
+}
+
+/// 获取所有项目列表 (兼容性别名)
+/// 
+/// 检索系统中的所有项目，返回项目的基本信息列表
+/// 
+/// # 返回值
+/// * `Ok(Vec<serde_json::Value>)` - 项目列表
+/// * `Err(String)` - 查询失败的错误信息
+#[tauri::command]
+pub async fn get_projects() -> Result<Vec<serde_json::Value>> {
+    find_all_projects().await
 }
 
 /// 获取指定项目信息

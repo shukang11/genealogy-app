@@ -4,6 +4,7 @@
 
 import { createContext, useContext, ReactNode } from 'react';
 import { SWRConfig } from 'swr';
+import { ProjectProvider } from './ProjectContext';
 import { 
   projectApi,
   genealogyApi,
@@ -91,7 +92,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
   return (
     <SWRConfig value={swrConfig}>
       <TauriApiProvider>
-        {children}
+        <ProjectProvider>
+          {children}
+        </ProjectProvider>
       </TauriApiProvider>
     </SWRConfig>
   );

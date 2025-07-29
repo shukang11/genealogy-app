@@ -44,7 +44,10 @@ export const projectApi = {
    * 创建新项目
    */
   async create(input: CreateProjectInput): Promise<Project> {
-    return invoke('create_project', { input });
+    return invoke('create_project', { 
+      name: input.name, 
+      description: input.description 
+    });
   },
 
   /**
@@ -65,7 +68,7 @@ export const projectApi = {
    * 更新项目
    */
   async update(id: UUID, input: UpdateProjectInput): Promise<Project> {
-    return invoke('update_project', { id, input });
+    return invoke('update_project', { id, request: input });
   },
 
   /**
@@ -98,14 +101,18 @@ export const genealogyApi = {
    * 在项目中创建新族谱
    */
   async create(projectId: UUID, input: CreateGenealogyInput): Promise<Genealogy> {
-    return invoke('create_genealogy', { projectId, input });
+    return invoke('create_genealogy', { 
+      projectId: projectId, 
+      name: input.name, 
+      description: input.description 
+    });
   },
 
   /**
    * 获取项目下的所有族谱
    */
   async getByProject(projectId: UUID): Promise<Genealogy[]> {
-    return invoke('get_genealogies', { projectId });
+    return invoke('get_genealogies', { projectId: projectId });
   },
 
   /**
@@ -133,14 +140,14 @@ export const genealogyApi = {
    * 克隆族谱
    */
   async clone(id: UUID, newName: string): Promise<Genealogy> {
-    return invoke('clone_genealogy', { id, newName });
+    return invoke('clone_genealogy', { id, new_name: newName });
   },
 
   /**
    * 搜索族谱
    */
   async search(projectId: UUID, query: string): Promise<Genealogy[]> {
-    return invoke('search_genealogies', { projectId, query });
+    return invoke('search_genealogies', { project_id: projectId, query });
   },
 
   /**

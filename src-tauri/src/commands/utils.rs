@@ -49,7 +49,7 @@ impl TreeDirection {
 /// 获取项目数据库连接
 /// 
 /// 根据项目 ID 创建对应的 SQLite 数据库连接。
-/// 数据库文件存储在 projects/{project_id}.db 路径下。
+/// 数据库文件存储在 data/{project_id}.db 路径下。
 /// 
 /// # 参数
 /// * `project_id` - 项目唯一标识符
@@ -58,10 +58,94 @@ impl TreeDirection {
 /// * `Ok(DBConnection)` - 成功建立的数据库连接
 /// * `Err(String)` - 连接失败的错误信息
 pub async fn get_project_db_connection(project_id: &str) -> Result<genealogy_core::DBConnection> {
-    let db_path = format!("projects/{}.db", project_id);
-    get_db_conn(format!("sqlite://{}?mode=rwc", db_path))
+    use std::fs;
+    
+    // 确保data目录存在
+    if let Err(e) = fs::create_dir_all("data") {
+        return Err(format!("Failed to create data directory: {}", e));
+    }
+    
+    let db_path = format!("data/{}.db", project_id);
+    println!("Connecting to database: {}", db_path);
+    
+    match get_db_conn(format!("sqlite://{}?mode=rwc", db_path)).await {
+        Ok(conn) => {
+            println!("Database connection successful");
+            
+            // 现在所有数据都存储在 main 数据库中
+            if project_id == "main" {
+                ensure_main_database_schema(&conn).await?;
+            }
+            
+            Ok(conn)
+        }
+        Err(e) => {
+            let error_msg = format!("Database connection failed: {}", e);
+            println!("{}", error_msg);
+            Err(error_msg)
+        }
+    }
+}
+
+/// 确保主数据库包含projects表
+async fn ensure_main_database_schema(conn: &genealogy_core::DBConnection) -> Result<()> {
+    use sea_orm::{ConnectionTrait, Statement};
+    
+    let create_projects_table = r#"
+        CREATE TABLE IF NOT EXISTS projects (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            description TEXT,
+            database_path TEXT NOT NULL,
+            thumbnail TEXT,
+            last_opened_at DATETIME,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            total_genealogies INTEGER NOT NULL DEFAULT 0,
+            total_persons INTEGER NOT NULL DEFAULT 0,
+            total_families INTEGER NOT NULL DEFAULT 0,
+            total_events INTEGER NOT NULL DEFAULT 0,
+            total_media INTEGER NOT NULL DEFAULT 0
+        )
+    "#;
+    
+    let create_genealogies_table = r#"
+        CREATE TABLE IF NOT EXISTS genealogies (
+            id TEXT PRIMARY KEY,
+            project_id TEXT NOT NULL,
+            name TEXT NOT NULL,
+            description TEXT,
+            root_person_id TEXT,
+            thumbnail TEXT,
+            last_opened_at DATETIME,
+            created_at DATETIME NOT NULL,
+            updated_at DATETIME NOT NULL,
+            total_persons INTEGER NOT NULL DEFAULT 0,
+            total_families INTEGER NOT NULL DEFAULT 0,
+            total_events INTEGER NOT NULL DEFAULT 0,
+            total_media INTEGER NOT NULL DEFAULT 0,
+            FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+        )
+    "#;
+    
+    let create_genealogies_index = r#"
+        CREATE INDEX IF NOT EXISTS idx_genealogies_project_id ON genealogies(project_id)
+    "#;
+    
+    conn.execute(Statement::from_string(sea_orm::DatabaseBackend::Sqlite, create_projects_table.to_string()))
         .await
-        .map_err(|e| format!("Database connection failed: {}", e))
+        .map_err(|e| format!("Failed to create projects table: {}", e))?;
+    
+    conn.execute(Statement::from_string(sea_orm::DatabaseBackend::Sqlite, create_genealogies_table.to_string()))
+        .await
+        .map_err(|e| format!("Failed to create genealogies table: {}", e))?;
+        
+    conn.execute(Statement::from_string(sea_orm::DatabaseBackend::Sqlite, create_genealogies_index.to_string()))
+        .await
+        .map_err(|e| format!("Failed to create genealogies index: {}", e))?;
+    
+    println!("Main database schema ensured");
+    Ok(())
 }
 
 /// 解析字符串为 UUID

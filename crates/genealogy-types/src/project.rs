@@ -152,7 +152,7 @@ impl From<CreateProjectInput> for ProjectSchema {
             id,
             name: input.name,
             description: input.description,
-            database_path: format!("projects/{}.db", id),
+            database_path: format!("data/{}.db", id),
             thumbnail: None,
             last_opened_at: None,
             created_at: now,

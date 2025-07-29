@@ -1,64 +1,76 @@
 /**
- * 项目管理首页
- * 
- * 显示所有项目的卡片网格，支持创建、搜索、导入等功能
+ * 项目管理页面
  */
 
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { useProjects, useCreateProject } from '../../hooks';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { 
+  TreePine, 
+  FolderPlus, 
+  Upload, 
+  Grid3X3, 
+  List,
+  Clock
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { 
-  TreePine, 
-  Users, 
-  FolderOpen, 
-  Plus, 
-  Calendar,
-  Grid3X3,
-  List,
-  Search,
-  Upload,
-  Clock
-} from 'lucide-react';
-import { ROUTES } from '../../router/types';
-import { cn } from '@/lib/utils';
+  Dialog, 
+  DialogContent, 
+  DialogDescription, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger 
+} from '@/components/ui/dialog';
+import { invoke } from '@tauri-apps/api/core';
+import { useProject } from '@/context/ProjectContext';
 
 export default function ProjectsPage() {
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [searchQuery, setSearchQuery] = useState('');
+  const navigate = useNavigate();
+  const { selectProject } = useProject();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
-  
-  // 项目创建表单状态
   const [projectName, setProjectName] = useState('');
   const [projectDescription, setProjectDescription] = useState('');
+  const [isCreating, setIsCreating] = useState(false);
+  const [projects, setProjects] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  const { data: projects, isLoading, error, mutate } = useProjects();
-  const { trigger: createProject, isMutating: isCreating } = useCreateProject();
-
-  // 过滤项目
-  const filteredProjects = projects?.filter(project =>
-    project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    project.description?.toLowerCase().includes(searchQuery.toLowerCase())
-  ) || [];
-
-  // 最近访问的项目
-  const recentProjects = projects?.slice(0, 4) || [];
-
-  async function handleCreateProject() {
-    if (!projectName.trim()) return;
-    
+  // 获取项目列表
+  const fetchProjects = async () => {
     try {
-      await createProject({
-        name: projectName.trim(),
-        description: projectDescription.trim() || undefined,
+      setIsLoading(true);
+      const result = await invoke('find_all_projects');
+      setProjects(result || []);
+    } catch (error) {
+      console.error('获取项目列表失败:', error);
+      setProjects([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 组件挂载时获取项目列表
+  useEffect(() => {
+    fetchProjects();
+  }, []);
+
+  const handleCreateProject = async () => {
+    if (!projectName.trim()) return;
+
+    setIsCreating(true);
+    try {
+      // 调用Tauri命令创建项目
+      const result = await invoke('create_project', {
+        input: {
+          name: projectName.trim(),
+          description: projectDescription.trim() || null
+        }
       });
+      
+      console.log('项目创建成功:', result);
       
       // 清空表单并关闭对话框
       setProjectName('');
@@ -66,321 +78,208 @@ export default function ProjectsPage() {
       setIsCreateDialogOpen(false);
       
       // 刷新项目列表
-      mutate();
+      await fetchProjects();
     } catch (error) {
-      console.error('项目创建失败:', error);
+      console.error('创建项目失败:', error);
+      // TODO: 显示错误提示
+    } finally {
+      setIsCreating(false);
     }
-  }
+  };
 
-  if (isLoading) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">加载项目中...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="text-center py-12">
-          <div className="p-4 bg-red-50 border border-red-200 rounded-md max-w-md mx-auto">
-            <p className="text-red-800">加载失败: {error.message}</p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // 处理项目点击
+  const handleProjectClick = (project) => {
+    selectProject(project);
+    // 跳转到项目概览页面
+    navigate(`/project/${project.id}/overview`);
+  };
   return (
     <div className="container mx-auto px-4 py-8">
       {/* 欢迎区域 */}
       <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 mb-2">
+        <h1 className="text-3xl font-bold text-foreground mb-2">
           欢迎回来
         </h1>
-        <p className="text-gray-600">
+        <p className="text-muted-foreground">
           管理您的家族项目，记录传承故事
         </p>
       </div>
 
-      {/* 最近项目 */}
-      {recentProjects.length > 0 && (
-        <div className="mb-8">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-            <Clock className="w-5 h-5 mr-2 text-gray-500" />
-            最近访问
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {recentProjects.map((project) => (
-              <Link
-                key={project.id}
-                to={ROUTES.PROJECT_OVERVIEW(project.id)}
-                className="block group"
-              >
-                <Card className="hover:shadow-md transition-shadow">
-                  <CardContent className="p-4">
-                    <div className="flex items-center space-x-3">
-                      <Avatar className="h-10 w-10">
-                        <AvatarFallback className="bg-gradient-to-br from-primary-500 to-primary-600 text-white">
-                          {project.name.charAt(0)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-medium text-gray-900 truncate group-hover:text-primary-600 transition-colors">
-                          {project.name}
-                        </h3>
-                        <div className="flex items-center space-x-2 mt-1">
-                          <Badge variant="outline" className="text-xs">
-                            {project.genealogy_count}族谱
-                          </Badge>
-                          <Badge variant="outline" className="text-xs">
-                            {project.total_person_count}人
-                          </Badge>
-                        </div>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* 工具栏 */}
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center space-x-4">
-          <h2 className="text-xl font-semibold text-gray-900">
-            所有项目 ({filteredProjects.length})
-          </h2>
-          
-          <div className="flex items-center space-x-1">
-            <Button
-              variant={viewMode === 'grid' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('grid')}
-            >
-              <Grid3X3 className="w-4 h-4" />
-            </Button>
-            <Button
-              variant={viewMode === 'list' ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setViewMode('list')}
-            >
-              <List className="w-4 h-4" />
-            </Button>
-          </div>
-        </div>
-
-        <div className="flex items-center space-x-3">
-          {/* 搜索框 */}
-          <div className="relative w-64">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
-            <Input
-              placeholder="搜索项目..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10"
-            />
-          </div>
-
-          {/* 操作按钮 */}
-          <Button variant="outline" size="sm">
-            <Upload className="w-4 h-4 mr-2" />
-            导入
-          </Button>
-
-          <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm">
-                <Plus className="w-4 h-4 mr-2" />
-                新建项目
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>创建新项目</DialogTitle>
-                <DialogDescription>
-                  创建一个新的家族项目，开始记录您的家族故事
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label htmlFor="project-name">项目名称 *</Label>
-                  <Input
-                    id="project-name"
-                    value={projectName}
-                    onChange={(e) => setProjectName(e.target.value)}
-                    placeholder="例如：张氏家族"
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="project-description">项目描述</Label>
-                  <Textarea
-                    id="project-description"
-                    value={projectDescription}
-                    onChange={(e) => setProjectDescription(e.target.value)}
-                    placeholder="简单描述这个族谱项目的背景和目标..."
-                    rows={3}
-                  />
-                </div>
-                <div className="flex justify-end space-x-2 pt-4">
-                  <Button 
-                    variant="outline" 
-                    onClick={() => setIsCreateDialogOpen(false)}
-                  >
-                    取消
-                  </Button>
-                  <Button 
-                    onClick={handleCreateProject}
-                    disabled={!projectName.trim() || isCreating}
-                  >
-                    {isCreating ? '创建中...' : '创建项目'}
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
-      </div>
-
-      {/* 项目列表 */}
-      {filteredProjects.length === 0 ? (
-        <div className="text-center py-12">
-          <FolderOpen className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            {searchQuery ? '没有找到匹配的项目' : '还没有项目'}
-          </h3>
-          <p className="text-gray-500 mb-6">
-            {searchQuery 
-              ? '尝试使用其他关键词搜索' 
-              : '创建您的第一个家族项目，开始记录家族历史'
-            }
-          </p>
-          {!searchQuery && (
-            <Button onClick={() => setIsCreateDialogOpen(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              创建第一个项目
-            </Button>
-          )}
-        </div>
-      ) : (
-        <div className={cn(
-          viewMode === 'grid' 
-            ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
-            : 'space-y-4'
-        )}>
-          {filteredProjects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              viewMode={viewMode}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// 项目卡片组件
-interface ProjectCardProps {
-  project: any; // TODO: 使用正确的类型
-  viewMode: 'grid' | 'list';
-}
-
-function ProjectCard({ project, viewMode }: ProjectCardProps) {
-  if (viewMode === 'list') {
-    return (
-      <Link to={ROUTES.PROJECT_OVERVIEW(project.id)} className="block group">
-        <Card className="hover:shadow-md transition-shadow">
-          <CardContent className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Avatar className="h-12 w-12">
-                  <AvatarFallback className="bg-gradient-to-br from-primary-500 to-primary-600 text-white text-lg">
-                    {project.name.charAt(0)}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <h3 className="text-lg font-semibold text-gray-900 group-hover:text-primary-600 transition-colors">
-                    {project.name}
-                  </h3>
-                  <p className="text-gray-600 text-sm">
-                    {project.description || '暂无描述'}
-                  </p>
-                  <div className="flex items-center space-x-3 mt-2">
-                    <div className="flex items-center text-sm text-gray-500">
-                      <TreePine className="w-4 h-4 mr-1 text-green-500" />
-                      {project.genealogy_count} 个族谱
-                    </div>
-                    <div className="flex items-center text-sm text-gray-500">
-                      <Users className="w-4 h-4 mr-1 text-blue-500" />
-                      {project.total_person_count} 人
-                    </div>
-                    <div className="flex items-center text-sm text-gray-500">
-                      <Calendar className="w-4 h-4 mr-1 text-purple-500" />
-                      {new Date(project.created_at).toLocaleDateString()}
-                    </div>
+      {/* 快速操作区域 */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+          <DialogTrigger asChild>
+            <Card className="hover:shadow-md transition-shadow cursor-pointer">
+              <CardHeader className="pb-3">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-primary/10 rounded-md">
+                    <FolderPlus className="h-6 w-6 text-primary" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">创建新项目</CardTitle>
+                    <CardDescription>开始一个新的家族项目</CardDescription>
                   </div>
                 </div>
+              </CardHeader>
+            </Card>
+          </DialogTrigger>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>创建新项目</DialogTitle>
+              <DialogDescription>
+                创建一个新的家族项目，开始记录您的家族故事
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div className="space-y-2">
+                <Label htmlFor="project-name">项目名称 *</Label>
+                <Input
+                  id="project-name"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder="例如：张氏家族"
+                />
               </div>
-              <Button variant="outline" size="sm">
-                进入项目
+              <div className="space-y-2">
+                <Label htmlFor="project-description">项目描述</Label>
+                <Textarea
+                  id="project-description"
+                  value={projectDescription}
+                  onChange={(e) => setProjectDescription(e.target.value)}
+                  placeholder="简单描述这个族谱项目的背景和目标..."
+                  rows={3}
+                />
+              </div>
+            </div>
+            <div className="flex justify-end space-x-2">
+              <Button 
+                variant="outline" 
+                onClick={() => setIsCreateDialogOpen(false)}
+                disabled={isCreating}
+              >
+                取消
+              </Button>
+              <Button 
+                onClick={handleCreateProject}
+                disabled={!projectName.trim() || isCreating}
+              >
+                {isCreating ? '创建中...' : '创建项目'}
               </Button>
             </div>
-          </CardContent>
-        </Card>
-      </Link>
-    );
-  }
+          </DialogContent>
+        </Dialog>
 
-  return (
-    <Link to={ROUTES.PROJECT_OVERVIEW(project.id)} className="block group">
-      <Card className="hover:shadow-lg transition-shadow h-full">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <Avatar className="h-12 w-12">
-              <AvatarFallback className="bg-gradient-to-br from-primary-500 to-primary-600 text-white text-lg">
-                {project.name.charAt(0)}
-              </AvatarFallback>
-            </Avatar>
-            <Badge variant="outline" className="text-xs">
-              {new Date(project.created_at).toLocaleDateString()}
-            </Badge>
-          </div>
-          <CardTitle className="text-lg group-hover:text-primary-600 transition-colors">
-            {project.name}
-          </CardTitle>
-          <CardDescription className="line-clamp-2">
-            {project.description || '暂无描述'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-3">
-            <div className="flex items-center justify-between text-sm">
-              <div className="flex items-center text-gray-600">
-                <TreePine className="w-4 h-4 mr-1 text-green-500" />
-                {project.genealogy_count} 个族谱
+        <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <CardHeader className="pb-3">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-blue-500/10 rounded-md">
+                <Upload className="h-6 w-6 text-blue-500" />
               </div>
-              <div className="flex items-center text-gray-600">
-                <Users className="w-4 h-4 mr-1 text-blue-500" />
-                {project.total_person_count} 人
+              <div>
+                <CardTitle className="text-lg">导入数据</CardTitle>
+                <CardDescription>从其他格式导入族谱数据</CardDescription>
               </div>
             </div>
-            
-            <div className="pt-2 border-t border-gray-100">
-              <Button variant="ghost" size="sm" className="w-full group-hover:bg-primary-50 group-hover:text-primary-700">
-                进入项目
-              </Button>
+          </CardHeader>
+        </Card>
+
+        <Card className="hover:shadow-md transition-shadow cursor-pointer">
+          <CardHeader className="pb-3">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-green-500/10 rounded-md">
+                <TreePine className="h-6 w-6 text-green-500" />
+              </div>
+              <div>
+                <CardTitle className="text-lg">查看示例</CardTitle>
+                <CardDescription>了解如何使用族谱应用</CardDescription>
+              </div>
             </div>
+          </CardHeader>
+        </Card>
+      </div>
+
+      {/* 项目列表区域 */}
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-semibold text-foreground">我的项目</h2>
+          <div className="flex items-center space-x-2">
+            <Button variant="outline" size="sm">
+              <Grid3X3 className="h-4 w-4" />
+            </Button>
+            <Button variant="ghost" size="sm">
+              <List className="h-4 w-4" />
+            </Button>
           </div>
-        </CardContent>
-      </Card>
-    </Link>
+        </div>
+
+        {/* 项目列表内容 */}
+        {isLoading ? (
+          <Card>
+            <CardContent className="py-12">
+              <div className="text-center">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
+                <p className="text-muted-foreground">加载项目中...</p>
+              </div>
+            </CardContent>
+          </Card>
+        ) : projects.length === 0 ? (
+          <Card>
+            <CardContent className="py-12">
+              <div className="text-center">
+                <TreePine className="h-16 w-16 text-muted-foreground/50 mx-auto mb-4" />
+                <h3 className="text-lg font-medium text-foreground mb-2">
+                  还没有项目
+                </h3>
+                <p className="text-muted-foreground mb-6">
+                  创建您的第一个家族项目，开始记录家族历史
+                </p>
+                <Button onClick={() => setIsCreateDialogOpen(true)}>
+                  <FolderPlus className="h-4 w-4 mr-2" />
+                  创建第一个项目
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {projects.map((project) => (
+              <Card 
+                key={project.id} 
+                className="hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => handleProjectClick(project)}
+              >
+                <CardHeader className="pb-3">
+                  <div className="flex items-start space-x-3">
+                    <div className="p-2 bg-primary/10 rounded-md">
+                      <TreePine className="h-5 w-5 text-primary" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <CardTitle className="text-base truncate">{project.name}</CardTitle>
+                      {project.description && (
+                        <CardDescription className="line-clamp-2 mt-1">
+                          {project.description}
+                        </CardDescription>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="flex items-center justify-between text-sm text-muted-foreground">
+                    <div className="flex items-center space-x-4">
+                      <span>{project.genealogy_count || 0} 个族谱</span>
+                      <span>{project.total_people || 0} 人</span>
+                    </div>
+                    <div className="flex items-center space-x-1">
+                      <Clock className="h-3 w-3" />
+                      <span>{new Date(project.updated_at).toLocaleDateString()}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
