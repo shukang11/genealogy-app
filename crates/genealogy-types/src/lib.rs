@@ -4,6 +4,8 @@ pub mod family;
 pub mod event;
 pub mod media;
 pub mod project;
+pub mod spouse_relationship;
+pub mod generation_schema;
 pub mod common;
 pub mod errors;
 
@@ -13,5 +15,7 @@ pub use family::*;
 pub use event::*;
 pub use media::*;
 pub use project::*;
+pub use spouse_relationship::*;
+pub use generation_schema::*;
 pub use common::*;
 pub use errors::*;

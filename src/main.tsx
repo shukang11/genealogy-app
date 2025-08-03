@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { AppProviders } from "./context/TauriContext";
+import { TabProvider } from "./context/TabContext";
 import { router } from "./router";
 import "./App.css";
 
@@ -20,9 +21,11 @@ function GlobalLoading() {
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <AppProviders>
-      <Suspense fallback={<GlobalLoading />}>
-        <RouterProvider router={router} />
-      </Suspense>
+      <TabProvider>
+        <Suspense fallback={<GlobalLoading />}>
+          <RouterProvider router={router} />
+        </Suspense>
+      </TabProvider>
     </AppProviders>
   </React.StrictMode>,
 );

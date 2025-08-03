@@ -8,6 +8,7 @@
 
 use genealogy_core::{errors::GenealogyError, get_db_conn};
 use uuid::Uuid;
+use tauri::{Manager, AppHandle};
 
 /// Tauri 兼容的结果类型
 /// 
@@ -49,26 +50,39 @@ impl TreeDirection {
 /// 获取项目数据库连接
 /// 
 /// 根据项目 ID 创建对应的 SQLite 数据库连接。
-/// 数据库文件存储在 data/{project_id}.db 路径下。
+/// 数据库文件存储在 Tauri 应用数据目录的 databases/{project_id}.db 路径下。
 /// 
 /// # 参数
+/// * `app_handle` - Tauri 应用句柄，用于获取应用数据目录
 /// * `project_id` - 项目唯一标识符
 /// 
 /// # 返回值
 /// * `Ok(DBConnection)` - 成功建立的数据库连接
 /// * `Err(String)` - 连接失败的错误信息
-pub async fn get_project_db_connection(project_id: &str) -> Result<genealogy_core::DBConnection> {
+pub async fn get_project_db_connection(app_handle: &AppHandle, project_id: &str) -> Result<genealogy_core::DBConnection> {
     use std::fs;
     
-    // 确保data目录存在
-    if let Err(e) = fs::create_dir_all("data") {
-        return Err(format!("Failed to create data directory: {}", e));
+    // 获取应用数据目录
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+    
+    // 创建数据库目录
+    let db_dir = app_data_dir.join("databases");
+    if let Err(e) = fs::create_dir_all(&db_dir) {
+        return Err(format!("Failed to create database directory: {}", e));
     }
     
-    let db_path = format!("data/{}.db", project_id);
-    println!("Connecting to database: {}", db_path);
+    // 构建数据库文件路径
+    let db_path = db_dir.join(format!("{}.db", project_id));
+    let db_path_str = db_path.to_string_lossy();
     
-    match get_db_conn(format!("sqlite://{}?mode=rwc", db_path)).await {
+    println!("App data directory: {}", app_data_dir.display());
+    println!("Database directory: {}", db_dir.display());
+    println!("Connecting to database: {}", db_path_str);
+    
+    match get_db_conn(format!("sqlite://{}?mode=rwc", db_path_str)).await {
         Ok(conn) => {
             println!("Database connection successful");
             
@@ -187,4 +201,27 @@ pub fn to_json_value<T: serde::Serialize>(value: T) -> Result<serde_json::Value>
 /// * `String` - 错误的字符串表示
 pub fn convert_error(error: GenealogyError) -> String {
     error.to_string()
+}
+
+/// 获取应用数据目录路径
+/// 
+/// 返回 Tauri 应用的数据目录路径，用于前端显示和调试
+/// 
+/// # 参数
+/// * `app_handle` - Tauri 应用句柄
+/// 
+/// # 返回值
+/// * `Ok(String)` - 应用数据目录路径
+/// * `Err(String)` - 获取失败的错误信息
+#[tauri::command]
+pub async fn get_app_data_dir(app_handle: AppHandle) -> Result<String> {
+    let app_data_dir = app_handle
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("Failed to get app data directory: {}", e))?;
+    
+    let path_str = app_data_dir.to_string_lossy().to_string();
+    println!("App data directory requested: {}", path_str);
+    
+    Ok(path_str)
 }

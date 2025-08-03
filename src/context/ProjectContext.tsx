@@ -5,23 +5,7 @@
  */
 
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-
-export interface Project {
-  id: string;
-  name: string;
-  description?: string;
-  database_path: string;
-  thumbnail?: string;
-  last_opened_at?: string;
-  created_at: string;
-  updated_at: string;
-  total_genealogies: number;
-  total_persons: number;
-  total_families: number;
-  total_events: number;
-  total_media: number;
-  genealogy_count?: number; // 兼容字段
-}
+import type { Project } from '@/types';
 
 interface ProjectContextType {
   currentProject: Project | null;

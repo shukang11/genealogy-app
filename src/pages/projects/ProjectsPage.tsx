@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/dialog';
 import { invoke } from '@tauri-apps/api/core';
 import { useProject } from '@/context/ProjectContext';
+import type { Project } from '@/types';
 
 export default function ProjectsPage() {
   const navigate = useNavigate();
@@ -35,14 +36,14 @@ export default function ProjectsPage() {
   const [projectName, setProjectName] = useState('');
   const [projectDescription, setProjectDescription] = useState('');
   const [isCreating, setIsCreating] = useState(false);
-  const [projects, setProjects] = useState([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
   // 获取项目列表
   const fetchProjects = async () => {
     try {
       setIsLoading(true);
-      const result = await invoke('find_all_projects');
+      const result = await invoke<Project[]>('find_all_projects');
       setProjects(result || []);
     } catch (error) {
       console.error('获取项目列表失败:', error);
@@ -88,7 +89,7 @@ export default function ProjectsPage() {
   };
 
   // 处理项目点击
-  const handleProjectClick = (project) => {
+  const handleProjectClick = (project: Project) => {
     selectProject(project);
     // 跳转到项目概览页面
     navigate(`/project/${project.id}/overview`);
@@ -267,7 +268,7 @@ export default function ProjectsPage() {
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <div className="flex items-center space-x-4">
                       <span>{project.genealogy_count || 0} 个族谱</span>
-                      <span>{project.total_people || 0} 人</span>
+                      <span>{project.total_persons || 0} 人</span>
                     </div>
                     <div className="flex items-center space-x-1">
                       <Clock className="h-3 w-3" />

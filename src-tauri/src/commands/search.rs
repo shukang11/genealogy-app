@@ -9,6 +9,7 @@
 use super::utils::{convert_error, get_project_db_connection, Result};
 use chrono::{DateTime, Utc};
 use genealogy_core::services::search::SearchService;
+use tauri::AppHandle;
 
 /// 全局搜索
 /// 
@@ -26,12 +27,13 @@ use genealogy_core::services::search::SearchService;
 /// * `Err(String)` - 搜索失败的错误信息
 #[tauri::command]
 pub async fn global_search(
+    app_handle: AppHandle,
     genealogy_id: String,
     query: String,
     search_type: Option<String>,
     limit: Option<u64>,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let results = service.global_search(&query, search_type.as_deref(), limit).await.map_err(convert_error)?;
     Ok(serde_json::to_value(results).map_err(|e| e.to_string())?)
@@ -52,11 +54,12 @@ pub async fn global_search(
 /// * `Err(String)` - 搜索失败的错误信息
 #[tauri::command]
 pub async fn search_persons(
+    app_handle: AppHandle,
     genealogy_id: String,
     query: String,
     limit: Option<u64>,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let persons = service.search_persons(&query, limit).await.map_err(convert_error)?;
     Ok(persons
@@ -80,11 +83,12 @@ pub async fn search_persons(
 /// * `Err(String)` - 搜索失败的错误信息
 #[tauri::command]
 pub async fn search_families(
+    app_handle: AppHandle,
     genealogy_id: String,
     query: String,
     limit: Option<u64>,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let families = service.search_families(&query, limit).await.map_err(convert_error)?;
     Ok(families
@@ -108,11 +112,12 @@ pub async fn search_families(
 /// * `Err(String)` - 搜索失败的错误信息
 #[tauri::command]
 pub async fn search_events(
+    app_handle: AppHandle,
     genealogy_id: String,
     query: String,
     limit: Option<u64>,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let events = service.search_events(&query, limit).await.map_err(convert_error)?;
     Ok(events
@@ -136,11 +141,12 @@ pub async fn search_events(
 /// * `Err(String)` - 获取建议失败的错误信息
 #[tauri::command]
 pub async fn get_search_suggestions(
+    app_handle: AppHandle,
     genealogy_id: String,
     query: String,
     limit: Option<u64>,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let suggestions = service.get_search_suggestions(&query, limit).await.map_err(convert_error)?;
     Ok(serde_json::to_value(suggestions).map_err(|e| e.to_string())?)
@@ -160,10 +166,11 @@ pub async fn get_search_suggestions(
 /// * `Err(String)` - 搜索失败的错误信息
 #[tauri::command]
 pub async fn search_by_location(
+    app_handle: AppHandle,
     genealogy_id: String,
     location: String,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let results = service.search_by_location(&location).await.map_err(convert_error)?;
     Ok(serde_json::to_value(results).map_err(|e| e.to_string())?)
@@ -184,11 +191,12 @@ pub async fn search_by_location(
 /// * `Err(String)` - 搜索失败或日期格式错误的错误信息
 #[tauri::command]
 pub async fn search_by_date_range(
+    app_handle: AppHandle,
     genealogy_id: String,
     start_date: String,
     end_date: String,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let start = DateTime::parse_from_rfc3339(&start_date)
         .map_err(|_| "Invalid start date format".to_string())?
@@ -219,6 +227,7 @@ pub async fn search_by_date_range(
 /// * `Err(String)` - 搜索失败的错误信息
 #[tauri::command]
 pub async fn advanced_person_search(
+    app_handle: AppHandle,
     genealogy_id: String,
     first_name: Option<String>,
     last_name: Option<String>,
@@ -227,7 +236,7 @@ pub async fn advanced_person_search(
     location: Option<String>,
     is_living: Option<bool>,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = SearchService::new(db);
     let persons = service.advanced_person_search(
         first_name.as_deref(),

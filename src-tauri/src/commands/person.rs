@@ -8,6 +8,7 @@
 use super::utils::{Result, to_json_value, convert_error, get_project_db_connection, parse_uuid};
 use genealogy_core::services::person::PersonService;
 use genealogy_core::{CreatePersonInput, UpdatePersonInput};
+use tauri::AppHandle;
 
 /// 创建新人员
 /// 
@@ -23,10 +24,11 @@ use genealogy_core::{CreatePersonInput, UpdatePersonInput};
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
 pub async fn create_person(
+    app_handle: AppHandle,
     genealogy_id: String,
     request: CreatePersonInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = PersonService::new(db);
     let person = service.create(request).await.map_err(convert_error)?;
     to_json_value(person)
@@ -43,8 +45,8 @@ pub async fn create_person(
 /// * `Ok(Vec<serde_json::Value>)` - 人员信息列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn get_persons(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_persons(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = PersonService::new(db);
     let persons = service.find_all().await.map_err(convert_error)?;
     let json_persons: std::result::Result<Vec<serde_json::Value>, String> = persons
@@ -66,8 +68,8 @@ pub async fn get_persons(genealogy_id: String) -> Result<Vec<serde_json::Value>>
 /// * `Ok(serde_json::Value)` - 人员详细信息
 /// * `Err(String)` - 查询失败或人员不存在的错误信息
 #[tauri::command]
-pub async fn get_person(genealogy_id: String, person_id: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_person(app_handle: AppHandle, genealogy_id: String, person_id: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = PersonService::new(db);
     let uuid_id = parse_uuid(&person_id)?;
     let person = service.find_by_id(uuid_id).await.map_err(convert_error)?;
@@ -92,11 +94,12 @@ pub async fn get_person(genealogy_id: String, person_id: String) -> Result<serde
 /// * `Err(String)` - 更新失败的错误信息
 #[tauri::command]
 pub async fn update_person(
+    app_handle: AppHandle,
     genealogy_id: String,
     person_id: String,
     request: UpdatePersonInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = PersonService::new(db);
     let uuid_id = parse_uuid(&person_id)?;
     let person = service.update(uuid_id, request).await.map_err(convert_error)?;
@@ -117,8 +120,8 @@ pub async fn update_person(
 /// * `Ok(())` - 删除成功
 /// * `Err(String)` - 删除失败的错误信息
 #[tauri::command]
-pub async fn delete_person(genealogy_id: String, person_id: String) -> Result<()> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn delete_person(app_handle: AppHandle, genealogy_id: String, person_id: String) -> Result<()> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = PersonService::new(db);
     let uuid_id = parse_uuid(&person_id)?;
     service.delete(uuid_id).await.map_err(convert_error)

@@ -22,6 +22,14 @@ export interface Project {
   last_opened?: DateTime;
   created_at: DateTime;
   updated_at: DateTime;
+  // 兼容字段 - 用于向后兼容
+  database_path?: string;
+  last_opened_at?: DateTime;
+  total_genealogies?: number;
+  total_persons?: number;
+  total_families?: number;
+  total_events?: number;
+  total_media?: number;
 }
 
 export interface CreateProjectInput {
@@ -49,6 +57,8 @@ export interface Genealogy {
   last_opened?: DateTime;
   created_at: DateTime;
   updated_at: DateTime;
+  // 兼容字段
+  is_main?: boolean; // 是否为主族谱
 }
 
 export interface CreateGenealogyInput {
@@ -63,48 +73,105 @@ export interface UpdateGenealogyInput {
 
 // 人员相关类型
 export type Gender = 'Male' | 'Female' | 'Unknown';
+export type Privacy = 'Public' | 'Family' | 'Private';
+export type GenerationMethod = 'auto' | 'manual' | 'paternal' | 'maternal';
 
 export interface Person {
   id: UUID;
   genealogy_id: UUID;
-  first_name?: string;
-  last_name?: string;
+  first_name: string;
+  last_name: string;
   middle_name?: string;
+  courtesy_name?: string; // 字号，如"字奎山"
+  aliases: string[]; // 别名列表
+  generation?: number; // 世代，如第五世为5
+  generation_method?: GenerationMethod; // 世代确定方式
+  generation_notes?: string; // 世代备注，解释特殊情况
+  birth_order?: number; // 排行：1=长子，2=次子
+  birth_order_text?: string; // 排行文本："长子"、"次子"、"长女"
+  adoption_status?: 'biological' | 'adopted_in' | 'adopted_out'; // 出嗣承嗣状态
+  adoption_from_person_id?: UUID; // 承嗣来源
+  adoption_to_person_id?: UUID; // 出嗣去向
+  adoption_notes?: string; // 出嗣/承嗣备注
+  residence?: string; // 居住地
+  married_out_to?: string; // 女性外嫁到哪个家族
   gender: Gender;
   birth_date?: DateTime;
   death_date?: DateTime;
+  birth_year_text?: string; // 模糊年代文本，如"明朝末年"
+  death_year_text?: string; // 模糊年代文本
   birth_place?: string;
   death_place?: string;
+  occupation?: string;
+  biography?: string;
+  avatar?: string;
   is_living: boolean;
-  notes?: string;
+  privacy: Privacy;
   created_at: DateTime;
   updated_at: DateTime;
 }
 
 export interface CreatePersonInput {
-  first_name?: string;
-  last_name?: string;
+  genealogy_id: UUID;
+  first_name: string;
+  last_name: string;
   middle_name?: string;
+  courtesy_name?: string; // 字号
+  aliases?: string[]; // 别名列表
+  generation?: number; // 世代
+  generation_method?: GenerationMethod; // 世代确定方式
+  generation_notes?: string; // 世代备注
+  birth_order?: number; // 排行：1=长子，2=次子
+  birth_order_text?: string; // 排行文本："长子"、"次子"、"长女"
+  adoption_status?: 'biological' | 'adopted_in' | 'adopted_out'; // 出嗣承嗣状态
+  adoption_from_person_id?: UUID; // 承嗣来源
+  adoption_to_person_id?: UUID; // 出嗣去向
+  adoption_notes?: string; // 出嗣/承嗣备注
+  residence?: string; // 居住地
+  married_out_to?: string; // 女性外嫁到哪个家族
   gender: Gender;
   birth_date?: DateTime;
   death_date?: DateTime;
+  birth_year_text?: string; // 模糊年代文本
+  death_year_text?: string; // 模糊年代文本
   birth_place?: string;
   death_place?: string;
-  is_living?: boolean;
-  notes?: string;
+  occupation?: string;
+  biography?: string;
+  avatar?: string;
+  is_living: boolean;
+  privacy: Privacy;
 }
 
 export interface UpdatePersonInput {
   first_name?: string;
   last_name?: string;
   middle_name?: string;
+  courtesy_name?: string; // 字号
+  aliases?: string[]; // 别名列表
+  generation?: number; // 世代
+  generation_method?: GenerationMethod; // 世代确定方式
+  generation_notes?: string; // 世代备注
+  birth_order?: number; // 排行：1=长子，2=次子
+  birth_order_text?: string; // 排行文本："长子"、"次子"、"长女"
+  adoption_status?: 'biological' | 'adopted_in' | 'adopted_out'; // 出嗣承嗣状态
+  adoption_from_person_id?: UUID; // 承嗣来源
+  adoption_to_person_id?: UUID; // 出嗣去向
+  adoption_notes?: string; // 出嗣/承嗣备注
+  residence?: string; // 居住地
+  married_out_to?: string; // 女性外嫁到哪个家族
   gender?: Gender;
   birth_date?: DateTime;
   death_date?: DateTime;
+  birth_year_text?: string; // 模糊年代文本
+  death_year_text?: string; // 模糊年代文本
   birth_place?: string;
   death_place?: string;
+  occupation?: string;
+  biography?: string;
+  avatar?: string;
   is_living?: boolean;
-  notes?: string;
+  privacy?: Privacy;
 }
 
 // 关系相关类型
@@ -280,6 +347,80 @@ export interface ApiResponse<T> {
   data: T;
   success: boolean;
   message?: string;
+}
+
+// 配偶关系类型
+export type MarriageType = 'primary' | 'secondary' | 'concubine';
+
+export interface SpouseRelationship {
+  id: UUID;
+  genealogy_id: UUID;
+  husband_id: UUID;
+  wife_id: UUID;
+  marriage_order: number; // 1=正室，2=继室，3=侧室
+  marriage_type: MarriageType;
+  marriage_date?: DateTime;
+  marriage_date_text?: string; // 模糊日期文本
+  divorce_date?: DateTime;
+  death_end_date?: DateTime; // 因死亡结束的婚姻
+  notes?: string;
+  created_at: DateTime;
+  updated_at: DateTime;
+}
+
+export interface CreateSpouseRelationshipInput {
+  genealogy_id: UUID;
+  husband_id: UUID;
+  wife_id: UUID;
+  marriage_order?: number;
+  marriage_type?: MarriageType;
+  marriage_date?: DateTime;
+  marriage_date_text?: string;
+  divorce_date?: DateTime;
+  death_end_date?: DateTime;
+  notes?: string;
+}
+
+export interface UpdateSpouseRelationshipInput {
+  marriage_order?: number;
+  marriage_type?: MarriageType;
+  marriage_date?: DateTime;
+  marriage_date_text?: string;
+  divorce_date?: DateTime;
+  death_end_date?: DateTime;
+  notes?: string;
+}
+
+// 辈分管理类型
+export interface GenerationSchema {
+  id: UUID;
+  genealogy_id: UUID;
+  generation_number: number; // 世代编号：1、2、3...
+  generation_character?: string; // 辈分字："联"、"世"、"树"、"德"等
+  generation_name?: string; // 世代名称："第一世"、"第二世"
+  notes?: string;
+  created_at: DateTime;
+}
+
+export interface CreateGenerationSchemaInput {
+  genealogy_id: UUID;
+  generation_number: number;
+  generation_character?: string;
+  generation_name?: string;
+  notes?: string;
+}
+
+export interface UpdateGenerationSchemaInput {
+  generation_character?: string;
+  generation_name?: string;
+  notes?: string;
+}
+
+// 完整辈分序列
+export interface GenerationSequence {
+  genealogy_id: UUID;
+  generations: GenerationSchema[];
+  sequence_text: string; // 完整的辈分字序列，如"联世树德大万代兴发长"
 }
 
 // 错误类型

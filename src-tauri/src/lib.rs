@@ -8,6 +8,58 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+/// Print startup configuration information
+fn print_startup_config(app_handle: &tauri::AppHandle) -> std::result::Result<(), Box<dyn std::error::Error>> {
+    use tauri::Manager;
+    
+    // 初始化 tracing-subscriber
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::try_from_default_env()
+                .unwrap_or_else(|_| tracing_subscriber::EnvFilter::new("info"))
+        )
+        .try_init()
+        .ok(); // 忽略重复初始化错误
+    
+    println!("\n=== 族谱应用启动配置 ===");
+    
+    // 获取应用数据目录
+    let app_data_dir = app_handle.path().app_data_dir()?;
+    println!("📁 数据目录: {}", app_data_dir.display());
+    
+    // 数据库目录
+    let db_dir = app_data_dir.join("databases");
+    println!("🗄️  数据库目录: {}", db_dir.display());
+    
+    // 工作区目录 (项目根目录)
+    let current_dir = std::env::current_dir().unwrap_or_else(|_| std::path::PathBuf::from("."));
+    let project_root = current_dir.parent().unwrap_or(&current_dir);
+    println!("🔧 工作区目录: {}", project_root.display());
+    
+    // 应用配置
+    let config_dir = app_handle.path().app_config_dir().unwrap_or_else(|_| app_data_dir.clone());
+    println!("⚙️  配置目录: {}", config_dir.display());
+    
+    // 缓存目录
+    let cache_dir = app_handle.path().app_cache_dir().unwrap_or_else(|_| app_data_dir.join("cache"));
+    println!("💾 缓存目录: {}", cache_dir.display());
+    
+    // 创建必要的目录
+    std::fs::create_dir_all(&db_dir)?;
+    std::fs::create_dir_all(&config_dir)?;
+    std::fs::create_dir_all(&cache_dir)?;
+    
+    println!("✅ 族谱应用启动完成");
+    println!("=========================\n");
+    
+    // 使用tracing记录启动信息
+    tracing::info!("Genealogy app started successfully");
+    tracing::info!("Data directory: {}", app_data_dir.display());
+    tracing::info!("Database directory: {}", db_dir.display());
+    
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -19,8 +71,15 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_log::Builder::default().build())
         .plugin(tauri_plugin_clipboard_manager::init())
+        .setup(|app| {
+            if let Err(e) = print_startup_config(app.handle()) {
+                eprintln!("Failed to initialize startup config: {}", e);
+            }
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             greet,
+            get_app_data_dir,
             // Project management commands
             create_project,
             find_all_projects,

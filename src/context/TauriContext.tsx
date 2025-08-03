@@ -2,9 +2,10 @@
  * React Context 提供应用全局状态和 API 访问
  */
 
-import { createContext, useContext, ReactNode } from 'react';
+import { createContext, useContext, ReactNode, useEffect } from 'react';
 import { SWRConfig } from 'swr';
 import { ProjectProvider } from './ProjectContext';
+import { printAppDataDir } from '../lib/utils';
 import { 
   projectApi,
   genealogyApi,
@@ -89,6 +90,13 @@ export function useTauriApi() {
 
 // 应用根 Provider
 export function AppProviders({ children }: { children: ReactNode }) {
+  // 在应用启动时打印应用数据目录信息
+  useEffect(() => {
+    printAppDataDir().catch(error => {
+      console.error('Failed to print app data directory on startup:', error);
+    });
+  }, []);
+
   return (
     <SWRConfig value={swrConfig}>
       <TauriApiProvider>

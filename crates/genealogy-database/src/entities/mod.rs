@@ -6,6 +6,8 @@ pub mod event;
 pub mod media;
 pub mod project;
 pub mod genealogy;
+pub mod spouse_relationship;
+pub mod generation_schema;
 
 pub use person::Entity as Person;
 pub use relationship::Entity as Relationship;
@@ -15,3 +17,5 @@ pub use event::Entity as Event;
 pub use media::Entity as Media;
 pub use project::Entity as Project;
 pub use genealogy::Entity as Genealogy;
+pub use spouse_relationship::Entity as SpouseRelationship;
+pub use generation_schema::Entity as GenerationSchema;

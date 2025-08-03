@@ -8,6 +8,7 @@
 use super::utils::{Result, to_json_value, convert_error, get_project_db_connection, parse_uuid};
 use genealogy_core::services::project::ProjectService;
 use genealogy_core::{CreateProjectInput, UpdateProjectInput, CreateGenealogyInput};
+use tauri::AppHandle;
 
 /// 创建新项目
 /// 
@@ -20,8 +21,8 @@ use genealogy_core::{CreateProjectInput, UpdateProjectInput, CreateGenealogyInpu
 /// * `Ok(serde_json::Value)` - 成功创建的项目信息
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
-pub async fn create_project(input: CreateProjectInput) -> Result<serde_json::Value> {
-    let db = get_project_db_connection("main").await?;
+pub async fn create_project(app_handle: AppHandle, input: CreateProjectInput) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let project = service.create_project(input).await.map_err(convert_error)?;
     to_json_value(project)
@@ -35,8 +36,8 @@ pub async fn create_project(input: CreateProjectInput) -> Result<serde_json::Val
 /// * `Ok(Vec<serde_json::Value>)` - 项目列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn find_all_projects() -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection("main").await?;
+pub async fn find_all_projects(app_handle: AppHandle) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let projects = service.find_all_projects().await.map_err(convert_error)?;
     let json_projects: std::result::Result<Vec<serde_json::Value>, String> = projects
@@ -54,8 +55,8 @@ pub async fn find_all_projects() -> Result<Vec<serde_json::Value>> {
 /// * `Ok(Vec<serde_json::Value>)` - 项目列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn get_projects() -> Result<Vec<serde_json::Value>> {
-    find_all_projects().await
+pub async fn get_projects(app_handle: AppHandle) -> Result<Vec<serde_json::Value>> {
+    find_all_projects(app_handle).await
 }
 
 /// 获取指定项目信息
@@ -69,8 +70,8 @@ pub async fn get_projects() -> Result<Vec<serde_json::Value>> {
 /// * `Ok(serde_json::Value)` - 项目详细信息
 /// * `Err(String)` - 查询失败或项目不存在的错误信息
 #[tauri::command]
-pub async fn get_project(id: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection("main").await?;
+pub async fn get_project(app_handle: AppHandle, id: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let uuid_id = parse_uuid(&id)?;
     let project = service.find_project_by_id(uuid_id).await.map_err(convert_error)?;
@@ -92,8 +93,8 @@ pub async fn get_project(id: String) -> Result<serde_json::Value> {
 /// * `Ok(serde_json::Value)` - 更新后的项目信息
 /// * `Err(String)` - 更新失败的错误信息
 #[tauri::command]
-pub async fn update_project(id: String, request: UpdateProjectInput) -> Result<serde_json::Value> {
-    let db = get_project_db_connection("main").await?;
+pub async fn update_project(app_handle: AppHandle, id: String, request: UpdateProjectInput) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let uuid_id = parse_uuid(&id)?;
     let project = service.update_project(uuid_id, request).await.map_err(convert_error)?;
@@ -112,8 +113,8 @@ pub async fn update_project(id: String, request: UpdateProjectInput) -> Result<s
 /// * `Ok(())` - 删除成功
 /// * `Err(String)` - 删除失败的错误信息
 #[tauri::command]
-pub async fn delete_project(id: String) -> Result<()> {
-    let db = get_project_db_connection("main").await?;
+pub async fn delete_project(app_handle: AppHandle, id: String) -> Result<()> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let uuid_id = parse_uuid(&id)?;
     service.delete_project(uuid_id).await.map_err(convert_error)
@@ -136,11 +137,12 @@ pub async fn delete_project(id: String) -> Result<()> {
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
 pub async fn create_genealogy(
+    app_handle: AppHandle,
     project_id: String,
     name: String,
     description: Option<String>,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection("main").await?;
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let project_uuid = parse_uuid(&project_id)?;
     let genealogy = service
@@ -168,8 +170,8 @@ pub async fn create_genealogy(
 /// * `Ok(Vec<serde_json::Value>)` - 族谱列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn get_genealogies(project_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection("main").await?;
+pub async fn get_genealogies(app_handle: AppHandle, project_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let project_uuid = parse_uuid(&project_id)?;
     let genealogies = service.find_genealogies_by_project(project_uuid).await.map_err(convert_error)?;
@@ -193,8 +195,8 @@ pub async fn get_genealogies(project_id: String) -> Result<Vec<serde_json::Value
 /// * `Ok(serde_json::Value)` - 成功克隆的族谱信息
 /// * `Err(String)` - 克隆失败的错误信息
 #[tauri::command]
-pub async fn clone_genealogy(id: String, new_name: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection("main").await?;
+pub async fn clone_genealogy(app_handle: AppHandle, id: String, new_name: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, "main").await?;
     let service = ProjectService::new(db, "projects");
     let uuid_id = parse_uuid(&id)?;
     let genealogy = service.clone_genealogy(uuid_id, new_name).await.map_err(convert_error)?;

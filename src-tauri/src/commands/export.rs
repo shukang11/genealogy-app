@@ -9,6 +9,7 @@
 //! 注意：本模块中的功能尚未完全实现，当前返回未实现错误。
 
 use super::utils::Result;
+use tauri::AppHandle;
 
 /// 导出为 HTML 静态网站
 /// 
@@ -26,9 +27,10 @@ use super::utils::Result;
 /// # 实现状态
 /// 🚧 此功能尚未实现，将在后续版本中提供
 #[tauri::command]
-pub async fn export_html(genealogy_id: String, output_path: String) -> Result<String> {
+pub async fn export_html(app_handle: AppHandle, genealogy_id: String, output_path: String) -> Result<String> {
     // TODO: 实现 HTML 导出功能
     // 这将生成一个包含所有族谱数据的独立 HTML 包
+    let _ = app_handle;
     let _ = genealogy_id;
     let _ = output_path;
     Err("HTML export not yet implemented".to_string())
@@ -52,12 +54,14 @@ pub async fn export_html(genealogy_id: String, output_path: String) -> Result<St
 /// 🚧 此功能尚未实现，将在后续版本中提供多种模板选择
 #[tauri::command]
 pub async fn export_pdf(
+    app_handle: AppHandle,
     genealogy_id: String,
     template: String,
     output_path: String,
 ) -> Result<String> {
     // TODO: 实现 PDF 导出功能
     // 这将使用各种模板生成 PDF
+    let _ = app_handle;
     let _ = genealogy_id;
     let _ = template;
     let _ = output_path;
@@ -80,9 +84,10 @@ pub async fn export_pdf(
 /// # 实现状态
 /// 🚧 此功能尚未实现，将支持 GEDCOM 5.5.1 标准格式
 #[tauri::command]
-pub async fn export_gedcom(genealogy_id: String, output_path: String) -> Result<String> {
+pub async fn export_gedcom(app_handle: AppHandle, genealogy_id: String, output_path: String) -> Result<String> {
     // TODO: 实现 GEDCOM 导出功能
     // 这将导出 GEDCOM 格式的族谱数据
+    let _ = app_handle;
     let _ = genealogy_id;
     let _ = output_path;
     Err("GEDCOM export not yet implemented".to_string())
@@ -104,9 +109,10 @@ pub async fn export_gedcom(genealogy_id: String, output_path: String) -> Result<
 /// # 实现状态
 /// 🚧 此功能尚未实现，将支持标准 GEDCOM 格式的解析和导入
 #[tauri::command]
-pub async fn import_gedcom(genealogy_id: String, file_path: String) -> Result<serde_json::Value> {
+pub async fn import_gedcom(app_handle: AppHandle, genealogy_id: String, file_path: String) -> Result<serde_json::Value> {
     // TODO: 实现 GEDCOM 导入功能
     // 这将从 GEDCOM 文件导入族谱数据
+    let _ = app_handle;
     let _ = genealogy_id;
     let _ = file_path;
     Err("GEDCOM import not yet implemented".to_string())

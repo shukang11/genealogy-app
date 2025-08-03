@@ -8,6 +8,7 @@
 use super::utils::{convert_error, get_project_db_connection, parse_uuid, Result};
 use genealogy_core::services::family::FamilyService;
 use genealogy_core::{AddFamilyMemberInput, CreateFamilyInput, UpdateFamilyInput};
+use tauri::AppHandle;
 
 /// 创建新家庭
 /// 
@@ -23,10 +24,11 @@ use genealogy_core::{AddFamilyMemberInput, CreateFamilyInput, UpdateFamilyInput}
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
 pub async fn create_family(
+    app_handle: AppHandle,
     genealogy_id: String,
     input: CreateFamilyInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let family = service.create_family(input).await.map_err(convert_error)?;
     Ok(serde_json::to_value(family).map_err(|e| e.to_string())?)
@@ -43,8 +45,8 @@ pub async fn create_family(
 /// * `Ok(Vec<serde_json::Value>)` - 家庭信息列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn get_families(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_families(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let families = service.find_all().await.map_err(convert_error)?;
     Ok(families
@@ -65,8 +67,8 @@ pub async fn get_families(genealogy_id: String) -> Result<Vec<serde_json::Value>
 /// * `Ok(serde_json::Value)` - 家庭详细信息
 /// * `Err(String)` - 查询失败或家庭不存在的错误信息
 #[tauri::command]
-pub async fn get_family(genealogy_id: String, id: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_family(app_handle: AppHandle, genealogy_id: String, id: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let family_id = parse_uuid(&id)?;
     let family = service.find_by_id(family_id).await.map_err(convert_error)?;
@@ -87,11 +89,12 @@ pub async fn get_family(genealogy_id: String, id: String) -> Result<serde_json::
 /// * `Err(String)` - 更新失败的错误信息
 #[tauri::command]
 pub async fn update_family(
+    app_handle: AppHandle,
     genealogy_id: String,
     id: String,
     input: UpdateFamilyInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let family_id = parse_uuid(&id)?;
     let family = service.update_family(family_id, input).await.map_err(convert_error)?;
@@ -111,8 +114,8 @@ pub async fn update_family(
 /// * `Ok(())` - 删除成功
 /// * `Err(String)` - 删除失败的错误信息
 #[tauri::command]
-pub async fn delete_family(genealogy_id: String, id: String) -> Result<()> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn delete_family(app_handle: AppHandle, genealogy_id: String, id: String) -> Result<()> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let family_id = parse_uuid(&id)?;
     service.delete_family(family_id).await.map_err(convert_error)
@@ -132,10 +135,11 @@ pub async fn delete_family(genealogy_id: String, id: String) -> Result<()> {
 /// * `Err(String)` - 添加失败的错误信息
 #[tauri::command]
 pub async fn add_family_member(
+    app_handle: AppHandle,
     genealogy_id: String,
     input: AddFamilyMemberInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let member = service.add_member(input).await.map_err(convert_error)?;
     Ok(serde_json::to_value(member).map_err(|e| e.to_string())?)
@@ -156,11 +160,12 @@ pub async fn add_family_member(
 /// * `Err(String)` - 移除失败的错误信息
 #[tauri::command]
 pub async fn remove_family_member(
+    app_handle: AppHandle,
     genealogy_id: String,
     family_id: String,
     person_id: String,
 ) -> Result<()> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let family_uuid = parse_uuid(&family_id)?;
     let person_uuid = parse_uuid(&person_id)?;
@@ -180,10 +185,11 @@ pub async fn remove_family_member(
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
 pub async fn get_family_members(
+    app_handle: AppHandle,
     genealogy_id: String,
     family_id: String,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let family_uuid = parse_uuid(&family_id)?;
     let members = service.get_family_members(family_uuid).await.map_err(convert_error)?;
@@ -207,10 +213,11 @@ pub async fn get_family_members(
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
 pub async fn get_person_families(
+    app_handle: AppHandle,
     genealogy_id: String,
     person_id: String,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyService::new(db);
     let person_uuid = parse_uuid(&person_id)?;
     let families = service.get_person_families(person_uuid).await.map_err(convert_error)?;

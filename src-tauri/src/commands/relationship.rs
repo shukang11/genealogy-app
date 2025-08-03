@@ -8,6 +8,7 @@
 use super::utils::{convert_error, get_project_db_connection, parse_uuid, Result};
 use genealogy_core::services::relationship::RelationshipService;
 use genealogy_core::{CreateRelationshipInput, UpdateRelationshipInput};
+use tauri::AppHandle;
 
 /// 创建新关系
 /// 
@@ -23,10 +24,11 @@ use genealogy_core::{CreateRelationshipInput, UpdateRelationshipInput};
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
 pub async fn create_relationship(
+    app_handle: AppHandle,
     genealogy_id: String,
     request: CreateRelationshipInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = RelationshipService::new(db);
     let relationship = service.create(request).await.map_err(convert_error)?;
     Ok(serde_json::to_value(relationship).map_err(|e| e.to_string())?)
@@ -43,8 +45,8 @@ pub async fn create_relationship(
 /// * `Ok(Vec<serde_json::Value>)` - 关系信息列表
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
-pub async fn get_relationships(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_relationships(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = RelationshipService::new(db);
     let relationships = service.find_all().await.map_err(convert_error)?;
     Ok(relationships
@@ -66,10 +68,11 @@ pub async fn get_relationships(genealogy_id: String) -> Result<Vec<serde_json::V
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
 pub async fn get_person_relationships(
+    app_handle: AppHandle,
     genealogy_id: String,
     person_id: String,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = RelationshipService::new(db);
     let person_uuid = parse_uuid(&person_id)?;
     let relationships = service.find_by_person(person_uuid).await.map_err(convert_error)?;
@@ -93,11 +96,12 @@ pub async fn get_person_relationships(
 /// * `Err(String)` - 更新失败的错误信息
 #[tauri::command]
 pub async fn update_relationship(
+    app_handle: AppHandle,
     genealogy_id: String,
     id: String,
     request: UpdateRelationshipInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = RelationshipService::new(db);
     let relationship_id = parse_uuid(&id)?;
     let relationship = service.update(relationship_id, request).await.map_err(convert_error)?;
@@ -117,8 +121,8 @@ pub async fn update_relationship(
 /// * `Ok(())` - 删除成功
 /// * `Err(String)` - 删除失败的错误信息
 #[tauri::command]
-pub async fn delete_relationship(genealogy_id: String, id: String) -> Result<()> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn delete_relationship(app_handle: AppHandle, genealogy_id: String, id: String) -> Result<()> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = RelationshipService::new(db);
     let relationship_id = parse_uuid(&id)?;
     service.delete(relationship_id).await.map_err(convert_error)

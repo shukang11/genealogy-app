@@ -1,26 +1,26 @@
 /**
  * 应用侧边栏组件
  * 
- * 包含导航菜单、项目信息等
+ * 主导航结构：主导航 + 项目功能（包含族谱功能入口）+ 项目选择
  */
 
-import { Link, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom';
 import { 
-  TreePine, 
   Home, 
   Settings, 
-  Users, 
-  FileText,
-  BarChart3,
   FolderOpen
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { useProject } from '@/context/ProjectContext';
+import { ProjectSelector } from '@/components/ProjectSelector';
+import { genealogyPages } from '@/config/genealogy-pages';
+import { Genealogy } from '@/types';
+import { projectApi } from '@/api';
+// import { useTabManager } from '@/hooks/useTabManager';
 
 interface AppSidebarProps {
   onNavigate?: () => void;
@@ -28,7 +28,13 @@ interface AppSidebarProps {
 
 export function AppSidebar({ onNavigate }: AppSidebarProps) {
   const location = useLocation();
-  const { currentProject, isProjectSelected } = useProject();
+  const navigate = useNavigate();
+  const { genealogyId } = useParams();
+  const { currentProject } = useProject();
+  // const { openGenealogyPage } = useTabManager();
+  const [genealogies, setGenealogies] = useState<Genealogy[]>([]);
+  const [selectedGenealogy, setSelectedGenealogy] = useState<Genealogy | null>(null);
+  const [isLoadingGenealogies, setIsLoadingGenealogies] = useState(false);
 
   const handleNavClick = () => {
     onNavigate?.();
@@ -38,8 +44,57 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
     return location.pathname === path || location.pathname.startsWith(path + '/');
   };
 
+  // 获取项目的族谱列表
+  const fetchGenealogies = async () => {
+    if (!currentProject) return;
+
+    setIsLoadingGenealogies(true);
+    try {
+      const result = await projectApi.getGenealogies(currentProject.id);
+      setGenealogies(result || []);
+    } catch (error) {
+      console.error('获取族谱列表失败:', error);
+      setGenealogies([]);
+    } finally {
+      setIsLoadingGenealogies(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchGenealogies();
+  }, [currentProject]);
+
+  // 根据URL参数设置当前选中的族谱
+  useEffect(() => {
+    if (genealogyId && genealogies.length > 0) {
+      const foundGenealogy = genealogies.find(g => g.id === genealogyId);
+      if (foundGenealogy) {
+        setSelectedGenealogy(foundGenealogy);
+      }
+    }
+  }, [genealogyId, genealogies]);
+
+  // 处理族谱选择
+  const handleGenealogySelect = (genealogy: Genealogy) => {
+    setSelectedGenealogy(genealogy);
+    // 导航到族谱的默认页面（人员管理）
+    navigate(`/project/${currentProject?.id}/genealogy/${genealogy.id}/persons`);
+    handleNavClick();
+  };
+
+  // 处理族谱功能页面点击
+  const handleGenealogyPageClick = (pagePath: string) => {
+    if (selectedGenealogy && currentProject) {
+      // 暂时使用简单的导航，不使用TabManager
+      const fullPath = `/project/${currentProject.id}/genealogy/${selectedGenealogy.id}/${pagePath}`;
+      navigate(fullPath);
+      handleNavClick();
+    }
+  };
+
   return (
     <div className="flex h-full flex-col">
+      {/* 主功能区域 */}
       <ScrollArea className="flex-1 px-3 py-4">
         {/* 主导航 */}
         <div className="space-y-2">
@@ -78,100 +133,96 @@ export function AppSidebar({ onNavigate }: AppSidebarProps) {
           </Button>
         </div>
 
-        <Separator className="my-4" />
+        {/* 项目功能 */}
+        {currentProject && (
+          <>
+            <Separator className="my-4" />
+            <div className="space-y-2">
+              <h2 className="mb-2 px-3 text-sm font-semibold text-muted-foreground">
+                项目功能
+              </h2>
+              
+              {/* 项目概览 */}
+              <Button
+                variant={isActive(`/project/${currentProject.id}/overview`) ? 'secondary' : 'ghost'}
+                className={cn(
+                  'w-full justify-start',
+                  isActive(`/project/${currentProject.id}/overview`) && 'bg-secondary'
+                )}
+                asChild
+                onClick={handleNavClick}
+              >
+                <Link to={`/project/${currentProject.id}/overview`}>
+                  <FolderOpen className="mr-2 h-4 w-4" />
+                  项目概览
+                </Link>
+              </Button>
 
-        {/* 族谱功能 */}
-        <div className="space-y-2">
-          <h2 className="mb-2 px-3 text-sm font-semibold text-muted-foreground">
-            族谱功能
-          </h2>
-          
-          <Button
-            variant="ghost"
-            className="w-full justify-start"
-            disabled
-          >
-            <Users className="mr-2 h-4 w-4" />
-            人员管理
-            <Badge variant="outline" className="ml-auto text-xs">
-              即将上线
-            </Badge>
-          </Button>
+              {/* 族谱管理功能入口 */}
+              {genealogies.length > 0 && (
+                <>
+                  <div className="ml-3 mt-3 mb-2">
+                    <h3 className="text-xs font-medium text-muted-foreground">
+                      族谱管理
+                    </h3>
+                  </div>
 
-          <Button
-            variant="ghost"
-            className="w-full justify-start"
-            disabled
-          >
-            <TreePine className="mr-2 h-4 w-4" />
-            族谱树图
-            <Badge variant="outline" className="ml-auto text-xs">
-              即将上线
-            </Badge>
-          </Button>
+                  {/* 族谱选择 */}
+                  <div className="ml-3">
+                    <select
+                      value={selectedGenealogy?.id || ''}
+                      onChange={(e) => {
+                        const genealogy = genealogies.find(g => g.id === e.target.value);
+                        if (genealogy) {
+                          handleGenealogySelect(genealogy);
+                        }
+                      }}
+                      className="w-full px-2 py-1 text-sm border rounded-md bg-background"
+                      disabled={isLoadingGenealogies}
+                    >
+                      <option value="">选择族谱...</option>
+                      {genealogies.map((genealogy) => (
+                        <option key={genealogy.id} value={genealogy.id}>
+                          {genealogy.name || '未命名族谱'}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
 
-          <Button
-            variant="ghost"
-            className="w-full justify-start"
-            disabled
-          >
-            <FileText className="mr-2 h-4 w-4" />
-            关系管理
-            <Badge variant="outline" className="ml-auto text-xs">
-              即将上线
-            </Badge>
-          </Button>
-
-          <Button
-            variant="ghost"
-            className="w-full justify-start"
-            disabled
-          >
-            <BarChart3 className="mr-2 h-4 w-4" />
-            统计分析
-            <Badge variant="outline" className="ml-auto text-xs">
-              即将上线
-            </Badge>
-          </Button>
-        </div>
+                  {/* 族谱功能列表 */}
+                  {selectedGenealogy && (
+                    <div className="ml-3 mt-2 space-y-1">
+                      {genealogyPages.map((page) => {
+                        const isPageActive = location.pathname.includes(`/${page.path}`);
+                        const IconComponent = page.icon;
+                        
+                        return (
+                          <Button
+                            key={page.id}
+                            variant={isPageActive ? 'secondary' : 'ghost'}
+                            size="sm"
+                            className={cn(
+                              'w-full justify-start text-sm',
+                              isPageActive && 'bg-secondary'
+                            )}
+                            onClick={() => handleGenealogyPageClick(page.path)}
+                          >
+                            <IconComponent className="mr-2 h-3 w-3" />
+                            {page.name}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </>
+        )}
       </ScrollArea>
 
-      {/* 底部当前项目信息 */}
-      <div className="border-t p-4">
-        {isProjectSelected && currentProject ? (
-          <div className="flex items-center space-x-3">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-primary/10 text-primary text-sm font-medium">
-                {currentProject.name.charAt(0).toUpperCase()}
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">
-                {currentProject.name}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {currentProject.total_genealogies || 0} 个族谱
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-center space-x-3">
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-muted text-muted-foreground">
-                <FolderOpen className="h-4 w-4" />
-              </AvatarFallback>
-            </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-muted-foreground">
-                暂无选择项目
-              </p>
-              <p className="text-xs text-muted-foreground/60">
-                请先创建或选择一个项目
-              </p>
-            </div>
-          </div>
-        )}
-      </div>
+      {/* 底部：项目选择区域 */}
+      <ProjectSelector />
     </div>
   );
 }

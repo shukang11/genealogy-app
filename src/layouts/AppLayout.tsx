@@ -7,12 +7,9 @@
 
 import { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
-import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu } from 'lucide-react';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { AppHeader } from './AppHeader';
 import { AppSidebar } from './AppSidebar';
-import { cn } from '@/lib/utils';
 
 export function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -40,7 +37,7 @@ export function AppLayout() {
       <div className="flex flex-1 overflow-hidden">
         {/* Desktop Sidebar */}
         {!isMobile && (
-          <div className="w-64 border-r bg-muted/10">
+          <div className="w-56 border-r bg-muted/10">
             <AppSidebar />
           </div>
         )}
@@ -48,7 +45,7 @@ export function AppLayout() {
         {/* Mobile Sidebar */}
         {isMobile && (
           <Sheet open={sidebarOpen} onOpenChange={setSidebarOpen}>
-            <SheetContent side="left" className="w-64 p-0">
+            <SheetContent side="left" className="w-56 p-0">
               <AppSidebar onNavigate={() => setSidebarOpen(false)} />
             </SheetContent>
           </Sheet>

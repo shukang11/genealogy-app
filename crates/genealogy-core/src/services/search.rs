@@ -81,9 +81,15 @@ impl SearchService {
                 person::Column::FirstName.contains(query)
                     .or(person::Column::LastName.contains(query))
                     .or(person::Column::MiddleName.contains(query))
+                    .or(person::Column::CourtesyName.contains(query))
+                    .or(person::Column::Aliases.contains(query))
                     .or(person::Column::Occupation.contains(query))
                     .or(person::Column::BirthPlace.contains(query))
                     .or(person::Column::DeathPlace.contains(query))
+                    .or(person::Column::BirthYearText.contains(query))
+                    .or(person::Column::DeathYearText.contains(query))
+                    .or(person::Column::Biography.contains(query))
+                    .or(person::Column::GenerationNotes.contains(query))
             )
             .order_by_desc(person::Column::UpdatedAt);
 
@@ -140,6 +146,7 @@ impl SearchService {
             .filter(
                 person::Column::FirstName.starts_with(query)
                     .or(person::Column::LastName.starts_with(query))
+                    .or(person::Column::CourtesyName.starts_with(query))
             )
             .limit(suggestion_limit / 3)
             .all(&self.db)
@@ -147,6 +154,9 @@ impl SearchService {
 
         for person in persons {
             suggestions.push(format!("{} {}", person.first_name, person.last_name));
+            if let Some(courtesy_name) = person.courtesy_name {
+                suggestions.push(format!("{} {} 字{}", person.first_name, person.last_name, courtesy_name));
+            }
         }
 
         // Get family name suggestions
@@ -294,9 +304,26 @@ impl SearchService {
             first_name: db_person.first_name,
             last_name: db_person.last_name,
             middle_name: db_person.middle_name,
+            courtesy_name: db_person.courtesy_name,
+            aliases: db_person.aliases
+                .map(|s| serde_json::from_str(&s).unwrap_or_default())
+                .unwrap_or_default(),
+            generation: db_person.generation,
+            generation_method: db_person.generation_method,
+            generation_notes: db_person.generation_notes,
+            birth_order: db_person.birth_order,
+            birth_order_text: db_person.birth_order_text,
+            adoption_status: db_person.adoption_status,
+            adoption_from_person_id: db_person.adoption_from_person_id,
+            adoption_to_person_id: db_person.adoption_to_person_id,
+            adoption_notes: db_person.adoption_notes,
+            residence: db_person.residence,
+            married_out_to: db_person.married_out_to,
             gender: db_person.gender.parse().unwrap_or(Gender::Unknown),
             birth_date: db_person.birth_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
             death_date: db_person.death_date.map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            birth_year_text: db_person.birth_year_text,
+            death_year_text: db_person.death_year_text,
             birth_place: db_person.birth_place,
             death_place: db_person.death_place,
             occupation: db_person.occupation,

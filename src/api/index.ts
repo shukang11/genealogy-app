@@ -33,6 +33,13 @@ import type {
   FamilyTreeNode,
   RelationshipPath,
   TreeDirection,
+  SpouseRelationship,
+  CreateSpouseRelationshipInput,
+  UpdateSpouseRelationshipInput,
+  GenerationSchema,
+  CreateGenerationSchemaInput,
+  UpdateGenerationSchemaInput,
+  GenerationSequence,
   UUID,
 } from '../types';
 
@@ -90,6 +97,13 @@ export const projectApi = {
    */
   async updateLastOpened(id: UUID): Promise<void> {
     return invoke('update_project_last_opened', { id });
+  },
+
+  /**
+   * 获取项目下的所有族谱
+   */
+  async getGenealogies(projectId: UUID): Promise<Genealogy[]> {
+    return invoke('get_genealogies', { projectId: projectId });
   },
 };
 
@@ -627,5 +641,106 @@ export const exportApi = {
    */
   async fromGedcom(genealogyId: UUID, filePath: string): Promise<any> {
     return invoke('import_gedcom', { genealogyId, filePath });
+  },
+};
+
+/**
+ * 配偶关系管理 API
+ */
+export const spouseRelationshipApi = {
+  /**
+   * 创建配偶关系
+   */
+  async create(input: CreateSpouseRelationshipInput): Promise<SpouseRelationship> {
+    return invoke('create_spouse_relationship', { input });
+  },
+
+  /**
+   * 获取族谱下的所有配偶关系
+   */
+  async getByGenealogy(genealogyId: UUID): Promise<SpouseRelationship[]> {
+    return invoke('get_spouse_relationships', { genealogyId });
+  },
+
+  /**
+   * 获取特定人员的配偶关系
+   */
+  async getByPerson(genealogyId: UUID, personId: UUID): Promise<SpouseRelationship[]> {
+    return invoke('get_person_spouse_relationships', { genealogyId, personId });
+  },
+
+  /**
+   * 根据ID获取配偶关系
+   */
+  async getById(genealogyId: UUID, id: UUID): Promise<SpouseRelationship> {
+    return invoke('get_spouse_relationship', { genealogyId, id });
+  },
+
+  /**
+   * 更新配偶关系
+   */
+  async update(genealogyId: UUID, id: UUID, input: UpdateSpouseRelationshipInput): Promise<SpouseRelationship> {
+    return invoke('update_spouse_relationship', { genealogyId, id, input });
+  },
+
+  /**
+   * 删除配偶关系
+   */
+  async delete(genealogyId: UUID, id: UUID): Promise<void> {
+    return invoke('delete_spouse_relationship', { genealogyId, id });
+  },
+};
+
+/**
+ * 辈分管理 API
+ */
+export const generationSchemaApi = {
+  /**
+   * 创建辈分记录
+   */
+  async create(input: CreateGenerationSchemaInput): Promise<GenerationSchema> {
+    return invoke('create_generation_schema', { input });
+  },
+
+  /**
+   * 获取族谱的辈分序列
+   */
+  async getSequence(genealogyId: UUID): Promise<GenerationSequence> {
+    return invoke('get_generation_sequence', { genealogyId });
+  },
+
+  /**
+   * 获取族谱下的所有辈分记录
+   */
+  async getByGenealogy(genealogyId: UUID): Promise<GenerationSchema[]> {
+    return invoke('get_generation_schemas', { genealogyId });
+  },
+
+  /**
+   * 根据世代编号获取辈分记录
+   */
+  async getByGeneration(genealogyId: UUID, generationNumber: number): Promise<GenerationSchema | null> {
+    return invoke('get_generation_schema', { genealogyId, generationNumber });
+  },
+
+  /**
+   * 更新辈分记录
+   */
+  async update(genealogyId: UUID, generationNumber: number, input: UpdateGenerationSchemaInput): Promise<GenerationSchema> {
+    return invoke('update_generation_schema', { genealogyId, generationNumber, input });
+  },
+
+  /**
+   * 删除辈分记录
+   */
+  async delete(genealogyId: UUID, generationNumber: number): Promise<void> {
+    return invoke('delete_generation_schema', { genealogyId, generationNumber });
+  },
+
+  /**
+   * 批量设置辈分序列
+   */
+  async setSequence(genealogyId: UUID, sequenceText: string): Promise<GenerationSequence> {
+    return invoke('set_generation_sequence', { genealogyId, sequenceText });
   },
 };

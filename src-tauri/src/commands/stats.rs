@@ -9,6 +9,7 @@
 
 use super::utils::{Result, get_project_db_connection, parse_uuid, to_json_value, convert_error};
 use genealogy_core::services::stats::StatsService;
+use tauri::AppHandle;
 
 /// 获取族谱概览统计
 /// 
@@ -22,8 +23,8 @@ use genealogy_core::services::stats::StatsService;
 /// * `Ok(serde_json::Value)` - 包含概览统计信息的JSON对象
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_overview_stats(genealogy_id: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_overview_stats(app_handle: AppHandle, genealogy_id: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let stats = service.get_overview_stats().await.map_err(convert_error)?;
     to_json_value(stats)
@@ -43,10 +44,11 @@ pub async fn get_overview_stats(genealogy_id: String) -> Result<serde_json::Valu
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
 pub async fn get_family_stats(
+    app_handle: AppHandle,
     genealogy_id: String,
     family_id: String,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let family_uuid = parse_uuid(&family_id)?;
     let stats = service.get_family_stats(family_uuid).await.map_err(convert_error)?;
@@ -65,8 +67,8 @@ pub async fn get_family_stats(
 /// * `Ok(serde_json::Value)` - 包含媒体统计信息的JSON对象
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_media_stats(genealogy_id: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_media_stats(app_handle: AppHandle, genealogy_id: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let stats = service.get_media_stats().await.map_err(convert_error)?;
     to_json_value(stats)
@@ -84,8 +86,8 @@ pub async fn get_media_stats(genealogy_id: String) -> Result<serde_json::Value> 
 /// * `Ok(Vec<serde_json::Value>)` - 各种事件类型的统计信息列表
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_event_type_stats(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_event_type_stats(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let stats = service.get_event_type_stats().await.map_err(convert_error)?;
     let json_stats: std::result::Result<Vec<serde_json::Value>, String> = stats
@@ -107,8 +109,8 @@ pub async fn get_event_type_stats(genealogy_id: String) -> Result<Vec<serde_json
 /// * `Ok(Vec<serde_json::Value>)` - 按时间排列的出生趋势数据
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_birth_trends(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_birth_trends(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let trends = service.get_birth_trends().await.map_err(convert_error)?;
     let json_trends: std::result::Result<Vec<serde_json::Value>, String> = trends
@@ -130,8 +132,8 @@ pub async fn get_birth_trends(genealogy_id: String) -> Result<Vec<serde_json::Va
 /// * `Ok(Vec<serde_json::Value>)` - 按年龄段分组的人数分布数据
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_age_distribution(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_age_distribution(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let distribution = service.get_age_distribution().await.map_err(convert_error)?;
     let json_distribution: std::result::Result<Vec<serde_json::Value>, String> = distribution
@@ -153,8 +155,8 @@ pub async fn get_age_distribution(genealogy_id: String) -> Result<Vec<serde_json
 /// * `Ok(Vec<serde_json::Value>)` - 按地理位置分组的人员分布数据
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_location_stats(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_location_stats(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let stats = service.get_location_stats().await.map_err(convert_error)?;
     let json_stats: std::result::Result<Vec<serde_json::Value>, String> = stats
@@ -176,8 +178,8 @@ pub async fn get_location_stats(genealogy_id: String) -> Result<Vec<serde_json::
 /// * `Ok(Vec<serde_json::Value>)` - 按时间排列的家族增长趋势数据
 /// * `Err(String)` - 统计失败的错误信息
 #[tauri::command]
-pub async fn get_growth_trends(genealogy_id: String) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_growth_trends(app_handle: AppHandle, genealogy_id: String) -> Result<Vec<serde_json::Value>> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = StatsService::new(db);
     let trends = service.get_growth_trends().await.map_err(convert_error)?;
     let json_trends: std::result::Result<Vec<serde_json::Value>, String> = trends

@@ -4,15 +4,13 @@
  */
 
 import { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useNavigate } from 'react-router-dom';
 import { 
   TreePine, 
   Users, 
   Calendar, 
-  FileText, 
   Plus,
   Settings,
-  BarChart3,
   Clock
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -28,15 +26,15 @@ import {
   DialogTitle, 
   DialogTrigger 
 } from '@/components/ui/dialog';
-import { Badge } from '@/components/ui/badge';
-import { invoke } from '@tauri-apps/api/core';
 import { useProject } from '@/context/ProjectContext';
 import { genealogyApi } from '@/api';
+import { Genealogy } from '@/types';
 
 export default function ProjectOverviewPage() {
   const { projectId } = useParams();
+  const navigate = useNavigate();
   const { currentProject } = useProject();
-  const [genealogies, setGenealogies] = useState([]);
+  const [genealogies, setGenealogies] = useState<Genealogy[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [genealogyName, setGenealogyName] = useState('');
@@ -291,7 +289,14 @@ export default function ProjectOverviewPage() {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {genealogies.map((genealogy) => (
-              <Card key={genealogy.id} className="hover:shadow-md transition-shadow cursor-pointer">
+              <Card 
+                key={genealogy.id} 
+                className="hover:shadow-md transition-shadow cursor-pointer"
+                onClick={() => {
+                  // 导航到族谱人员管理页面
+                  navigate(`/project/${projectId}/genealogy/${genealogy.id}/persons`);
+                }}
+              >
                 <CardHeader className="pb-3">
                   <div className="flex items-start space-x-3">
                     <div className="p-2 bg-green-500/10 rounded-md">
@@ -310,8 +315,8 @@ export default function ProjectOverviewPage() {
                 <CardContent className="pt-0">
                   <div className="flex items-center justify-between text-sm text-muted-foreground">
                     <div className="flex items-center space-x-4">
-                      <span>{genealogy.person_count || 0} 人</span>
-                      <span>{genealogy.family_count || 0} 家庭</span>
+                      <span>{genealogy.total_persons || 0} 人</span>
+                      <span>{genealogy.total_families || 0} 家庭</span>
                     </div>
                     <div className="flex items-center space-x-1">
                       <Clock className="h-3 w-3" />

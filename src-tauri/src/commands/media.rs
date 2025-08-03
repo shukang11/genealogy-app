@@ -8,6 +8,7 @@
 use super::utils::{convert_error, get_project_db_connection, parse_uuid, Result};
 use genealogy_core::services::media::MediaService;
 use genealogy_core::{CreateMediaInput, MediaType, UpdateMediaInput};
+use tauri::AppHandle;
 
 /// 创建新媒体记录
 /// 
@@ -23,10 +24,11 @@ use genealogy_core::{CreateMediaInput, MediaType, UpdateMediaInput};
 /// * `Err(String)` - 创建失败的错误信息
 #[tauri::command]
 pub async fn create_media(
+    app_handle: AppHandle,
     genealogy_id: String,
     input: CreateMediaInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let media = service.create(input).await.map_err(convert_error)?;
     Ok(serde_json::to_value(media).map_err(|e| e.to_string())?)
@@ -46,11 +48,12 @@ pub async fn create_media(
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
 pub async fn get_media(
+    app_handle: AppHandle,
     genealogy_id: String,
     limit: Option<u64>,
     offset: Option<u64>,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let media_items = service.find_all(limit, offset).await.map_err(convert_error)?;
     Ok(media_items
@@ -71,8 +74,8 @@ pub async fn get_media(
 /// * `Ok(serde_json::Value)` - 媒体文件详细信息
 /// * `Err(String)` - 查询失败或媒体文件不存在的错误信息
 #[tauri::command]
-pub async fn get_media_by_id(genealogy_id: String, id: String) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn get_media_by_id(app_handle: AppHandle, genealogy_id: String, id: String) -> Result<serde_json::Value> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let media_id = parse_uuid(&id)?;
     let media = service.find_by_id(media_id).await.map_err(convert_error)?;
@@ -92,10 +95,11 @@ pub async fn get_media_by_id(genealogy_id: String, id: String) -> Result<serde_j
 /// * `Err(String)` - 查询失败的错误信息
 #[tauri::command]
 pub async fn get_person_media(
+    app_handle: AppHandle,
     genealogy_id: String,
     person_id: String,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let person_uuid = parse_uuid(&person_id)?;
     let media_items = service.find_by_person(person_uuid).await.map_err(convert_error)?;
@@ -119,10 +123,11 @@ pub async fn get_person_media(
 /// * `Err(String)` - 查询失败或媒体类型无效的错误信息
 #[tauri::command]
 pub async fn get_media_by_type(
+    app_handle: AppHandle,
     genealogy_id: String,
     media_type: String,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let media_type_enum = media_type.parse::<MediaType>()
         .map_err(|_| "Invalid media type".to_string())?;
@@ -148,11 +153,12 @@ pub async fn get_media_by_type(
 /// * `Err(String)` - 更新失败的错误信息
 #[tauri::command]
 pub async fn update_media(
+    app_handle: AppHandle,
     genealogy_id: String,
     id: String,
     input: UpdateMediaInput,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let media_id = parse_uuid(&id)?;
     let media = service.update(media_id, input).await.map_err(convert_error)?;
@@ -172,8 +178,8 @@ pub async fn update_media(
 /// * `Ok(())` - 删除成功
 /// * `Err(String)` - 删除失败的错误信息
 #[tauri::command]
-pub async fn delete_media(genealogy_id: String, id: String) -> Result<()> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+pub async fn delete_media(app_handle: AppHandle, genealogy_id: String, id: String) -> Result<()> {
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = MediaService::new(db);
     let media_id = parse_uuid(&id)?;
     service.delete(media_id).await.map_err(convert_error)

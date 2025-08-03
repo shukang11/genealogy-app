@@ -23,6 +23,8 @@ const GenealogyManagePage = lazy(() => import('../pages/project/GenealogyManageP
 
 // === 族谱级页面 ===
 const PersonsPage = lazy(() => import('../pages/genealogy/PersonsPage'));
+const AddPersonPage = lazy(() => import('../pages/genealogy/AddPersonPage'));
+const EditPersonPage = lazy(() => import('../pages/genealogy/EditPersonPage'));
 const TreePage = lazy(() => import('../pages/genealogy/TreePage'));
 const FamiliesPage = lazy(() => import('../pages/genealogy/FamiliesPage'));
 const EventsPage = lazy(() => import('../pages/genealogy/EventsPage'));
@@ -82,6 +84,14 @@ export const router = createBrowserRouter([
               {
                 path: 'persons',
                 element: <PersonsPage />,
+              },
+              {
+                path: 'persons/add',
+                element: <AddPersonPage />,
+              },
+              {
+                path: 'persons/:personId/edit',
+                element: <EditPersonPage />,
               },
               {
                 path: 'tree',

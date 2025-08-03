@@ -179,7 +179,7 @@ body {
   }
 
   /* 保留原有的演示样式 */
-  .container {
+  .demo-container {
     @apply flex flex-col items-center justify-center min-h-screen p-8 text-center;
   }
 

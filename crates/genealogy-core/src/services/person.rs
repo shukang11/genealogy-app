@@ -128,6 +128,22 @@ impl PersonService {
             first_name: db_person.first_name,
             last_name: db_person.last_name,
             middle_name: db_person.middle_name,
+            courtesy_name: db_person.courtesy_name,
+            aliases: db_person
+                .aliases
+                .map(|s| serde_json::from_str(&s).unwrap_or_default())
+                .unwrap_or_default(),
+            generation: db_person.generation,
+            generation_method: db_person.generation_method,
+            generation_notes: db_person.generation_notes,
+            birth_order: db_person.birth_order,
+            birth_order_text: db_person.birth_order_text,
+            adoption_status: db_person.adoption_status,
+            adoption_from_person_id: db_person.adoption_from_person_id,
+            adoption_to_person_id: db_person.adoption_to_person_id,
+            adoption_notes: db_person.adoption_notes,
+            residence: db_person.residence,
+            married_out_to: db_person.married_out_to,
             gender: db_person.gender.parse().unwrap_or_default(),
             birth_date: db_person
                 .birth_date
@@ -135,6 +151,8 @@ impl PersonService {
             death_date: db_person
                 .death_date
                 .map(|dt| DateTime::<Utc>::from_naive_utc_and_offset(dt, Utc)),
+            birth_year_text: db_person.birth_year_text,
+            death_year_text: db_person.death_year_text,
             birth_place: db_person.birth_place,
             death_place: db_person.death_place,
             occupation: db_person.occupation,
@@ -159,9 +177,28 @@ impl PersonService {
                 first_name: Set(domain_person.first_name.clone()),
                 last_name: Set(domain_person.last_name.clone()),
                 middle_name: Set(domain_person.middle_name.clone()),
+                courtesy_name: Set(domain_person.courtesy_name.clone()),
+                aliases: Set(if domain_person.aliases.is_empty() {
+                    None
+                } else {
+                    Some(serde_json::to_string(&domain_person.aliases).unwrap_or_default())
+                }),
+                generation: Set(domain_person.generation),
+                generation_method: Set(domain_person.generation_method.clone()),
+                generation_notes: Set(domain_person.generation_notes.clone()),
+                birth_order: Set(domain_person.birth_order),
+                birth_order_text: Set(domain_person.birth_order_text.clone()),
+                adoption_status: Set(domain_person.adoption_status.clone()),
+                adoption_from_person_id: Set(domain_person.adoption_from_person_id),
+                adoption_to_person_id: Set(domain_person.adoption_to_person_id),
+                adoption_notes: Set(domain_person.adoption_notes.clone()),
+                residence: Set(domain_person.residence.clone()),
+                married_out_to: Set(domain_person.married_out_to.clone()),
                 gender: Set(domain_person.gender.to_string()),
                 birth_date: Set(domain_person.birth_date.map(|dt| dt.naive_utc())),
                 death_date: Set(domain_person.death_date.map(|dt| dt.naive_utc())),
+                birth_year_text: Set(domain_person.birth_year_text.clone()),
+                death_year_text: Set(domain_person.death_year_text.clone()),
                 birth_place: Set(domain_person.birth_place.clone()),
                 death_place: Set(domain_person.death_place.clone()),
                 occupation: Set(domain_person.occupation.clone()),
@@ -179,9 +216,28 @@ impl PersonService {
                 first_name: Set(domain_person.first_name.clone()),
                 last_name: Set(domain_person.last_name.clone()),
                 middle_name: Set(domain_person.middle_name.clone()),
+                courtesy_name: Set(domain_person.courtesy_name.clone()),
+                aliases: Set(if domain_person.aliases.is_empty() {
+                    None
+                } else {
+                    Some(serde_json::to_string(&domain_person.aliases).unwrap_or_default())
+                }),
+                generation: Set(domain_person.generation),
+                generation_method: Set(domain_person.generation_method.clone()),
+                generation_notes: Set(domain_person.generation_notes.clone()),
+                birth_order: Set(domain_person.birth_order),
+                birth_order_text: Set(domain_person.birth_order_text.clone()),
+                adoption_status: Set(domain_person.adoption_status.clone()),
+                adoption_from_person_id: Set(domain_person.adoption_from_person_id),
+                adoption_to_person_id: Set(domain_person.adoption_to_person_id),
+                adoption_notes: Set(domain_person.adoption_notes.clone()),
+                residence: Set(domain_person.residence.clone()),
+                married_out_to: Set(domain_person.married_out_to.clone()),
                 gender: Set(domain_person.gender.to_string()),
                 birth_date: Set(domain_person.birth_date.map(|dt| dt.naive_utc())),
                 death_date: Set(domain_person.death_date.map(|dt| dt.naive_utc())),
+                birth_year_text: Set(domain_person.birth_year_text.clone()),
+                death_year_text: Set(domain_person.death_year_text.clone()),
                 birth_place: Set(domain_person.birth_place.clone()),
                 death_place: Set(domain_person.death_place.clone()),
                 occupation: Set(domain_person.occupation.clone()),

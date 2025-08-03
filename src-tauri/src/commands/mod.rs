@@ -57,6 +57,7 @@ pub mod family_tree;
 pub mod export;
 
 // 重新导出所有命令函数，便于在主应用中访问
+pub use utils::*;
 pub use project::*;
 pub use person::*;
 pub use relationship::*;

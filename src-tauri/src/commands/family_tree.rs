@@ -8,6 +8,7 @@
 
 use super::utils::{Result, TreeDirection, get_project_db_connection, parse_uuid, to_json_value, convert_error};
 use genealogy_core::services::family_tree::FamilyTreeService;
+use tauri::AppHandle;
 
 /// 构建家族树
 /// 
@@ -25,12 +26,13 @@ use genealogy_core::services::family_tree::FamilyTreeService;
 /// * `Err(String)` - 构建失败的错误信息
 #[tauri::command]
 pub async fn build_family_tree(
+    app_handle: AppHandle,
     genealogy_id: String,
     root_person_id: String,
     generations: i32,
     direction: String,
 ) -> Result<serde_json::Value> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyTreeService::new(db);
     let root_uuid = parse_uuid(&root_person_id)?;
     let tree_direction = TreeDirection::from_string(&direction)?;
@@ -65,11 +67,12 @@ pub async fn build_family_tree(
 /// * `Err(String)` - 查找失败的错误信息
 #[tauri::command]
 pub async fn find_shortest_path(
+    app_handle: AppHandle,
     genealogy_id: String,
     person1_id: String,
     person2_id: String,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyTreeService::new(db);
     let person1_uuid = parse_uuid(&person1_id)?;
     let person2_uuid = parse_uuid(&person2_id)?;
@@ -98,12 +101,13 @@ pub async fn find_shortest_path(
 /// * `Err(String)` - 查找失败的错误信息
 #[tauri::command]
 pub async fn find_common_ancestors(
+    app_handle: AppHandle,
     genealogy_id: String,
     person1_id: String,
     person2_id: String,
     max_generations: i32,
 ) -> Result<Vec<serde_json::Value>> {
-    let db = get_project_db_connection(&genealogy_id).await?;
+    let db = get_project_db_connection(&app_handle, &genealogy_id).await?;
     let service = FamilyTreeService::new(db);
     let person1_uuid = parse_uuid(&person1_id)?;
     let person2_uuid = parse_uuid(&person2_id)?;
