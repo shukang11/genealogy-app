@@ -51,10 +51,7 @@ export const projectApi = {
    * 创建新项目
    */
   async create(input: CreateProjectInput): Promise<Project> {
-    return invoke('create_project', { 
-      name: input.name, 
-      description: input.description 
-    });
+    return invoke('create_project', { input });
   },
 
   /**
