@@ -1,0 +1,56 @@
+[package]
+name = "genealogy-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Command line interface for genealogy data processing and management"
+authors = ["Genealogy Team"]
+
+[[bin]]
+name = "genealogy"
+path = "src/main.rs"
+
+[dependencies]
+# Core genealogy libraries
+genealogy-core = { path = "../genealogy-core" }
+genealogy-types = { path = "../genealogy-types" }
+genealogy-database = { path = "../genealogy-database" }
+
+# CLI framework - 用于构建命令行界面
+clap = { workspace = true }
+
+# Interactive CLI - 交互式命令行界面
+inquire = "0.7"
+console = "0.15"
+indicatif = "0.17"
+
+# Async runtime - 异步运行时
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+
+# Serialization - 数据序列化(JSON/YAML)
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml = { workspace = true }
+
+# Error handling - 错误处理
+anyhow = { workspace = true }  
+thiserror = { workspace = true }
+
+# Logging - 日志记录
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+# File operations - 文件操作
+walkdir = { workspace = true }
+
+# Text processing - 文本处理(正则表达式)
+regex = { workspace = true }
+
+# Date/time - 日期时间处理
+chrono = { workspace = true }
+
+# UUID generation - UUID生成
+uuid = { workspace = true }
+
+[lints]
+workspace = true

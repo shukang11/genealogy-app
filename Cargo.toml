@@ -7,12 +7,14 @@ members = [
     "crates/genealogy-export",
     "crates/genealogy-search",
     "crates/genealogy-media",
+    "crates/genealogy-cli",
 ]
 
 [workspace.dependencies]
 # 共享依赖版本
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+serde_yaml = "0.9"                                                  # YAML配置文件序列化支持
 tokio = { version = "1.0", features = ["full"] }
 anyhow = "1.0"
 thiserror = "2.0"
@@ -20,6 +22,26 @@ chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1.0", features = ["v4", "serde"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# CLI相关依赖
+clap = { version = "4.0", features = ["derive"] } # 命令行参数解析
+tokio-stream = "0.1"                              # 异步流处理
+walkdir = "2"                                     # 递归目录遍历
+regex = "1"                                       # 正则表达式文本处理
+
+# 交互式CLI依赖
+inquire = "0.7"      # 交互式提示和选择
+console = "0.15"     # 控制台输出格式化
+indicatif = "0.17"   # 进度条和状态指示器
+
+# HTML模板和PDF导出
+askama = "0.14"         # HTML模板引擎
+headless_chrome = "1.0" # PDF生成(通过Chrome)
+
+# 本地预览服务器
+axum = "0.7" # 异步web框架
+tower = "0.4" # 中间件抽象
+tower-http = { version = "0.5", features = ["fs", "cors"] } # HTTP服务中间件
 sqlx = { version = "0.7", features = [
     "runtime-tokio-rustls",
     "sqlite",
