@@ -1,18 +1,14 @@
 use anyhow::Result;
-use clap::Parser;
-use console::{style, Term};
+use clap::{Parser, Subcommand};
+use console::style;
+use std::path::PathBuf;
 use tracing_subscriber;
 
 mod commands;
-mod config;
-mod interactive;
-mod utils;
-
-use interactive::InteractiveSession;
 
 #[derive(Parser)]
 #[command(name = "genealogy")]
-#[command(about = "族谱数据处理和管理工具 - 交互式界面")]
+#[command(about = "族谱数据处理和管理工具")]
 #[command(version = "0.1.0")]
 struct Cli {
     /// 启用详细日志输出
@@ -20,13 +16,47 @@ struct Cli {
     verbose: bool,
 
     /// 工作目录路径
-    #[arg(short, long, default_value = ".")]
-    workspace: String,
+    #[arg(short, long, default_value = "workspace")]
+    workspace: PathBuf,
 
-    /// 非交互模式（直接执行命令）
-    #[arg(long)]
-    non_interactive: bool,
+    #[command(subcommand)]
+    command: Commands,
 }
+
+#[derive(Subcommand)]
+enum Commands {
+    /// 初始化族谱数据库
+    Init,
+    /// 导入 SQL 数据文件
+    Import {
+        /// SQL文件模式匹配（可选）
+        #[arg(short, long)]
+        pattern: Option<String>,
+    },
+    /// 验证数据完整性
+    Validate {
+        /// 验证范围
+        #[arg(short, long, default_value = "all")]
+        scope: String,
+    },
+    /// 导出数据
+    Export {
+        /// 输出格式 (yaml, json, sql)
+        #[arg(short, long, default_value = "yaml")]
+        format: String,
+        /// 输出文件路径
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+    /// 显示统计信息
+    Stats,
+    /// 列出文件
+    List {
+        /// 目录名称（可选）
+        directory: Option<String>,
+    },
+}
+
 
 #[tokio::main]
 async fn main() -> Result<()> {
@@ -39,29 +69,21 @@ async fn main() -> Result<()> {
         .init();
 
     // 显示欢迎信息
-    show_welcome();
+    show_banner();
 
-    // 启动交互式会话
-    let mut session = InteractiveSession::new(&cli.workspace);
-    session.run().await?;
-
-    Ok(())
+    // 执行命令
+    match cli.command {
+        Commands::Init => commands::handle_init(&cli.workspace).await,
+        Commands::Import { pattern } => commands::handle_import(&cli.workspace, pattern).await,
+        Commands::Validate { scope } => commands::handle_validate(&cli.workspace, &scope).await,
+        Commands::Export { format, output } => commands::handle_export(&cli.workspace, &format, output).await,
+        Commands::Stats => commands::handle_stats(&cli.workspace).await,
+        Commands::List { directory } => commands::handle_list(&cli.workspace, directory).await,
+    }
 }
 
-fn show_welcome() {
-    let term = Term::stdout();
-    let _ = term.clear_screen();
-
-    println!("{}", style("🏛️  族谱数据处理工具").bold().cyan());
-    println!();
-    println!("欢迎使用族谱数据处理和管理工具！");
-    println!("本工具将帮助您：");
-    println!("  📁 管理族谱项目");
-    println!("  🗄️  处理SQL数据文件");
-    println!("  📄 转换为YAML配置");
-    println!("  ✅ 验证数据完整性");
-    println!("  📊 导出各种格式");
-    println!();
-    println!("{}", style("按 Ctrl+C 随时退出").dim());
+fn show_banner() {
+    println!("{}", style("🏛️  族谱数据处理工具 v0.1.0").bold().cyan());
+    println!("{}", style("处理和管理族谱数据的命令行工具").dim());
     println!();
 }

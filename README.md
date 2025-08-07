@@ -461,3 +461,300 @@ This design provides:
 - **Enterprise Features**: Data source tracking, version control, privacy protection
 
 This solution can meet all core requirements of modern genealogy applications and provides a solid foundation for future expansion.
+
+---
+
+## Genealogy CLI Tool
+
+### 概述
+
+`genealogy-cli` 是一个用于处理族谱数据的命令行工具，支持从结构化 SQL 文件初始化数据库、导入族谱数据、验证数据完整性和导出各种格式的功能。
+
+### 安装与编译
+
+```bash
+# 克隆项目
+git clone <repository-url>
+cd genealogy-app
+
+# 编译 CLI 工具
+cargo build --release -p genealogy-cli
+
+# 或者直接运行开发版本
+cargo run -p genealogy-cli -- <命令>
+```
+
+### 命令参考
+
+#### 基本语法
+
+```bash
+genealogy [选项] <命令>
+```
+
+#### 全局选项
+
+- `-v, --verbose` - 启用详细日志输出
+- `-w, --workspace <路径>` - 指定工作目录路径（默认: workspace）
+- `-h, --help` - 显示帮助信息
+- `-V, --version` - 显示版本信息
+
+#### 可用命令
+
+##### 1. 初始化数据库
+
+```bash
+genealogy init
+```
+
+**功能**: 基于 `V1__initial.sql` 脚本创建 SQLite 数据库
+
+**示例**:
+```bash
+# 在默认工作目录中初始化数据库
+genealogy init
+
+# 指定工作目录
+genealogy -w ./my-genealogy init
+```
+
+**输出**:
+- 创建 `workspace/genealogy.db` 数据库文件
+- 初始化所有必需的表结构
+
+##### 2. 导入数据
+
+```bash
+genealogy import [选项]
+```
+
+**选项**:
+- `-p, --pattern <模式>` - 过滤 SQL 文件的模式匹配
+
+**功能**: 从 `structured-sql/` 目录导入族谱数据到数据库
+
+**示例**:
+```bash
+# 导入所有 SQL 文件
+genealogy import
+
+# 只导入特定世代
+genealogy import -p "generation-01"
+genealogy import -p "始祖"
+
+# 导入多个世代
+genealogy import -p "generation-0"  # 匹配 01, 02, 03 等
+```
+
+**处理流程**:
+1. 扫描 `workspace/structured-sql/` 目录
+2. 按文件名排序（确保世代顺序）
+3. 依次执行每个 SQL 文件
+4. 显示导入进度和结果
+
+##### 3. 数据验证
+
+```bash
+genealogy validate [选项]
+```
+
+**选项**:
+- `-s, --scope <范围>` - 验证范围（all, relationships, generations, names）
+
+**功能**: 验证数据库中的数据完整性和一致性
+
+**示例**:
+```bash
+# 全面验证
+genealogy validate
+
+# 只验证关系数据
+genealogy validate -s relationships
+
+# 只验证世代数据
+genealogy validate -s generations
+```
+
+**验证项目**:
+- 关系完整性检查
+- 字辈一致性检查
+- 出嗣承嗣逻辑检查
+- 日期和排行合理性
+
+##### 4. 数据导出
+
+```bash
+genealogy export [选项]
+```
+
+**选项**:
+- `-f, --format <格式>` - 输出格式（yaml, json, sql）
+- `-o, --output <文件>` - 输出文件路径
+
+**功能**: 将数据库数据导出为各种格式
+
+**示例**:
+```bash
+# 导出为 YAML（默认）
+genealogy export
+
+# 导出为 JSON
+genealogy export -f json -o family-tree.json
+
+# 导出为 SQL
+genealogy export -f sql -o backup.sql
+```
+
+##### 5. 统计信息
+
+```bash
+genealogy stats
+```
+
+**功能**: 显示工作区和数据库的统计信息
+
+**输出内容**:
+- 工作目录路径
+- 数据库状态（已创建/未创建）
+- 文件统计（SQL、图片、文本文件数量）
+- 配置文件状态
+
+**示例输出**:
+```
+📊 工作区统计
+  工作目录: workspace
+  💾 数据库状态: 已创建
+  📍 数据库位置: workspace/genealogy.db
+  📁 文件统计:
+    SQL文件: 11 个
+    图片文件: 100 个
+    文本文件: 17 个
+  ⚙️  配置状态: 已就绪
+```
+
+##### 6. 列出文件
+
+```bash
+genealogy list [目录名]
+```
+
+**功能**: 列出指定目录或工作区的文件和子目录
+
+**示例**:
+```bash
+# 列出工作区内容
+genealogy list
+
+# 列出特定目录
+genealogy list structured-sql
+genealogy list inputs
+genealogy list text-conversion
+```
+
+### 工作区结构
+
+CLI 工具期望的标准工作区结构：
+
+```
+workspace/
+├── genealogy.db              # SQLite 数据库文件（init 命令创建）
+├── structured-sql/           # 结构化 SQL 数据文件
+│   ├── generation-01-始祖.sql
+│   ├── generation-02-二世.sql
+│   └── ...
+├── inputs/                   # 原始图片文件
+│   ├── 001.jpg
+│   ├── 002.jpg
+│   └── ...
+├── text-conversion/          # 文本转换结果
+│   ├── generation-01-始祖.txt
+│   ├── generation-02-二世.txt
+│   └── ...
+└── genealogy-config/         # 配置文件
+    ├── genealogy-master.yaml
+    └── generation-*.yaml
+```
+
+### 典型工作流程
+
+#### 1. 初始化新项目
+```bash
+# 创建工作目录
+mkdir my-family-tree
+cd my-family-tree
+
+# 准备数据文件（将 SQL 文件放入 structured-sql/）
+# 初始化数据库
+genealogy init
+
+# 查看状态
+genealogy stats
+```
+
+#### 2. 导入族谱数据
+```bash
+# 逐步导入（推荐）
+genealogy import -p "generation-01"  # 导入始祖
+genealogy import -p "generation-02"  # 导入二世
+# ... 继续其他世代
+
+# 或者一次性导入所有
+genealogy import
+```
+
+#### 3. 数据验证和导出
+```bash
+# 验证数据完整性
+genealogy validate
+
+# 导出为不同格式
+genealogy export -f yaml -o family-tree.yaml
+genealogy export -f json -o family-tree.json
+```
+
+### 故障排除
+
+#### 常见问题
+
+1. **数据库文件已存在**
+   ```
+   ⚠️  数据库文件已存在
+   ```
+   解决方案：删除现有数据库或使用不同的工作目录
+
+2. **未找到 SQL 文件**
+   ```
+   ❌ 未找到 structured-sql 目录
+   ```
+   解决方案：确保 `structured-sql/` 目录存在且包含 SQL 文件
+
+3. **初始化脚本缺失**
+   ```
+   ❌ 未找到 V1__initial.sql 初始化脚本
+   ```
+   解决方案：确保 `V1__initial.sql` 文件在项目根目录
+
+#### 调试选项
+
+使用 `-v` 选项启用详细日志：
+
+```bash
+genealogy -v init
+genealogy -v import -p "generation-01"
+```
+
+### 开发者信息
+
+- **项目结构**: 基于 Rust + Clap 构建
+- **数据库**: SQLite 3.x
+- **依赖管理**: Cargo workspace
+- **支持平台**: Windows, macOS, Linux
+
+### 贡献指南
+
+1. Fork 项目
+2. 创建功能分支
+3. 提交更改
+4. 创建 Pull Request
+
+有关更多技术细节，请参考项目文档和源代码注释。

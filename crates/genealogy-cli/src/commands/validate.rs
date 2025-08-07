@@ -1,142 +1,251 @@
+//! 数据验证命令模块
+//! 
+//! 负责验证数据库中族谱数据的完整性和一致性
+
 use anyhow::Result;
-use std::path::Path;
-use tracing::{info, error, warn};
-use walkdir::WalkDir;
+use console::style;
+use rusqlite::Connection;
+use std::path::PathBuf;
+use tracing::{debug, info};
 
-/// 处理数据验证
-pub async fn handle_validate(path: &str) -> Result<()> {
-    info!("开始数据验证: {}", path);
+use super::init::is_database_initialized;
+
+/// 验证数据完整性
+/// 
+/// # 参数
+/// - `workspace`: 工作目录路径
+/// - `scope`: 验证范围（all, relationships, generations, names）
+/// 
+/// # 功能
+/// - 检查数据库是否已初始化
+/// - 根据范围执行不同的验证检查
+/// - 生成详细的验证报告
+/// 
+/// # 返回
+/// - `Ok(())`: 验证完成
+/// - `Err`: 验证过程中出错
+pub async fn handle_validate(workspace: &PathBuf, scope: &str) -> Result<()> {
+    info!("开始数据验证，范围: {}", scope);
+    println!("{}", style("🔍 验证数据完整性").bold().blue());
+    println!("  验证范围: {}", scope);
     
-    let target_path = Path::new(path);
-    
-    if !target_path.exists() {
-        error!("路径不存在: {}", path);
-        return Err(anyhow::anyhow!("路径不存在: {}", path));
+    // 检查数据库是否已初始化
+    if !is_database_initialized(workspace)? {
+        println!("  {}", style("❌ 数据库文件不存在").red());
+        return Ok(());
     }
     
-    if target_path.is_file() {
-        validate_single_file(target_path).await
-    } else {
-        validate_directory(target_path).await
-    }
-}
-
-async fn validate_single_file(file_path: &Path) -> Result<()> {
-    info!("验证单个文件: {}", file_path.display());
+    let db_path = workspace.join("genealogy.db");
+    let connection = Connection::open(&db_path)?;
     
-    let extension = file_path.extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("");
+    println!("  {}", style("🔄 正在验证...").dim());
     
-    match extension.to_lowercase().as_str() {
-        "yaml" | "yml" => validate_yaml_file(file_path).await,
-        "sql" => validate_sql_file(file_path).await,
-        "txt" => validate_text_file(file_path).await,
+    let mut issues_found = 0;
+    
+    match scope {
+        "all" => {
+            issues_found += validate_relationships(&connection).await?;
+            issues_found += validate_generations(&connection).await?;
+            issues_found += validate_names(&connection).await?;
+            issues_found += validate_adoption_logic(&connection).await?;
+        }
+        "relationships" => {
+            issues_found += validate_relationships(&connection).await?;
+        }
+        "generations" => {
+            issues_found += validate_generations(&connection).await?;
+        }
+        "names" => {
+            issues_found += validate_names(&connection).await?;
+        }
         _ => {
-            warn!("未知文件类型: {}", extension);
-            Ok(())
-        }
-    }
-}
-
-async fn validate_directory(dir_path: &Path) -> Result<()> {
-    info!("验证目录: {}", dir_path.display());
-    
-    let mut yaml_files = 0;
-    let mut sql_files = 0;
-    let mut text_files = 0;
-    let mut errors = 0;
-    
-    for entry in WalkDir::new(dir_path) {
-        let entry = entry?;
-        let path = entry.path();
-        
-        if path.is_file() {
-            let extension = path.extension()
-                .and_then(|ext| ext.to_str())
-                .unwrap_or("");
-            
-            match extension.to_lowercase().as_str() {
-                "yaml" | "yml" => {
-                    yaml_files += 1;
-                    if let Err(_) = validate_yaml_file(path).await {
-                        errors += 1;
-                    }
-                }
-                "sql" => {
-                    sql_files += 1;
-                    if let Err(_) = validate_sql_file(path).await {
-                        errors += 1;
-                    }
-                }
-                "txt" => {
-                    text_files += 1;
-                    if let Err(_) = validate_text_file(path).await {
-                        errors += 1;
-                    }
-                }
-                _ => {}
-            }
+            println!("  {} 未知的验证范围: {}", style("❌").red(), scope);
+            return Ok(());
         }
     }
     
-    println!("📊 验证统计:");
-    println!("   YAML文件: {}", yaml_files);
-    println!("   SQL文件: {}", sql_files);
-    println!("   文本文件: {}", text_files);
-    
-    if errors > 0 {
-        println!("❌ 发现 {} 个错误", errors);
-        return Err(anyhow::anyhow!("验证失败，发现 {} 个错误", errors));
+    // 显示验证结果
+    if issues_found == 0 {
+        println!("  {}", style("✅ 数据验证完成，未发现问题！").green());
     } else {
-        println!("✅ 所有文件验证通过");
+        println!("  {} 数据验证完成，发现 {} 个问题", style("⚠️").yellow(), issues_found);
     }
     
     Ok(())
 }
 
-async fn validate_yaml_file(file_path: &Path) -> Result<()> {
-    let content = std::fs::read_to_string(file_path)?;
+/// 验证关系数据的完整性
+async fn validate_relationships(connection: &Connection) -> Result<usize> {
+    let mut issues = 0;
     
-    // 基本YAML语法验证
-    match serde_yaml::from_str::<serde_yaml::Value>(&content) {
-        Ok(_) => {
-            info!("✅ YAML文件有效: {}", file_path.display());
-            Ok(())
-        }
-        Err(e) => {
-            error!("❌ YAML文件无效: {} - {}", file_path.display(), e);
-            Err(anyhow::anyhow!("YAML语法错误: {}", e))
-        }
+    // 检查关系完整性
+    let mut stmt = connection.prepare("
+        SELECT COUNT(*) FROM relationships r 
+        LEFT JOIN persons p1 ON r.person1_id = p1.id 
+        LEFT JOIN persons p2 ON r.person2_id = p2.id 
+        WHERE p1.id IS NULL OR p2.id IS NULL
+    ")?;
+    
+    let orphaned_relationships: i64 = stmt.query_row([], |row| row.get(0))?;
+    
+    if orphaned_relationships > 0 {
+        println!("    {} 发现 {} 个孤立关系记录", style("❌").red(), orphaned_relationships);
+        issues += orphaned_relationships as usize;
+    } else {
+        println!("  {} 关系完整性检查", style("✅").green());
     }
+    
+    // 检查双向关系一致性
+    let mut stmt = connection.prepare("
+        SELECT COUNT(*) FROM relationships r1
+        WHERE r1.relationship_type IN ('father', 'mother')
+        AND NOT EXISTS (
+            SELECT 1 FROM relationships r2 
+            WHERE r2.person1_id = r1.person2_id 
+            AND r2.person2_id = r1.person1_id 
+            AND (
+                (r1.relationship_type = 'father' AND r2.relationship_type IN ('son', 'daughter')) OR
+                (r1.relationship_type = 'mother' AND r2.relationship_type IN ('son', 'daughter'))
+            )
+        )
+    ")?;
+    
+    let inconsistent_relationships: i64 = stmt.query_row([], |row| row.get(0))?;
+    
+    if inconsistent_relationships > 0 {
+        println!("    {} 发现 {} 个双向关系不一致", style("⚠️").yellow(), inconsistent_relationships);
+        issues += inconsistent_relationships as usize;
+    }
+    
+    debug!("关系验证完成，发现 {} 个问题", issues);
+    Ok(issues)
 }
 
-async fn validate_sql_file(file_path: &Path) -> Result<()> {
-    let content = std::fs::read_to_string(file_path)?;
+/// 验证世代数据的一致性
+async fn validate_generations(connection: &Connection) -> Result<usize> {
+    let mut issues = 0;
     
-    // 基本SQL语法检查
-    if content.trim().is_empty() {
-        warn!("⚠️  SQL文件为空: {}", file_path.display());
-        return Ok(());
+    // 检查字辈一致性
+    let mut rows = connection.prepare("
+        SELECT generation, COUNT(DISTINCT generation_character) as char_count
+        FROM persons 
+        WHERE generation IS NOT NULL AND generation_character IS NOT NULL
+        GROUP BY generation
+        HAVING char_count > 1
+    ")?;
+    
+    let inconsistent_generations: Vec<(i32, i32)> = rows.query_map([], |row| {
+        Ok((row.get(0)?, row.get(1)?))
+    })?.collect::<Result<Vec<_>, _>>()?;
+    
+    if inconsistent_generations.is_empty() {
+        println!("  {} 字辈一致性检查", style("✅").green());
+    } else {
+        for (gen, char_count) in inconsistent_generations {
+            println!("    {} 第{}世有{}个不同字辈", style("⚠️").yellow(), gen, char_count);
+            issues += 1;
+        }
     }
     
-    // 检查是否包含基本的INSERT语句
-    if !content.contains("INSERT INTO") {
-        warn!("⚠️  SQL文件不包含INSERT语句: {}", file_path.display());
-    }
-    
-    info!("✅ SQL文件基本有效: {}", file_path.display());
-    Ok(())
+    debug!("世代验证完成，发现 {} 个问题", issues);
+    Ok(issues)
 }
 
-async fn validate_text_file(file_path: &Path) -> Result<()> {
-    let content = std::fs::read_to_string(file_path)?;
+/// 验证姓名数据的有效性
+async fn validate_names(connection: &Connection) -> Result<usize> {
+    let mut issues = 0;
     
-    if content.trim().is_empty() {
-        warn!("⚠️  文本文件为空: {}", file_path.display());
-        return Ok(());
+    // 检查空姓名
+    let mut stmt = connection.prepare("
+        SELECT COUNT(*) FROM persons 
+        WHERE (first_name IS NULL OR first_name = '') 
+        AND (last_name IS NULL OR last_name = '')
+    ")?;
+    
+    let empty_names: i64 = stmt.query_row([], |row| row.get(0))?;
+    
+    if empty_names > 0 {
+        println!("    {} 发现 {} 个空姓名记录", style("⚠️").yellow(), empty_names);
+        issues += empty_names as usize;
+    } else {
+        println!("  {} 姓名有效性检查", style("✅").green());
     }
     
-    info!("✅ 文本文件有效: {}", file_path.display());
+    debug!("姓名验证完成，发现 {} 个问题", issues);
+    Ok(issues)
+}
+
+/// 验证出嗣承嗣逻辑
+async fn validate_adoption_logic(connection: &Connection) -> Result<usize> {
+    let mut issues = 0;
+    
+    // 检查出嗣承嗣关系的逻辑性
+    let mut stmt = connection.prepare("
+        SELECT COUNT(*) FROM persons 
+        WHERE adoption_status = 'adopted_out' 
+        AND adoption_to_person_id IS NULL
+    ")?;
+    
+    let invalid_adoptions: i64 = stmt.query_row([], |row| row.get(0))?;
+    
+    if invalid_adoptions > 0 {
+        println!("    {} 发现 {} 个出嗣记录缺少承嗣人", style("⚠️").yellow(), invalid_adoptions);
+        issues += invalid_adoptions as usize;
+    } else {
+        println!("  {} 出嗣承嗣逻辑检查", style("✅").green());
+    }
+    
+    debug!("出嗣承嗣验证完成，发现 {} 个问题", issues);
+    Ok(issues)
+}
+
+/// 生成详细的验证报告
+/// 
+/// # 参数
+/// - `workspace`: 工作目录路径
+/// - `output_file`: 可选的输出文件路径
+/// 
+/// # 功能
+/// 生成包含所有验证结果的详细报告
+pub async fn generate_validation_report(workspace: &PathBuf, output_file: Option<PathBuf>) -> Result<()> {
+    let db_path = workspace.join("genealogy.db");
+    let connection = Connection::open(&db_path)?;
+    
+    let mut report = String::new();
+    report.push_str("# 族谱数据验证报告\n\n");
+    
+    // 基础统计信息
+    let person_count: i64 = connection.query_row("SELECT COUNT(*) FROM persons", [], |row| row.get(0))?;
+    let relationship_count: i64 = connection.query_row("SELECT COUNT(*) FROM relationships", [], |row| row.get(0))?;
+    
+    report.push_str(&format!("## 基础统计\n"));
+    report.push_str(&format!("- 总人数: {}\n", person_count));
+    report.push_str(&format!("- 总关系数: {}\n", relationship_count));
+    report.push_str("\n");
+    
+    // 世代统计
+    let mut stmt = connection.prepare("
+        SELECT generation, COUNT(*) as count 
+        FROM persons 
+        WHERE generation IS NOT NULL 
+        GROUP BY generation 
+        ORDER BY generation
+    ")?;
+    
+    report.push_str("## 世代分布\n");
+    let generation_stats: Vec<(i32, i64)> = stmt.query_map([], |row| {
+        Ok((row.get(0)?, row.get(1)?))
+    })?.collect::<Result<Vec<_>, _>>()?;
+    
+    for (gen, count) in generation_stats {
+        report.push_str(&format!("- 第{}世: {} 人\n", gen, count));
+    }
+    
+    // 输出报告
+    let output_path = output_file.unwrap_or_else(|| workspace.join("validation_report.md"));
+    std::fs::write(&output_path, report)?;
+    
+    println!("  {} 详细报告已保存到: {}", style("📄").blue(), output_path.display());
+    
     Ok(())
 }

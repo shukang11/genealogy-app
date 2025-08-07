@@ -2,12 +2,14 @@ pub mod conversions;
 pub mod database;
 pub mod errors;
 pub mod services;
+pub mod utils;
 
 pub use database::*;
 pub use errors::*;
 pub use services::{
     EventService, FamilyService, MediaService, PersonService, ProjectService, RelationshipService,
 };
+pub use utils::PersonIdGenerator;
 
 // Re-export commonly used types
 pub use genealogy_database::entities;

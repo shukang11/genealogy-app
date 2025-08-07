@@ -23,16 +23,6 @@ uuid = { version = "1.0", features = ["v4", "serde"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
-# CLI相关依赖
-clap = { version = "4.0", features = ["derive"] } # 命令行参数解析
-tokio-stream = "0.1"                              # 异步流处理
-walkdir = "2"                                     # 递归目录遍历
-regex = "1"                                       # 正则表达式文本处理
-
-# 交互式CLI依赖
-inquire = "0.7"      # 交互式提示和选择
-console = "0.15"     # 控制台输出格式化
-indicatif = "0.17"   # 进度条和状态指示器
 
 # HTML模板和PDF导出
 askama = "0.14"         # HTML模板引擎
