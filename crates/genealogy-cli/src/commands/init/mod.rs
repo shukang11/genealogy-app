@@ -144,12 +144,11 @@ async fn create_workspace_structure(workspace: &PathBuf) -> Result<()> {
         debug!("创建工作目录: {}", workspace.display());
     }
 
-    // 创建简化的5步目录结构
+    // 创建简化的4步目录结构
     create_step1_inputs(workspace).await?;           // 原始输入收集
     create_step2_extraction(workspace).await?;       // 内容提取转换
-    create_step3_structured(workspace).await?;       // 结构化数据处理
-    create_step4_config(workspace).await?;           // 配置和模板设置
-    create_step5_delivery(workspace).await?;         // 最终交付生成
+    create_step3_export(workspace).await?;           // 导出配置生成
+    create_step4_product(workspace).await?;          // 族谱产品生成
     create_temp_directory(workspace).await?;         // 临时文件目录
 
     println!("  {} 目录结构创建完成", style("✅").green());

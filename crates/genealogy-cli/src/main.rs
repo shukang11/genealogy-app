@@ -35,9 +35,15 @@ enum Commands {
     },
     /// 验证数据完整性
     Validate {
-        /// 验证范围
+        /// 验证范围 (all, relationships, generations, names, import)
         #[arg(short, long, default_value = "all")]
         scope: String,
+        /// SQL文件目录（仅用于import验证）
+        #[arg(long)]
+        sql_dir: Option<PathBuf>,
+        /// 只验证不导入（仅用于import验证）
+        #[arg(long)]
+        dry_run: bool,
     },
     /// 导出数据
     Export {
@@ -75,7 +81,18 @@ async fn main() -> Result<()> {
     match cli.command {
         Commands::Init => commands::handle_init(&cli.workspace).await,
         Commands::Import { pattern } => commands::handle_import(&cli.workspace, pattern).await,
-        Commands::Validate { scope } => commands::handle_validate(&cli.workspace, &scope).await,
+        Commands::Validate { scope, sql_dir, dry_run } => {
+            if scope == "import" {
+                let options = commands::validate::ImportValidationOptions {
+                    sql_dir: sql_dir.unwrap_or_else(|| cli.workspace.join("workspace/structured-sql")),
+                    dry_run,
+                    verbose: cli.verbose,
+                };
+                commands::validate::handle_validate_import(&cli.workspace, options).await
+            } else {
+                commands::handle_validate(&cli.workspace, &scope).await
+            }
+        },
         Commands::Export { format, output } => commands::handle_export(&cli.workspace, &format, output).await,
         Commands::Stats => commands::handle_stats(&cli.workspace).await,
         Commands::List { directory } => commands::handle_list(&cli.workspace, directory).await,

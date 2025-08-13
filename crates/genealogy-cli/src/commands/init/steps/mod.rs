@@ -9,7 +9,6 @@ mod temp;
 // 重新导出所有步骤创建函数
 pub use step1::create_step1_inputs;
 pub use step2::create_step2_extraction;
-pub use step3::create_step3_structured;
-pub use step4::create_step4_config;
-pub use step5::create_step5_delivery;
+pub use step3::create_step3_export;
+pub use step4::create_step4_product;
 pub use temp::create_temp_directory;

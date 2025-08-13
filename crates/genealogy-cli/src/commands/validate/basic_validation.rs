@@ -1,6 +1,6 @@
-//! 数据验证命令模块
+//! 基础数据验证功能
 //! 
-//! 负责验证数据库中族谱数据的完整性和一致性
+//! 验证已存在数据库中的数据完整性和一致性
 
 use anyhow::Result;
 use console::style;
@@ -8,23 +8,14 @@ use rusqlite::Connection;
 use std::path::PathBuf;
 use tracing::{debug, info};
 
-use super::init::is_database_initialized;
+use crate::commands::init::is_database_initialized;
 
 /// 验证数据完整性
 /// 
 /// # 参数
 /// - `workspace`: 工作目录路径
 /// - `scope`: 验证范围（all, relationships, generations, names）
-/// 
-/// # 功能
-/// - 检查数据库是否已初始化
-/// - 根据范围执行不同的验证检查
-/// - 生成详细的验证报告
-/// 
-/// # 返回
-/// - `Ok(())`: 验证完成
-/// - `Err`: 验证过程中出错
-pub async fn handle_validate(workspace: &PathBuf, scope: &str) -> Result<()> {
+pub async fn handle_basic_validate(workspace: &PathBuf, scope: &str) -> Result<()> {
     info!("开始数据验证，范围: {}", scope);
     println!("{}", style("🔍 验证数据完整性").bold().blue());
     println!("  验证范围: {}", scope);
@@ -75,7 +66,7 @@ pub async fn handle_validate(workspace: &PathBuf, scope: &str) -> Result<()> {
 }
 
 /// 验证关系数据的完整性
-async fn validate_relationships(connection: &Connection) -> Result<usize> {
+pub async fn validate_relationships(connection: &Connection) -> Result<usize> {
     let mut issues = 0;
     
     // 检查关系完整性
@@ -122,15 +113,16 @@ async fn validate_relationships(connection: &Connection) -> Result<usize> {
 }
 
 /// 验证世代数据的一致性
-async fn validate_generations(connection: &Connection) -> Result<usize> {
+pub async fn validate_generations(connection: &Connection) -> Result<usize> {
     let mut issues = 0;
     
-    // 检查字辈一致性
+    // 检查字辈一致性 - 注意：persons表中没有generation_character字段，应该使用generation_schema表
     let mut rows = connection.prepare("
-        SELECT generation, COUNT(DISTINCT generation_character) as char_count
-        FROM persons 
-        WHERE generation IS NOT NULL AND generation_character IS NOT NULL
-        GROUP BY generation
+        SELECT p.generation, COUNT(DISTINCT gs.generation_character) as char_count
+        FROM persons p
+        LEFT JOIN generation_schema gs ON p.genealogy_id = gs.genealogy_id AND p.generation = gs.generation_number
+        WHERE p.generation IS NOT NULL AND gs.generation_character IS NOT NULL
+        GROUP BY p.generation
         HAVING char_count > 1
     ")?;
     
@@ -152,7 +144,7 @@ async fn validate_generations(connection: &Connection) -> Result<usize> {
 }
 
 /// 验证姓名数据的有效性
-async fn validate_names(connection: &Connection) -> Result<usize> {
+pub async fn validate_names(connection: &Connection) -> Result<usize> {
     let mut issues = 0;
     
     // 检查空姓名
@@ -176,7 +168,7 @@ async fn validate_names(connection: &Connection) -> Result<usize> {
 }
 
 /// 验证出嗣承嗣逻辑
-async fn validate_adoption_logic(connection: &Connection) -> Result<usize> {
+pub async fn validate_adoption_logic(connection: &Connection) -> Result<usize> {
     let mut issues = 0;
     
     // 检查出嗣承嗣关系的逻辑性
@@ -204,9 +196,6 @@ async fn validate_adoption_logic(connection: &Connection) -> Result<usize> {
 /// # 参数
 /// - `workspace`: 工作目录路径
 /// - `output_file`: 可选的输出文件路径
-/// 
-/// # 功能
-/// 生成包含所有验证结果的详细报告
 pub async fn generate_validation_report(workspace: &PathBuf, output_file: Option<PathBuf>) -> Result<()> {
     let db_path = workspace.join("genealogy.db");
     let connection = Connection::open(&db_path)?;

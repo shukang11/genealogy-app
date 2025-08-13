@@ -12,7 +12,8 @@ pub async fn create_step2_extraction(workspace: &PathBuf) -> Result<()> {
 
     let sub_dirs = [
         "OCR识别结果",
-        "人工整理文本"
+        "人工整理文本",
+        "structured-sql",
     ];
 
     for sub_dir in &sub_dirs {
@@ -35,6 +36,10 @@ pub async fn create_step2_extraction(workspace: &PathBuf) -> Result<()> {
 - 以OCR结果为基础进行校对
 - 按标准格式整理人物信息
 
+### structured-sql/ (结构化数据)
+- 将整理后的文本信息转换为SQL插入语句
+- 便于后续导入数据库
+
 ## 📄 标准文本格式
 
 ```
@@ -55,7 +60,7 @@ pub async fn create_step2_extraction(workspace: &PathBuf) -> Result<()> {
 - **子女**: 完整的子女列表
 
 ## ➡️ 下一步
-文本整理完成后，进入 `step-3-结构化数据处理/` 进行SQL数据库处理。
+文本整理完成后，进入 `structured-sql/` 进行SQL数据库处理。
 
 ---
 **提示**: 这个阶段需要仔细校对，确保信息准确无误。

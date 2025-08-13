@@ -25,4 +25,5 @@ dist-ssr
 
 target/
 workspace/
+test-workspace/
 data/

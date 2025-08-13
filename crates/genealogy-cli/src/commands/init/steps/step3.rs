@@ -2,68 +2,97 @@ use anyhow::Result;
 use std::path::PathBuf;
 use tracing::debug;
 
-/// 创建 Step 3: 结构化数据处理目录
-pub async fn create_step3_structured(workspace: &PathBuf) -> Result<()> {
-    let dir_path = workspace.join("step-3-结构化数据处理");
+/// 创建 Step 3: 导出配置生成目录
+pub async fn create_step3_export(workspace: &PathBuf) -> Result<()> {
+    let dir_path = workspace.join("step-3-导出配置生成");
     if !dir_path.exists() {
         std::fs::create_dir_all(&dir_path)?;
         debug!("创建目录: {}", dir_path.display());
     }
 
-    let sub_dirs = ["SQL数据生成", "关系网络构建"];
+    let sub_dirs = ["数据导出", "媒体资源", "基础配置"];
 
     for sub_dir in &sub_dirs {
         std::fs::create_dir_all(&dir_path.join(sub_dir))?;
     }
 
-    let readme_content = r#"# Step 3: 结构化数据处理
+    let readme_content = r#"# Step 3: 导出配置生成
 
 ## 🎯 目录作用
-将整理好的文本信息转换为标准化的数据库格式，建立完整的关系网络。
+从数据库导出便于产品生成的数据配置文件和媒体资源。
 
-## 🔄 处理流程
+## � 目录结构
 
-### SQL数据生成/ (AI辅助)
-- 从规范化文本自动生成SQL INSERT语句
-- 智能识别人物关系并建立关联
-- 自动处理时间格式转换
+### 数据导出/ (核心数据)
+- 从SQLite数据库导出为YAML/TOML格式
+- 便于Step 4的HTML/PDF生成器读取
+- 支持人工查看和微调
 
-### 关系网络构建/ (程序处理)
-- 构建家族关系图
-- 检测关系网络完整性
-- 生成关系统计报告
+### 媒体资源/ (附件文件)
+- 照片、文档扫描件等媒体文件
+- 按类型和用途整理
+- 与数据文件关联引用
 
-## 🗄️ 数据库表结构
+### 基础配置/ (元信息)
+- 导出时间、范围等元信息
+- 需要时再添加其他配置项
 
-### persons (人员信息表)
-```sql
-CREATE TABLE persons (
-    id TEXT PRIMARY KEY,
-    genealogy_id TEXT NOT NULL,
-    name TEXT NOT NULL,
-    gender TEXT,
-    generation INTEGER,
-    birth_date TEXT,
-    death_date TEXT,
-    biography TEXT,
-    is_living BOOLEAN DEFAULT true,
-    created_at TEXT,
-    updated_at TEXT
-);
+## 🗄️ 导出的数据文件
+
+### persons.yaml (人员数据)
+```yaml
+persons:
+  - id: "generation-01-001"
+    name: "张文昇"
+    courtesy_name: "奎山"
+    generation: 1
+    birth_year_text: "清道光年间"
+    spouse: "李氏"
+    children_count: 3
+    
+  - id: "generation-02-001"
+    name: "张守荣"
+    generation: 2
+    parent_id: "generation-01-001"
+    birth_order: 1
+    birth_order_text: "长子"
 ```
 
-### relationships (关系表)
-```sql
-CREATE TABLE relationships (
-    id TEXT PRIMARY KEY,
-    genealogy_id TEXT NOT NULL,
-    person_id TEXT NOT NULL,
-    related_person_id TEXT NOT NULL,
-    relationship_type TEXT NOT NULL,
-    created_at TEXT,
-    FOREIGN KEY (person_id) REFERENCES persons(id),
-    FOREIGN KEY (related_person_id) REFERENCES persons(id)
-);
+### relationships.yaml (关系数据)
+```yaml
+relationships:
+  - type: "parent_child"
+    parent: "generation-01-001"
+    child: "generation-02-001"
+    
+  - type: "spouse"
+    husband: "generation-01-001"
+    wife: "李氏"
+```
+
+### families.yaml (家庭数据)
+```yaml
+families:
+  - id: "family-001"
+    husband: "generation-01-001"
+    wife: "李氏"
+    children:
+      - "generation-02-001"
+      - "generation-02-002"
+```
+
+### generation-schema.yaml (世代信息)
+```yaml
+generations:
+  - number: 1
+    character: "文"
+    name: "第一世"
+    members_count: 1
+    
+  - number: 2
+    character: "守"
+    name: "第二世"
+    members_count: 3
 ```
 
 ## 🆔 人物ID命名规则
@@ -86,44 +115,18 @@ CREATE TABLE relationships (
 - ✅ **排序友好**: 字典序排序即为代际排序
 - ✅ **扩展性**: 支持大家族（999代 x 999人/代）
 
-### ID生成逻辑
-```sql
--- 示例：为第3代生成新ID
--- 1. 查询当前第3代最大编号
-SELECT MAX(CAST(SUBSTR(id, -3) AS INTEGER)) as max_num 
-FROM persons 
-WHERE genealogy_id = 'your-genealogy-id' 
-AND generation = 3;
+## 💡 设计原则
 
--- 2. 生成新ID：generation-03-{max_num+1}
--- 如果max_num为NULL，则从001开始
-```
-
-### 批量生成示例
-```sql
--- 第一代（始祖）
-INSERT INTO persons (id, genealogy_id, first_name, last_name, generation, ...)
-VALUES ('generation-01-001', 'genealogy-uuid', '文昇', '张', 1, ...);
-
--- 第二代
-INSERT INTO persons (id, genealogy_id, first_name, last_name, generation, ...)
-VALUES 
-  ('generation-02-001', 'genealogy-uuid', '守荣', '张', 2, ...),
-  ('generation-02-002', 'genealogy-uuid', '守富', '张', 2, ...);
-```
-
-## 🎯 关系类型定义
-- **father** - 父亲
-- **mother** - 母亲  
-- **son** - 儿子
-- **daughter** - 女儿
-- **spouse** - 配偶
+- **专注数据**: 导出纯净的数据，不预设复杂配置
+- **保持简单**: 需要什么配置再逐步添加
+- **便于阅读**: YAML格式易于人工查看和修改
+- **产品就绪**: 为Step 4的产品生成做好数据准备
 
 ## ➡️ 下一步
-数据处理完成后，进入 `step-4-配置和模板设置/` 进行配置文件设置。
+数据导出完成后，进入 `step-4-族谱产品生成/` 生成最终产品。
 
 ---
-**提示**: 这个阶段生成的SQL文件将直接导入数据库，请确保数据准确性。
+**提示**: 这个阶段的数据文件可以人工调整，支持个性化需求。
 "#;
 
     let readme_path = dir_path.join("README.md");
