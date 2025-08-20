@@ -10,7 +10,10 @@
       "Bash(cargo check:*)",
       "Bash(bun run:*)",
       "Bash(powershell:*)",
-      "Bash(cargo run:*)"
+      "Bash(cargo run:*)",
+      "Bash(uv sync:*)",
+      "Bash(genealogy:*)",
+      "Bash(uv run:*)"
     ],
     "deny": []
   }

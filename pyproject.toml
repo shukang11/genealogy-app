@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "genealogy-processor"
+version = "0.1.0"
+description = "Chinese genealogy data processing CLI tool - Phase 1"
+authors = [{ name = "Genealogy Team" }]
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "click>=8.1.0",
+    "pytesseract>=0.3.10",
+    "pillow>=11",
+    "pydantic>=2.0.0",
+    "jieba>=0.42.1",
+    "rich>=13.0.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4.0", "pytest-cov>=4.1.0", "black>=23.9.0", "isort>=5.12.0"]
+
+[project.scripts]
+genealogy = "genealogy.cli:cli"
+
+[tool.hatch.build.targets.wheel]
+packages = ["genealogy"]
+
+[tool.black]
+line-length = 88
+target-version = ['py312']
+
+[tool.isort]
+profile = "black"
