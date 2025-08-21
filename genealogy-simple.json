@@ -1,0 +1,72 @@
+{
+  "family": {
+    "name": "张氏族谱",
+    "branch": "东山支",
+    "created_by": "张维华",
+    "created_date": "2024-01-21"
+  },
+  "persons": [
+    {
+      "id": "p001",
+      "name": "张始祖",
+      "generation": 1,
+      "gender": "male",
+      "birth_year": 1850,
+      "death_year": 1920,
+      "spouse": "周氏",
+      "story": "始祖，从山东迁至此地，以农为业。配偶周氏，生二子：文昇、文起。",
+      "photos": ["ancestor.jpg"]
+    },
+    {
+      "id": "p002", 
+      "name": "周氏",
+      "generation": 1,
+      "gender": "female",
+      "spouse": "张始祖",
+      "story": "始祖之配偶，贤内助，生二子。"
+    },
+    {
+      "id": "p003",
+      "name": "张文昇", 
+      "generation": 2,
+      "gender": "male",
+      "parents": ["p001"],
+      "birth_order": 1,
+      "courtesy_name": "子明",
+      "birth_year": 1875,
+      "death_year": 1945,
+      "spouse": "魏氏",
+      "occupation": "农民",
+      "story": "长子，继承家业，配偶魏氏，生二子：守贵、守荣。",
+      "photos": ["wensheng.jpg"]
+    },
+    {
+      "id": "p004",
+      "name": "张文起",
+      "generation": 2, 
+      "gender": "male",
+      "parents": ["p001"],
+      "birth_order": 2,
+      "spouse": "陈氏",
+      "story": "次子，分家另立，配偶陈氏，承嗣子守荣。"
+    }
+  ],
+  "media": [
+    {
+      "id": "m001",
+      "filename": "family_1920.jpg", 
+      "type": "photo",
+      "title": "1920年全家福",
+      "description": "始祖与家人合影",
+      "people": ["p001", "p002", "p003", "p004"],
+      "year": 1920
+    },
+    {
+      "id": "m002",
+      "filename": "genealogy_book.pdf",
+      "type": "document", 
+      "title": "老族谱扫描件",
+      "description": "民国时期手写族谱"
+    }
+  ]
+}

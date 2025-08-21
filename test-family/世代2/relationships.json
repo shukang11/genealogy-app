@@ -1,0 +1,35 @@
+{
+  "generation": 2,
+  "relationships": [
+    {
+      "type": "parent_child",
+      "parent": "geneal_01_张始祖_main",
+      "child": "geneal_02_张文昇_eldest",
+      "notes": "始祖长子"
+    },
+    {
+      "type": "parent_child", 
+      "parent": "geneal_01_张始祖_main",
+      "child": "geneal_02_张文起_second",
+      "notes": "始祖次子"
+    },
+    {
+      "type": "parent_child",
+      "parent": "geneal_01_周氏_spouse",
+      "child": "geneal_02_张文昇_eldest",
+      "notes": "周氏长子"
+    },
+    {
+      "type": "parent_child",
+      "parent": "geneal_01_周氏_spouse",
+      "child": "geneal_02_张文起_second",
+      "notes": "周氏次子"
+    },
+    {
+      "type": "sibling",
+      "person1": "geneal_02_张文昇_eldest",
+      "person2": "geneal_02_张文起_second",
+      "notes": "兄弟关系"
+    }
+  ]
+}

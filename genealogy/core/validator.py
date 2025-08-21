@@ -1,430 +1,292 @@
 """
-Data validation module for genealogy data
+数据验证器
 """
 
-import json
-from typing import Dict, List, Any, Tuple
+from typing import List, Dict, Set, Optional
 from pathlib import Path
-from pydantic import BaseModel, ValidationError, field_validator
-from datetime import datetime
+
+from .project import Project, Person, Relationship
 
 
-class PersonModel(BaseModel):
-    """人物数据模型"""
-    name: str = ""
-    surname: str = ""
-    given_name: str = ""
-    courtesy_name: str = ""
-    confidence: float
+class Validator:
+    """项目数据验证器"""
     
-    @field_validator('confidence')
-    @classmethod
-    def validate_confidence(cls, v):
-        if not 0 <= v <= 1:
-            raise ValueError('confidence must be between 0 and 1')
-        return v
+    def __init__(self, project: Project):
+        self.project = project
     
-    @field_validator('name', 'surname', 'given_name')
-    @classmethod
-    def validate_chinese_text(cls, v):
-        if v and not all('\u4e00' <= char <= '\u9fff' for char in v if char.isalpha()):
-            raise ValueError('name fields must contain valid Chinese characters')
-        return v
-
-
-class RelationshipModel(BaseModel):
-    """关系数据模型"""
-    person1: str
-    person2: str
-    relation_type: str
-    confidence: float
-    
-    @field_validator('confidence')
-    @classmethod
-    def validate_confidence(cls, v):
-        if not 0 <= v <= 1:
-            raise ValueError('confidence must be between 0 and 1')
-        return v
-    
-    @field_validator('person1', 'person2')
-    @classmethod
-    def validate_person_names(cls, v):
-        if not v or not v.strip():
-            raise ValueError('person names cannot be empty')
-        return v.strip()
-    
-    @field_validator('relation_type')
-    @classmethod
-    def validate_relation_type(cls, v):
-        valid_types = {
-            'father', 'mother', 'son', 'daughter', 'spouse', 'concubine',
-            'elder_brother', 'younger_brother', 'elder_sister', 'younger_sister',
-            'grandfather', 'grandmother', 'grandson', 'granddaughter',
-            'eldest_son', 'second_son', 'third_son', 'eldest_daughter',
-            'husband', 'wife', 'brother', 'sister'
-        }
-        if v not in valid_types:
-            raise ValueError(f'invalid relation_type: {v}')
-        return v
-
-
-class GenerationModel(BaseModel):
-    """世代数据模型"""
-    generation_number: int
-    confidence: float
-    
-    @field_validator('generation_number')
-    @classmethod
-    def validate_generation(cls, v):
-        if not 1 <= v <= 20:  # 假设最多20代
-            raise ValueError('generation_number must be between 1 and 20')
-        return v
-
-
-class ValidationIssue:
-    """验证问题"""
-    def __init__(self, issue_type: str, severity: str, message: str, location: str = ""):
-        self.issue_type = issue_type
-        self.severity = severity  # error, warning, info
-        self.message = message
-        self.location = location
-        self.timestamp = datetime.now().isoformat()
-    
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "type": self.issue_type,
-            "severity": self.severity,
-            "message": self.message,
-            "location": self.location,
-            "timestamp": self.timestamp
-        }
-
-
-class DataValidator:
-    """数据验证器"""
-    
-    def __init__(self):
-        self.validation_rules = [
-            self._validate_data_structure,
-            self._validate_required_fields,
-            self._validate_data_types,
-            self._validate_business_logic,
-            self._validate_relationships,
-            self._validate_duplicates
-        ]
-        
-        # 验证统计
-        self.stats = {
-            "files_validated": 0,
-            "issues_found": 0,
-            "errors": 0,
-            "warnings": 0
-        }
-    
-    def validate_file(self, file_path: str) -> Dict[str, Any]:
+    def validate_project(self) -> List[str]:
         """
-        验证单个JSON文件
+        验证整个项目的数据完整性
         
-        Args:
-            file_path: JSON文件路径
-            
         Returns:
-            验证结果字典
+            错误信息列表
         """
-        try:
-            with open(file_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            
-            return self.validate_data(data, source_file=Path(file_path).name)
-            
-        except json.JSONDecodeError as e:
-            return {
-                "status": "failed",
-                "source_file": Path(file_path).name,
-                "issues": [f"JSON格式错误: {str(e)}"],
-                "error_count": 1,
-                "warning_count": 0,
-                "validated_at": datetime.now().isoformat()
-            }
-        except Exception as e:
-            return {
-                "status": "failed", 
-                "source_file": Path(file_path).name,
-                "issues": [f"验证异常: {str(e)}"],
-                "error_count": 1,
-                "warning_count": 0,
-                "validated_at": datetime.now().isoformat()
-            }
-    
-    def validate_data(self, data: Dict[str, Any], source_file: str = "") -> Dict[str, Any]:
-        """
-        验证提取的数据
+        errors = []
         
-        Args:
-            data: 待验证的数据
-            source_file: 源文件名
-            
-        Returns:
-            验证结果
-        """
-        issues = []
-        
-        # 运行所有验证规则
-        for rule in self.validation_rules:
-            rule_issues = rule(data)
-            issues.extend(rule_issues)
-        
-        # 统计问题
-        errors = [issue for issue in issues if issue.severity == "error"]
-        warnings = [issue for issue in issues if issue.severity == "warning"]
-        
-        # 更新统计信息
-        self.stats["files_validated"] += 1
-        self.stats["issues_found"] += len(issues)
-        self.stats["errors"] += len(errors)
-        self.stats["warnings"] += len(warnings)
-        
-        # 确定验证状态
-        status = "passed" if not errors else "failed"
-        
-        result = {
-            "status": status,
-            "source_file": source_file,
-            "issues": [issue.message for issue in issues],
-            "detailed_issues": [issue.to_dict() for issue in issues],
-            "error_count": len(errors),
-            "warning_count": len(warnings),
-            "validated_at": datetime.now().isoformat()
-        }
-        
-        return result
-    
-    def _validate_data_structure(self, data: Dict[str, Any]) -> List[ValidationIssue]:
-        """验证数据结构完整性"""
-        issues = []
-        
-        # 检查必要的顶层字段
-        required_fields = ["source_file", "extracted_at", "entities"]
-        for field in required_fields:
-            if field not in data:
-                issues.append(ValidationIssue(
-                    "structure", "error", f"缺少必要字段: {field}"
-                ))
-        
-        # 检查entities结构
-        if "entities" in data:
-            entities = data["entities"]
-            required_entity_fields = ["persons", "relationships", "generations"]
-            
-            for field in required_entity_fields:
-                if field not in entities:
-                    issues.append(ValidationIssue(
-                        "structure", "error", f"entities缺少字段: {field}"
-                    ))
-        
-        return issues
-    
-    def _validate_required_fields(self, data: Dict[str, Any]) -> List[ValidationIssue]:
-        """验证必填字段"""
-        issues = []
-        
-        entities = data.get("entities", {})
-        
-        # 验证人物必填字段
-        persons = entities.get("persons", [])
-        for i, person in enumerate(persons):
-            if not person.get("name") and not person.get("courtesy_name"):
-                issues.append(ValidationIssue(
-                    "required_fields", "error", 
-                    f"人物记录 {i+1} 缺少姓名或字号", f"persons[{i}]"
-                ))
-            
-            if "confidence" not in person:
-                issues.append(ValidationIssue(
-                    "required_fields", "warning",
-                    f"人物记录 {i+1} 缺少置信度信息", f"persons[{i}]"
-                ))
-        
-        # 验证关系必填字段
-        relationships = entities.get("relationships", [])
-        for i, rel in enumerate(relationships):
-            required_rel_fields = ["person1", "person2", "relation_type"]
-            for field in required_rel_fields:
-                if not rel.get(field):
-                    issues.append(ValidationIssue(
-                        "required_fields", "error",
-                        f"关系记录 {i+1} 缺少字段: {field}", f"relationships[{i}]"
-                    ))
-        
-        return issues
-    
-    def _validate_data_types(self, data: Dict[str, Any]) -> List[ValidationIssue]:
-        """验证数据类型"""
-        issues = []
-        
-        entities = data.get("entities", {})
-        
-        # 使用Pydantic模型验证人物数据
-        persons = entities.get("persons", [])
-        for i, person_data in enumerate(persons):
-            try:
-                PersonModel(**person_data)
-            except ValidationError as e:
-                for error in e.errors():
-                    issues.append(ValidationIssue(
-                        "data_type", "error",
-                        f"人物记录 {i+1} 数据类型错误: {error['msg']}", 
-                        f"persons[{i}].{error['loc'][0]}"
-                    ))
-        
-        # 验证关系数据
-        relationships = entities.get("relationships", [])
-        for i, rel_data in enumerate(relationships):
-            try:
-                RelationshipModel(**rel_data)
-            except ValidationError as e:
-                for error in e.errors():
-                    issues.append(ValidationIssue(
-                        "data_type", "error",
-                        f"关系记录 {i+1} 数据类型错误: {error['msg']}", 
-                        f"relationships[{i}].{error['loc'][0]}"
-                    ))
+        # 验证基础结构
+        errors.extend(self._validate_basic_structure())
         
         # 验证世代数据
-        generations = entities.get("generations", [])
-        for i, gen_data in enumerate(generations):
-            try:
-                GenerationModel(**gen_data)
-            except ValidationError as e:
-                for error in e.errors():
-                    issues.append(ValidationIssue(
-                        "data_type", "error",
-                        f"世代记录 {i+1} 数据类型错误: {error['msg']}", 
-                        f"generations[{i}].{error['loc'][0]}"
-                    ))
+        errors.extend(self._validate_generations())
         
-        return issues
+        # 验证人物数据
+        errors.extend(self._validate_persons())
+        
+        # 验证关系数据
+        errors.extend(self._validate_relationships())
+        
+        return errors
     
-    def _validate_business_logic(self, data: Dict[str, Any]) -> List[ValidationIssue]:
-        """验证业务逻辑"""
-        issues = []
+    def validate_cross_references(self) -> List[str]:
+        """
+        验证跨世代引用完整性
         
-        entities = data.get("entities", {})
-        persons = entities.get("persons", [])
-        relationships = entities.get("relationships", [])
-        
-        # 检查置信度合理性
-        for i, person in enumerate(persons):
-            confidence = person.get("confidence", 0)
-            if confidence < 0.3:
-                issues.append(ValidationIssue(
-                    "business_logic", "warning",
-                    f"人物记录 {i+1} 置信度过低 ({confidence:.2f})", f"persons[{i}]"
-                ))
-        
-        # 检查关系的合理性
-        for i, rel in enumerate(relationships):
-            confidence = rel.get("confidence", 0)
-            if confidence < 0.5:
-                issues.append(ValidationIssue(
-                    "business_logic", "warning",
-                    f"关系记录 {i+1} 置信度过低 ({confidence:.2f})", f"relationships[{i}]"
-                ))
-            
-            # 检查自指关系
-            if rel.get("person1") == rel.get("person2"):
-                issues.append(ValidationIssue(
-                    "business_logic", "error",
-                    f"关系记录 {i+1} 存在自指关系", f"relationships[{i}]"
-                ))
-        
-        return issues
+        Returns:
+            引用错误列表
+        """
+        all_relationships = self.project.get_all_relationships()
+        return self.project.id_manager.validate_cross_references([
+            rel.__dict__ for rel in all_relationships
+        ])
     
-    def _validate_relationships(self, data: Dict[str, Any]) -> List[ValidationIssue]:
-        """验证关系的一致性"""
-        issues = []
+    def check_orphaned_records(self) -> List[str]:
+        """
+        检查孤儿记录（没有任何关系连接的人物）
         
-        entities = data.get("entities", {})
-        persons = entities.get("persons", [])
-        relationships = entities.get("relationships", [])
+        Returns:
+            孤儿记录列表
+        """
+        errors = []
+        all_persons = self.project.get_all_persons()
+        all_relationships = self.project.get_all_relationships()
         
-        # 获取所有人物姓名
-        person_names = set()
-        for person in persons:
-            if person.get("name"):
-                person_names.add(person["name"])
+        # 收集所有在关系中出现的人物ID
+        connected_ids = set()
         
-        # 检查关系中的人物是否都存在
-        for i, rel in enumerate(relationships):
-            person1 = rel.get("person1", "")
-            person2 = rel.get("person2", "")
-            
-            if person1 and person1 not in person_names:
-                issues.append(ValidationIssue(
-                    "relationship_consistency", "warning",
-                    f"关系记录 {i+1} 中的人物 '{person1}' 未在人物列表中找到", 
-                    f"relationships[{i}]"
-                ))
-            
-            if person2 and person2 not in person_names:
-                issues.append(ValidationIssue(
-                    "relationship_consistency", "warning",
-                    f"关系记录 {i+1} 中的人物 '{person2}' 未在人物列表中找到", 
-                    f"relationships[{i}]"
-                ))
+        for rel in all_relationships:
+            if rel.person1:
+                connected_ids.add(rel.person1)
+            if rel.person2:
+                connected_ids.add(rel.person2)
+            if rel.parent:
+                connected_ids.add(rel.parent)
+            if rel.child:
+                connected_ids.add(rel.child)
         
-        return issues
+        # 检查没有关系连接的人物
+        for person in all_persons:
+            if person.id not in connected_ids:
+                # 第一世的人物可以没有父母关系，这不是错误
+                parsed_id = self.project.id_manager.parse_id(person.id)
+                if parsed_id and parsed_id['generation'] == 1:
+                    continue
+                
+                errors.append(f"孤儿记录: {person.name} ({person.id}) 没有任何关系连接")
+        
+        return errors
     
-    def _validate_duplicates(self, data: Dict[str, Any]) -> List[ValidationIssue]:
-        """检查重复数据"""
-        issues = []
+    def _validate_basic_structure(self) -> List[str]:
+        """验证基础项目结构"""
+        errors = []
         
-        entities = data.get("entities", {})
-        persons = entities.get("persons", [])
-        relationships = entities.get("relationships", [])
+        # 检查必需文件
+        required_files = ['genealogy.yaml', 'family-index.yaml']
+        for filename in required_files:
+            filepath = self.project.project_path / filename
+            if not filepath.exists():
+                errors.append(f"缺少必需文件: {filename}")
         
-        # 检查重复人物
-        seen_names = {}
-        for i, person in enumerate(persons):
-            name = person.get("name", "")
-            if name:
-                if name in seen_names:
-                    issues.append(ValidationIssue(
-                        "duplicates", "warning",
-                        f"发现重复人物: {name} (位置: {seen_names[name]}, {i})", 
-                        f"persons[{i}]"
-                    ))
-                else:
-                    seen_names[name] = i
+        # 检查输出目录
+        output_dir = self.project.project_path / "output"
+        if not output_dir.exists():
+            errors.append("缺少输出目录: output/")
         
-        # 检查重复关系
-        seen_relationships = set()
-        for i, rel in enumerate(relationships):
-            person1 = rel.get("person1", "")
-            person2 = rel.get("person2", "")
-            relation_type = rel.get("relation_type", "")
+        return errors
+    
+    def _validate_generations(self) -> List[str]:
+        """验证世代数据结构"""
+        errors = []
+        
+        if not self.project.generations:
+            errors.append("项目中没有找到任何世代数据")
+            return errors
+        
+        # 检查世代编号连续性
+        gen_numbers = sorted(self.project.generations.keys())
+        expected = 1
+        
+        for gen_num in gen_numbers:
+            if gen_num != expected:
+                errors.append(f"世代编号不连续: 缺少世代{expected}")
+            expected = gen_num + 1
+        
+        # 验证世代目录结构
+        for gen_num, generation in self.project.generations.items():
+            gen_dir = self.project.project_path / f"世代{gen_num}"
             
-            rel_key = (person1, person2, relation_type)
-            if rel_key in seen_relationships:
-                issues.append(ValidationIssue(
-                    "duplicates", "warning",
-                    f"发现重复关系: {person1} → {person2} ({relation_type})", 
-                    f"relationships[{i}]"
-                ))
+            # 检查必需文件
+            required_files = ['persons.json', 'relationships.json']
+            for filename in required_files:
+                filepath = gen_dir / filename
+                if not filepath.exists():
+                    errors.append(f"世代{gen_num}缺少文件: {filename}")
+            
+            # 检查资源目录
+            resources_dir = gen_dir / "resources"
+            if not resources_dir.exists():
+                errors.append(f"世代{gen_num}缺少资源目录: resources/")
+        
+        return errors
+    
+    def _validate_persons(self) -> List[str]:
+        """验证人物数据"""
+        errors = []
+        
+        all_persons = self.project.get_all_persons()
+        seen_ids = set()
+        
+        for person in all_persons:
+            # 检查ID格式
+            if not self.project.id_manager.is_valid_id(person.id):
+                errors.append(f"人物ID格式无效: {person.id}")
+            
+            # 检查ID唯一性
+            if person.id in seen_ids:
+                errors.append(f"人物ID重复: {person.id}")
+            seen_ids.add(person.id)
+            
+            # 检查必需字段
+            if not person.name or not person.name.strip():
+                errors.append(f"人物姓名为空: {person.id}")
+            
+            # 检查年份合理性
+            if person.birth_year and (person.birth_year < 1000 or person.birth_year > 2100):
+                errors.append(f"出生年份不合理: {person.name} ({person.birth_year})")
+            
+            if person.death_year and (person.death_year < 1000 or person.death_year > 2100):
+                errors.append(f"死亡年份不合理: {person.name} ({person.death_year})")
+            
+            if (person.birth_year and person.death_year and 
+                person.death_year <= person.birth_year):
+                errors.append(f"死亡年份早于或等于出生年份: {person.name}")
+            
+            # 检查照片文件存在性
+            self._validate_person_resources(person, errors)
+        
+        return errors
+    
+    def _validate_person_resources(self, person: Person, errors: List[str]):
+        """验证人物资源文件"""
+        parsed_id = self.project.id_manager.parse_id(person.id)
+        if not parsed_id:
+            return
+        
+        gen_dir = self.project.project_path / f"世代{parsed_id['generation']}"
+        resources_dir = gen_dir / "resources"
+        
+        for photo_path in person.photos:
+            # 支持相对路径和绝对路径
+            if not photo_path.startswith('/'):
+                # 相对路径，相对于世代的resources目录
+                full_path = resources_dir / photo_path
             else:
-                seen_relationships.add(rel_key)
+                # 绝对路径
+                full_path = Path(photo_path)
+            
+            if not full_path.exists():
+                errors.append(f"照片文件不存在: {person.name} -> {photo_path}")
+    
+    def _validate_relationships(self) -> List[str]:
+        """验证关系数据"""
+        errors = []
         
-        return issues
+        all_relationships = self.project.get_all_relationships()
+        all_person_ids = {person.id for person in self.project.get_all_persons()}
+        
+        for i, rel in enumerate(all_relationships):
+            # 检查关系类型
+            valid_types = ['spouse', 'parent_child', 'sibling']
+            if rel.type not in valid_types:
+                errors.append(f"关系类型无效: {rel.type} (关系{i+1})")
+            
+            # 根据关系类型验证字段
+            if rel.type == 'spouse':
+                if not rel.person1 or not rel.person2:
+                    errors.append(f"配偶关系缺少person1或person2字段 (关系{i+1})")
+                else:
+                    if rel.person1 not in all_person_ids:
+                        errors.append(f"配偶关系引用的人物不存在: {rel.person1}")
+                    if rel.person2 not in all_person_ids:
+                        errors.append(f"配偶关系引用的人物不存在: {rel.person2}")
+            
+            elif rel.type == 'parent_child':
+                if not rel.parent or not rel.child:
+                    errors.append(f"父子关系缺少parent或child字段 (关系{i+1})")
+                else:
+                    if rel.parent not in all_person_ids:
+                        errors.append(f"父子关系引用的父母不存在: {rel.parent}")
+                    if rel.child not in all_person_ids:
+                        errors.append(f"父子关系引用的子女不存在: {rel.child}")
+            
+            elif rel.type == 'sibling':
+                if not rel.person1 or not rel.person2:
+                    errors.append(f"兄弟关系缺少person1或person2字段 (关系{i+1})")
+                else:
+                    if rel.person1 not in all_person_ids:
+                        errors.append(f"兄弟关系引用的人物不存在: {rel.person1}")
+                    if rel.person2 not in all_person_ids:
+                        errors.append(f"兄弟关系引用的人物不存在: {rel.person2}")
+        
+        # 检查关系逻辑一致性
+        errors.extend(self._validate_relationship_logic())
+        
+        return errors
     
-    def get_validation_summary(self) -> Dict[str, Any]:
-        """获取验证统计摘要"""
-        return self.stats.copy()
+    def _validate_relationship_logic(self) -> List[str]:
+        """验证关系逻辑一致性"""
+        errors = []
+        
+        # 构建关系图
+        parent_child_map = {}  # parent_id -> [child_ids]
+        child_parent_map = {}  # child_id -> [parent_ids]
+        spouse_map = {}        # person_id -> [spouse_ids]
+        
+        for rel in self.project.get_all_relationships():
+            if rel.type == 'parent_child' and rel.parent and rel.child:
+                if rel.parent not in parent_child_map:
+                    parent_child_map[rel.parent] = []
+                parent_child_map[rel.parent].append(rel.child)
+                
+                if rel.child not in child_parent_map:
+                    child_parent_map[rel.child] = []
+                child_parent_map[rel.child].append(rel.parent)
+            
+            elif rel.type == 'spouse' and rel.person1 and rel.person2:
+                if rel.person1 not in spouse_map:
+                    spouse_map[rel.person1] = []
+                spouse_map[rel.person1].append(rel.person2)
+                
+                if rel.person2 not in spouse_map:
+                    spouse_map[rel.person2] = []
+                spouse_map[rel.person2].append(rel.person1)
+        
+        # 检查是否有人既是某人的父母又是子女（不可能）
+        for person_id in parent_child_map:
+            if person_id in child_parent_map:
+                children = set(parent_child_map[person_id])
+                parents = set(child_parent_map[person_id])
+                
+                # 检查是否存在循环关系
+                if children & parents:  # 交集不为空
+                    conflicts = children & parents
+                    for conflict_id in conflicts:
+                        person_name = self._get_person_name(person_id)
+                        conflict_name = self._get_person_name(conflict_id)
+                        errors.append(f"关系循环: {person_name} 与 {conflict_name} 既是父子又是子父关系")
+        
+        return errors
     
-    def reset_stats(self):
-        """重置验证统计"""
-        self.stats = {
-            "files_validated": 0,
-            "issues_found": 0,
-            "errors": 0,
-            "warnings": 0
-        }
+    def _get_person_name(self, person_id: str) -> str:
+        """根据ID获取人物姓名"""
+        person = self.project.get_person_by_id(person_id)
+        return person.name if person else f"未知({person_id})"

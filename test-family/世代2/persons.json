@@ -1,0 +1,30 @@
+{
+  "generation": 2,
+  "generation_name": "第二世",
+  "character": "文",
+  "persons": [
+    {
+      "id": "geneal_02_张文昇_eldest",
+      "name": "张文昇",
+      "gender": "male",
+      "birth_year": 1875,
+      "death_year": 1945,
+      "courtesy_name": "子明",
+      "birth_order": 1,
+      "birth_order_text": "长子",
+      "story": "始祖长子，继承家业。配偶魏氏，生二子：守贵、守荣。",
+      "photos": []
+    },
+    {
+      "id": "geneal_02_张文起_second",
+      "name": "张文起",
+      "gender": "male",
+      "birth_year": 1878,
+      "death_year": 1950,
+      "birth_order": 2,
+      "birth_order_text": "次子",
+      "story": "始祖次子，分家另立。配偶陈氏，承嗣子守荣。",
+      "photos": []
+    }
+  ]
+}
