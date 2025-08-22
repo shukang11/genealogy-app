@@ -1,8 +1,0 @@
-output:
-  html:
-    template: modern
-    theme: default
-project:
-  description: 测试族谱项目
-  name: test-family
-  version: '1.0'
