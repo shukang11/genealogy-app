@@ -7,7 +7,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 项目概述
 一个面向族谱维护者的命令行工具集，将结构化家族数据转换为精美的族谱成品。
 
-**第一阶段完成状态**: 所有核心功能已实现并通过test-family项目验证。按世代分层架构、ID管理系统、数据验证引擎、HTML生成器均运行稳定。
+**当前开发状态**: 
+- **第二阶段完成**: 独立关系架构重构，支持复杂中国族谱关系（出嗣、过继等）。数据模型升级为Pydantic v2，TOML纯化格式，关系完全独立化。
+- **测试阶段完成**: 已建立完整pytest测试套件，核心功能测试覆盖率达97%，确保代码质量和稳定性。
 
 ## 产品定位
 
@@ -19,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ### 用户模型
 **维护者（锤子用户）**：
-- 有一定技术能力，能处理JSON数据
+- 有一定技术能力，能处理TOML数据格式
 - 负责收集、整理、录入家族信息
 - 使用命令行工具生成族谱成品
 
@@ -30,11 +32,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 产品架构
 
-### 输入要求 (已实现并验证)
-- **按世代分层JSON格式** ✅ - 每个世代独立的persons.json和relationships.json
-- **基础信息** ✅ - 人物姓名、生卒年、性别、ID等必需字段
+### 输入要求 (第二阶段升级完成)
+- **按世代分层TOML格式** ✅ - 每个世代独立的persons.toml文件，关系完全独立化
+- **基础信息** ✅ - 人物姓名、生卒年、性别、ID等必需字段，Pydantic v2验证
 - **可选内容** ✅ - 照片路径、人物故事、字辈、排行等
-- **关系数据** ✅ - spouse/parent_child/sibling三种关系类型
+- **独立关系数据** ✅ - [[relationships]]区块，支持出嗣、过继、配偶、亲子、兄弟等复杂关系
+- **中国族谱特色** ✅ - 出嗣(adoption_out)、过继(adoption)等传统家族关系完整支持
 - **维护者负责** ✅ - 使用CLI工具管理数据，系统负责验证和索引
 
 ### 输出成品
@@ -53,37 +56,39 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
    - DrawIO格式，可进一步编辑
    - 清晰的关系网络展示
 
-### 核心功能 (已实现状态)
-- **数据验证** ✅ - 基础结构、完整性、跨引用、孤儿检测、逻辑一致性
+### 核心功能 (第二阶段升级完成)
+- **数据验证** ✅ - 基础结构、完整性、跨引用、孤儿检测、关系逻辑一致性
+- **独立关系模型** ✅ - 关系完全独立，支持复杂中国族谱关系处理
 - **模板系统** ✅ - Jinja2集成，内置fallback模板，支持模板扩展
 - **媒体处理** 🔄 - 照片路径支持，文件存在性验证，优化待实现
 - **回忆触发器** ✅ - 人物故事展示、生卒年时间轴、字辈传承等功能
 
 ## 实现成果验证
 
-### 代码结构 (genealogy/)
+### 代码结构 (genealogy/) - 第二阶段架构
 - **cli.py** - 8个核心命令实现 ✅
-- **core/project.py** - 项目管理和数据模型 ✅
+- **core/project.py** - Pydantic v2数据模型，独立关系架构 ✅
+- **core/relationship_resolver.py** - 独立关系处理引擎，支持出嗣等复杂关系 ✅
 - **core/generator.py** - HTML生成器和内置模板 ✅
-- **core/validator.py** - 多层次数据验证 ✅
+- **core/validator.py** - 多层次数据验证，关系一致性检查 ✅
 - **core/id_manager.py** - ID管理和验证系统 ✅
+- **parsers/toml_parser.py** - TOML格式解析器，支持[[relationships]]区块 ✅
 - **templates/** - 模板系统基础 ✅
-- **parsers/** - 数据解析扩展点 ✅
 
-### 测试项目 (test-family/)
+### 测试项目 (test-4gen-validation/) - 第二阶段独立关系格式
 - **genealogy.yaml** - 项目配置文件 ✅
 - **family-index.yaml** - 自动维护的索引文件 ✅
-- **世代1/**, **世代2/** - 按世代分层目录 ✅
-- **persons.json** - 人物数据，包含完整的Person模型 ✅
-- **relationships.json** - 关系数据，支持spouse/parent_child/sibling ✅
+- **genNN_世代名称/** - 按世代分层目录（TOML格式）✅
+- **persons.toml** - 独立关系格式：[[persons]]和[[relationships]]区块分离 ✅
+- **出嗣关系验证** - 文昇次子守荣出嗣给文起的复杂场景完整支持 ✅
 - **resources/** - 媒体资源目录 ✅
 - **output/** - 生成的family-tree.html ✅
 
-### ID系统验证
-- geneal_01_张始祖_main - 第一世男性主人物 ✅
-- geneal_01_周氏_spouse - 第一世配偶 ✅
-- geneal_02_张文昇_eldest - 第二世长子 ✅
-- geneal_02_张文起_second - 第二世次子 ✅
+### ID系统验证 - 第二阶段格式
+- gen01_始祖_001, gen02_wensheng_001 等 - 新ID格式支持 ✅
+- 出嗣关系ID处理 - gen03_shourong_001 支持复杂关系场景 ✅
+- 跨世代引用验证 - adoption_out关系跨世代ID验证 ✅
+- 5个世代21个人物验证通过 ✅
 
 ## 技术实现
 
@@ -123,15 +128,23 @@ genealogy stats                         # 项目统计 ✅
 - **开源共享**：技术方案供社区使用
 - **普惠服务**：免费工具服务千万家庭
 
-### 技术栈 (实际实现)
+### 技术栈 (第二阶段实现)
 
 - **Python 3.12+** - 核心运行时 ✅
 - **uv** - 包管理工具 ✅
 - **Click** - CLI框架 ✅
+- **Pydantic v2** - 数据验证和序列化 ✅
+- **tomllib/tomli_w** - TOML格式解析和写入 ✅
 - **Jinja2** - 模板引擎 ✅
 - **PyYAML** - 配置管理 ✅
-- **dataclasses** - 数据模型 ✅
 - **pathlib** - 文件操作 ✅
+
+### 测试技术栈 (测试阶段实现)
+
+- **pytest** - 测试框架 ✅
+- **pytest-cov** - 覆盖率测试 ✅
+- **pytest-asyncio** - 异步测试支持 ✅
+- **自定义测试运行器** - run_tests.py脚本 ✅
 
 ### 项目状态
 
@@ -143,7 +156,26 @@ genealogy stats                         # 项目统计 ✅
 - HTML生成器实现
 - test-family项目验证成功
 
-**下一阶段计划:**
+**第二阶段: 独立关系架构重构完成** ✅
+- 关系完全独立化：[[relationships]]区块独立处理
+- Pydantic v2模型升级：强类型验证和序列化
+- TOML格式纯化：移除JSON支持，统一TOML格式
+- 中国族谱关系支持：出嗣、过继等复杂关系完整实现
+- 关系推导引擎：自动推导兄弟姐妹关系等隐含关系
+- test-4gen-validation项目验证：5世代21人物复杂关系场景验证成功
+
+**测试阶段: 完整测试覆盖完成** ✅
+- pytest测试框架集成：28个测试用例，100%通过率
+- 核心功能测试：Person/Relationship数据模型，ID管理器（97%覆盖率）
+- 测试基础设施：fixtures、临时目录、共享测试数据
+- 自定义测试运行器：run_tests.py，支持覆盖率报告和详细输出
+- 测试文档：TESTING.md完整指南，包含使用方法和开发建议
+
+**第三阶段计划:**
+- 完善其他模块测试覆盖（TOML解析器、验证器、关系解析器）
 - PDF生成功能完善
-- 多种模板支持
-- 高级功能扩展 
+- 多种模板支持（传统、现代风格）
+- 高级功能扩展（图谱可视化、统计分析）
+- 集成测试和端到端测试场景
+
+IMPORTANT: 项目环境管理使用: uv

@@ -79,11 +79,12 @@ genealogy status
 
 ```
 ./
-├── data/
-│   ├── input/          # 输入的图片文件
-│   ├── extracted/      # OCR提取的JSON数据
-│   ├── validated/      # 验证通过的数据
-│   └── genealogy.db    # SQLite数据库
+├── genNN_世代名称/      # 各世代数据目录
+│   ├── persons.toml    # 人物数据（TOML格式）
+│   └── resources/      # 媒体资源
+├── output/             # 生成的族谱文件
+├── genealogy.yaml      # 项目配置
+└── family-index.yaml   # 人物索引
 ```
 
 ## 支持的图片格式
@@ -95,30 +96,40 @@ genealogy status
 
 ## 数据格式
 
-### 提取数据结构 (JSON)
-```json
-{
-  "source_file": "族谱图片.jpg",
-  "ocr_confidence": 0.85,
-  "entities": {
-    "persons": [
-      {
-        "name": "张三",
-        "courtesy_name": "子明",
-        "confidence": 0.9
-      }
-    ],
-    "relationships": [
-      {
-        "person1": "张三",
-        "person2": "张四", 
-        "relation_type": "father",
-        "confidence": 0.8
-      }
-    ]
-  }
-}
+### TOML格式族谱数据
+```toml
+# genNN_世代名称/persons.toml
+[meta]
+generation_name = "第1世"
+character = "文"
+notes = "始祖世代"
+
+[[persons]]
+id = "gen01_zhangsan_001"
+name = "张三"
+gender = "male"
+birth_year = 1900
+death_year = 1980
+story = "张氏始祖，从江西迁至此地"
+photos = ["resources/zhangsan.jpg"]
+spouses = ["gen01_lishi_001"]
+children = ["gen02_zhangwen_001", "gen02_zhangwu_001"]
+
+[[persons]]
+id = "gen01_lishi_001"
+name = "李氏"
+gender = "female"
+birth_year = 1905
+spouses = ["gen01_zhangsan_001"]
 ```
+
+### 关系类型支持
+
+- `spouse` - 配偶关系
+- `parent_child` - 亲子关系  
+- `adoption` - 过继关系
+- `adoption_out` - 出嗣关系
+- `sibling` - 兄弟姐妹关系
 
 ## 开发计划
 

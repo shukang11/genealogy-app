@@ -5,7 +5,7 @@
 from typing import List, Dict, Set, Optional
 from pathlib import Path
 
-from .project import Project, Person, Relationship
+from .project import Project, RelationshipType, Person, Relationship
 
 
 class Validator:
@@ -26,6 +26,9 @@ class Validator:
         # 验证基础结构
         errors.extend(self._validate_basic_structure())
         
+        # 验证TOML文件格式
+        errors.extend(self._validate_toml_files())
+        
         # 验证世代数据
         errors.extend(self._validate_generations())
         
@@ -34,6 +37,9 @@ class Validator:
         
         # 验证关系数据
         errors.extend(self._validate_relationships())
+        
+        # 验证TOML关系一致性
+        errors.extend(self._validate_toml_relationships())
         
         return errors
     
@@ -122,19 +128,22 @@ class Validator:
         
         # 验证世代目录结构
         for gen_num, generation in self.project.generations.items():
-            gen_dir = self.project.project_path / f"世代{gen_num}"
+            # 检查TOML格式的世代目录
+            toml_gen_dirs = list(self.project.project_path.glob(f"gen{gen_num:02d}_*"))
             
-            # 检查必需文件
-            required_files = ['persons.json', 'relationships.json']
-            for filename in required_files:
-                filepath = gen_dir / filename
-                if not filepath.exists():
-                    errors.append(f"世代{gen_num}缺少文件: {filename}")
-            
-            # 检查资源目录
-            resources_dir = gen_dir / "resources"
-            if not resources_dir.exists():
-                errors.append(f"世代{gen_num}缺少资源目录: resources/")
+            if toml_gen_dirs:
+                # TOML格式验证
+                for toml_gen_dir in toml_gen_dirs:
+                    persons_toml = toml_gen_dir / "persons.toml"
+                    if not persons_toml.exists():
+                        errors.append(f"{toml_gen_dir.name}缺少文件: persons.toml")
+                    
+                    # 检查资源目录
+                    resources_dir = toml_gen_dir / "resources"
+                    if not resources_dir.exists():
+                        errors.append(f"{toml_gen_dir.name}缺少资源目录: resources/")
+            else:
+                errors.append(f"世代{gen_num}目录不存在")
         
         return errors
     
@@ -181,8 +190,18 @@ class Validator:
         if not parsed_id:
             return
         
-        gen_dir = self.project.project_path / f"世代{parsed_id['generation']}"
-        resources_dir = gen_dir / "resources"
+        # 确定资源目录位置
+        generation = parsed_id['generation']
+        
+        # 查找TOML格式目录
+        toml_gen_dirs = list(self.project.project_path.glob(f"gen{generation:02d}_*"))
+        
+        resources_dir = None
+        if toml_gen_dirs:
+            resources_dir = toml_gen_dirs[0] / "resources"
+        
+        if not resources_dir:
+            return
         
         for photo_path in person.photos:
             # 支持相对路径和绝对路径
@@ -204,13 +223,8 @@ class Validator:
         all_person_ids = {person.id for person in self.project.get_all_persons()}
         
         for i, rel in enumerate(all_relationships):
-            # 检查关系类型
-            valid_types = ['spouse', 'parent_child', 'sibling']
-            if rel.type not in valid_types:
-                errors.append(f"关系类型无效: {rel.type} (关系{i+1})")
-            
             # 根据关系类型验证字段
-            if rel.type == 'spouse':
+            if rel.type == RelationshipType.SPOUSE:
                 if not rel.person1 or not rel.person2:
                     errors.append(f"配偶关系缺少person1或person2字段 (关系{i+1})")
                 else:
@@ -219,7 +233,7 @@ class Validator:
                     if rel.person2 not in all_person_ids:
                         errors.append(f"配偶关系引用的人物不存在: {rel.person2}")
             
-            elif rel.type == 'parent_child':
+            elif rel.type == RelationshipType.PARENT_CHILD:
                 if not rel.parent or not rel.child:
                     errors.append(f"父子关系缺少parent或child字段 (关系{i+1})")
                 else:
@@ -228,14 +242,34 @@ class Validator:
                     if rel.child not in all_person_ids:
                         errors.append(f"父子关系引用的子女不存在: {rel.child}")
             
-            elif rel.type == 'sibling':
+            elif rel.type == RelationshipType.ADOPTION_OUT:
+                if not rel.biological_parent or not rel.adoptive_parent or not rel.adoptive_child:
+                    errors.append(f"出嗣关系缺少必需字段 (关系{i+1})")
+                else:
+                    if rel.biological_parent not in all_person_ids:
+                        errors.append(f"出嗣关系引用的生父不存在: {rel.biological_parent}")
+                    if rel.adoptive_parent not in all_person_ids:
+                        errors.append(f"出嗣关系引用的养父不存在: {rel.adoptive_parent}")
+                    if rel.adoptive_child not in all_person_ids:
+                        errors.append(f"出嗣关系引用的子女不存在: {rel.adoptive_child}")
+            
+            elif rel.type == RelationshipType.ADOPTION:
+                if not rel.adoptive_parent or not rel.adoptive_child:
+                    errors.append(f"过继关系缺少adoptive_parent或adoptive_child字段 (关系{i+1})")
+                else:
+                    if rel.adoptive_parent not in all_person_ids:
+                        errors.append(f"过继关系引用的养父不存在: {rel.adoptive_parent}")
+                    if rel.adoptive_child not in all_person_ids:
+                        errors.append(f"过继关系引用的子女不存在: {rel.adoptive_child}")
+            
+            elif rel.type == RelationshipType.SIBLING:
                 if not rel.person1 or not rel.person2:
-                    errors.append(f"兄弟关系缺少person1或person2字段 (关系{i+1})")
+                    errors.append(f"兄弟姐妹关系缺少person1或person2字段 (关系{i+1})")
                 else:
                     if rel.person1 not in all_person_ids:
-                        errors.append(f"兄弟关系引用的人物不存在: {rel.person1}")
+                        errors.append(f"兄弟姐妹关系引用的人物不存在: {rel.person1}")
                     if rel.person2 not in all_person_ids:
-                        errors.append(f"兄弟关系引用的人物不存在: {rel.person2}")
+                        errors.append(f"兄弟姐妹关系引用的人物不存在: {rel.person2}")
         
         # 检查关系逻辑一致性
         errors.extend(self._validate_relationship_logic())
@@ -290,3 +324,84 @@ class Validator:
         """根据ID获取人物姓名"""
         person = self.project.get_person_by_id(person_id)
         return person.name if person else f"未知({person_id})"
+    
+    def _validate_toml_files(self) -> List[str]:
+        """验证TOML文件格式"""
+        errors = []
+        
+        # 检查所有gen*_*目录中的persons.toml文件
+        for gen_dir in self.project.project_path.glob("gen*_*"):
+            if not gen_dir.is_dir():
+                continue
+            
+            persons_toml = gen_dir / "persons.toml"
+            if persons_toml.exists():
+                from ..parsers.toml_parser import TomlParser
+                toml_errors = TomlParser.validate_toml_structure(persons_toml)
+                for error in toml_errors:
+                    errors.append(f"{gen_dir.name}: {error}")
+        
+        return errors
+    
+    def _validate_toml_relationships(self) -> List[str]:
+        """验证TOML格式中的关系一致性"""
+        errors = []
+        
+        all_persons = self.project.get_all_persons()
+        all_person_ids = {person.id for person in all_persons}
+        
+        # 检查关系引用的有效性
+        for person in all_persons:
+            if hasattr(person, 'spouses'):
+                for spouse_id in person.spouses:
+                    if spouse_id not in all_person_ids:
+                        errors.append(f"配偶关系引用无效: {person.name} -> {spouse_id}")
+            
+            if hasattr(person, 'children'):
+                for child_id in person.children:
+                    if child_id not in all_person_ids:
+                        errors.append(f"子女关系引用无效: {person.name} -> {child_id}")
+        
+        # 检查配偶关系双向一致性
+        errors.extend(self._validate_spouse_bidirectional())
+        
+        # 检查父子关系一致性
+        errors.extend(self._validate_parent_child_consistency())
+        
+        return errors
+    
+    def _validate_spouse_bidirectional(self) -> List[str]:
+        """验证配偶关系双向一致性"""
+        errors = []
+        
+        all_persons = self.project.get_all_persons()
+        person_map = {p.id: p for p in all_persons}
+        
+        for person in all_persons:
+            if hasattr(person, 'spouses'):
+                for spouse_id in person.spouses:
+                    spouse = person_map.get(spouse_id)
+                    if spouse and hasattr(spouse, 'spouses'):
+                        if person.id not in spouse.spouses:
+                            errors.append(f"配偶关系不对称: {person.name} 指向 {spouse.name}，但反向关系不存在")
+        
+        return errors
+    
+    def _validate_parent_child_consistency(self) -> List[str]:
+        """验证父子关系一致性"""
+        errors = []
+        
+        all_persons = self.project.get_all_persons()
+        person_map = {p.id: p for p in all_persons}
+        
+        # 从children字段推导parents，验证一致性
+        for person in all_persons:
+            if hasattr(person, 'children'):
+                for child_id in person.children:
+                    child = person_map.get(child_id)
+                    if child and hasattr(child, 'parents'):
+                        if person.id not in child.parents:
+                            # 这是警告，因为parents是推导字段
+                            errors.append(f"父子关系不一致: {person.name} 有子女 {child.name}，但 {child.name} 的父母列表中没有 {person.name}")
+        
+        return errors

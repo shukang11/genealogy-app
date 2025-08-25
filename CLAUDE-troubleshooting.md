@@ -1,12 +1,16 @@
 # CLAUDE 故障排查指南
 
-## 当前实现状态 (2025-01-21)
+## 当前实现状态 (第二阶段完成 - 2025-01-24)
 
-### 已验证功能 ✅
+### 已验证功能 ✅ (第二阶段升级)
 - CLI 8个核心命令完全工作
 - 按世代分层架构稳定运行
+- **独立关系架构**: 关系完全从Person对象分离 ✅
+- **Pydantic v2模型**: 强类型验证和@model_validator支持 ✅
+- **TOML格式**: 完全移除JSON支持，统一TOML格式 ✅
+- **复杂关系支持**: 出嗣、过继等中国族谱关系完整实现 ✅
 - ID管理系统可靠
-- 数据验证引擎完善
+- 数据验证引擎完善（支持关系一致性检查）
 - HTML生成器内置模板正常
 - 本地预览服务器可用
 
@@ -15,11 +19,12 @@
 2. **资源文件验证** - 检测到缺失的照片文件，但不影响生成
 3. **模板系统** - 目前只有内置模板，未有多样化选择
 
-### 实际测试环境
-- **项目**: test-family/
-- **数据**: 2个世代，4个人物，多种关系类型
-- **ID格式**: geneal_01_张始祖_main 等实例
-- **输出**: family-tree.html 已生成成功
+### 实际测试环境 (第二阶段)
+- **项目**: test-4gen-validation/
+- **数据**: 5个世代，21个人物，复杂出嗣关系
+- **ID格式**: gen01_始祖_001, gen02_wensheng_001 等新格式
+- **关系模型**: 独立[[relationships]]区块，支持adoption_out等复杂类型
+- **验证成果**: 出嗣关系（守荣从文昇出嗣给文起）完整实现 ✅
 
 ## 常见问题与解决方案 (基于实际实现)
 
@@ -46,6 +51,62 @@ genealogy fix family.json --auto-correct-years
 - 使用JSON Schema验证器预检查数据
 - 设置合理的年份范围校验
 - 提供数据模板和示例
+
+### 第二阶段特有问题 (TOML + 独立关系模型)
+
+#### 问题A: Pydantic v2验证错误
+**症状**: `@root_validator` 相关错误，验证失败
+
+**原因**: 从dataclasses升级到Pydantic v2时的API变更
+
+**解决方案**:
+```python
+# 旧版本（错误）
+@root_validator
+def validate_person(cls, values):
+    return values
+
+# 新版本（正确）
+@model_validator(mode='after')
+def validate_years(self):
+    return self
+```
+
+#### 问题B: TOML关系解析失败
+**症状**: `[[relationships]]` 区块解析错误，关系丢失
+
+**原因**: TOML格式中relationships区块结构不正确
+
+**解决方案**:
+```toml
+# 正确格式
+[[relationships]]
+type = "adoption_out"
+biological_parent = "gen02_wensheng_001"
+adoptive_parent = "gen02_wenqi_001"
+adoptive_child = "gen03_shourong_001"
+notes = "守荣从文昇出嗣给文起"
+```
+
+**验证方法**:
+```bash
+cd test-project && uv run python -m genealogy.cli validate
+```
+
+#### 问题C: 关系查询返回空结果
+**症状**: `get_children_of()`, `get_adoptive_parents_of()` 等方法返回空列表
+
+**原因**: Person对象中不再包含关系字段，查询方法需要基于独立关系数据
+
+**解决方案**:
+```python
+# 错误的旧方法（Person对象包含关系）
+children = person.children  # 不再有效
+
+# 正确的新方法（基于关系数据查询）
+resolver = RelationshipResolver(project)
+children = resolver.get_children_of(person.id)
+```
 
 #### 问题2: 中文字符显示乱码
 **症状**: 生成的HTML或PDF中中文显示为乱码或方框
