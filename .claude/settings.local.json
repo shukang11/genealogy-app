@@ -13,7 +13,9 @@
       "Bash(cargo run:*)",
       "Bash(uv sync:*)",
       "Bash(genealogy:*)",
-      "Bash(uv run:*)"
+      "Bash(uv run:*)",
+      "mcp__playwright__browser_navigate",
+      "mcp__playwright__browser_install"
     ],
     "deny": []
   }

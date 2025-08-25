@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ project.name }} - 族谱</title>
+    <style>
+        body {
+            font-family: 'SimSun', serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f5f5f5;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            color: #8B4513;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            border-bottom: 3px solid #D2691E;
+            padding-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        
+        .stats-bar {
+            text-align: center;
+            margin: 20px 0;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            font-size: 1.1em;
+        }
+        
+        .search-bar {
+            position: relative;
+            margin: 20px 0;
+            display: flex;
+            justify-content: center;
+        }
+        
+        .search-input {
+            width: 300px;
+            padding: 12px 40px 12px 16px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s ease;
+        }
+        
+        .search-input:focus {
+            border-color: #8B4513;
+        }
+        
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #999;
+            font-size: 18px;
+        }
+        
+        .generation {
+            margin-bottom: 40px;
+            padding: 20px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            background: #fafafa;
+        }
+        
+        .generation-header {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #8B4513;
+            margin-bottom: 15px;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #D2691E;
+        }
+        
+        .persons-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .person-card {
+            background: white;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .person-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            border-color: #8B4513;
+            transform: translateY(-2px);
+        }
+        
+        .person-name {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: #333;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .gender-badge {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+        
+        .gender-male {
+            background-color: #4A90E2;
+        }
+        
+        .gender-female {
+            background-color: #E24A7A;
+        }
+        
+        .person-details {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+        }
+        
+        .person-details div {
+            margin-bottom: 3px;
+        }
+        
+        .person-story {
+            color: #555;
+            font-style: italic;
+            font-size: 0.9em;
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid #eee;
+        }
+        
+        .courtesy-name {
+            color: #8B4513;
+            font-weight: bold;
+        }
+        
+        /* 人物详情模态框 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80%;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .modal h2 {
+            color: #8B4513;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #D2691E;
+            padding-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 28px;
+            cursor: pointer;
+            color: #999;
+            line-height: 1;
+        }
+        
+        .close-btn:hover {
+            color: #333;
+        }
+        
+        .detail-item {
+            margin-bottom: 12px;
+            padding: 8px 0;
+        }
+        
+        .detail-label {
+            font-weight: bold;
+            color: #8B4513;
+            margin-right: 8px;
+        }
+        
+        .relationships-section {
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .relationship-item {
+            background: #f8f9fa;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            border-left: 3px solid #8B4513;
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container { 
+                padding: 15px; 
+                margin: 10px;
+            }
+            .header h1 { 
+                font-size: 1.8em; 
+            }
+            .persons-grid { 
+                grid-template-columns: 1fr; 
+            }
+            .search-input {
+                width: 100%;
+                max-width: 280px;
+            }
+            .modal-content { 
+                width: 95%; 
+                padding: 20px; 
+            }
+        }
+        
+        /* 无结果提示 */
+        .no-results {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 40px 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>{{ project.name }}</h1>
+            {% if project.description %}
+            <div class="subtitle">{{ project.description }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="stats-bar">
+            共 <strong>{{ project.total_generations }}</strong> 个世代 | <strong>{{ project.total_persons }}</strong> 位族人
+        </div>
+        
+        <div class="search-bar">
+            <input type="text" class="search-input" placeholder="输入姓名、字号搜索族人..." id="searchInput">
+            <span class="search-icon">🔍</span>
+        </div>
+        
+        <div id="generationsContainer">
+            {% for gen_num, generation in generations.items() %}
+            <div class="generation" data-generation="{{ gen_num }}">
+                <div class="generation-header">
+                    第{{ gen_num }}世代 - {{ generation.name }}
+                    {% if generation.character %}({{ generation.character }}字辈){% endif %}
+                </div>
+                <div class="persons-grid">
+                    {% for person in generation.persons %}
+                    <div class="person-card" onclick="showPersonDetails('{{ person.id }}')" data-person-id="{{ person.id }}">
+                        <div class="person-name">
+                            <span class="gender-badge gender-{{ person.gender }}"></span>
+                            {{ person.name }}
+                        </div>
+                        <div class="person-details">
+                            <div>性别: {{ "男" if person.gender == "male" else "女" }}</div>
+                            {% if person.courtesy_name %}
+                            <div class="courtesy-name">字: {{ person.courtesy_name }}</div>
+                            {% endif %}
+                            {% if person.birth_order_text %}
+                            <div>排行: {{ person.birth_order_text }}</div>
+                            {% endif %}
+                            {% if person.life_span %}
+                            <div>生卒: {{ person.life_span }}</div>
+                            {% endif %}
+                        </div>
+                        {% if person.story %}
+                        <div class="person-story">{{ person.story }}</div>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="no-results" id="noResults" style="display: none;">
+            没有找到匹配的族人，请尝试其他关键词
+        </div>
+    </div>
+    
+    <!-- 人物详情模态框 -->
+    <div class="modal" id="personModal">
+        <div class="modal-content">
+            <span class="close-btn" onclick="closeModal()">&times;</span>
+            <h2 id="modalName"></h2>
+            <div id="modalDetails"></div>
+        </div>
+    </div>
+
+    <script>
+        // 构建前端数据结构
+        const familyData = {
+            project: {
+                name: "{{ project.name }}",
+                description: "{{ project.description if project.description else '' }}"
+            },
+            persons: [
+                {% set all_persons = [] %}
+                {% for gen_num, generation in generations.items() %}
+                    {% for person in generation.persons %}
+                        {% set _ = all_persons.append(person) %}
+                    {% endfor %}
+                {% endfor %}
+                {% for person in all_persons %}
+                {
+                    id: "{{ person.id }}",
+                    name: "{{ person.name }}",
+                    gender: "{{ person.gender }}",
+                    generation: {{ person.generation }},
+                    {% if person.courtesy_name %}courtesy_name: "{{ person.courtesy_name }}",{% endif %}
+                    {% if person.birth_order_text %}birth_order_text: "{{ person.birth_order_text }}",{% endif %}
+                    {% if person.life_span %}life_span: "{{ person.life_span }}",{% endif %}
+                    {% if person.story %}story: "{{ person.story }}"{% endif %}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            relationships: [
+                {% for rel in relationships %}
+                {
+                    type: "{{ rel.type }}",
+                    {% if rel.type == "spouse" %}
+                    person1: "{{ rel.person1.id }}",
+                    person2: "{{ rel.person2.id }}",
+                    {% elif rel.type == "parent_child" %}
+                    parent: "{{ rel.parent.id }}",
+                    child: "{{ rel.child.id }}",
+                    {% elif rel.type == "adoption_out" %}
+                    biological_parent: "{{ rel.biological_parent.id }}",
+                    adoptive_parent: "{{ rel.adoptive_parent.id }}",
+                    adoptive_child: "{{ rel.adoptive_child.id }}",
+                    {% endif %}
+                    {% if rel.notes %}notes: "{{ rel.notes }}",{% endif %}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ],
+            generations: [
+                {% for gen_num, generation in generations.items() %}
+                {
+                    number: {{ gen_num }},
+                    name: "{{ generation.name }}",
+                    {% if generation.character %}character: "{{ generation.character }}",{% endif %}
+                }{% if not loop.last %},{% endif %}
+                {% endfor %}
+            ]
+        };
+
+        // 全局变量
+        let filteredPersons = [...familyData.persons];
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 绑定搜索事件
+            document.getElementById('searchInput').addEventListener('input', handleSearch);
+        });
+
+        // 搜索处理
+        function handleSearch() {
+            const query = document.getElementById('searchInput').value.toLowerCase().trim();
+            
+            if (query === '') {
+                // 显示所有人物
+                showAllPersons();
+            } else {
+                // 过滤并显示匹配的人物
+                filteredPersons = familyData.persons.filter(person => 
+                    person.name.toLowerCase().includes(query) ||
+                    (person.courtesy_name && person.courtesy_name.toLowerCase().includes(query)) ||
+                    (person.story && person.story.toLowerCase().includes(query))
+                );
+                
+                showFilteredPersons();
+            }
+        }
+
+        // 显示所有人物
+        function showAllPersons() {
+            document.querySelectorAll('.generation').forEach(gen => gen.style.display = 'block');
+            document.querySelectorAll('.person-card').forEach(card => card.style.display = 'block');
+            document.getElementById('noResults').style.display = 'none';
+        }
+
+        // 显示过滤后的人物
+        function showFilteredPersons() {
+            const filteredIds = new Set(filteredPersons.map(p => p.id));
+            let hasVisibleResults = false;
+            
+            document.querySelectorAll('.generation').forEach(gen => {
+                const cards = gen.querySelectorAll('.person-card');
+                let hasVisibleCards = false;
+                
+                cards.forEach(card => {
+                    const personId = card.dataset.personId;
+                    if (filteredIds.has(personId)) {
+                        card.style.display = 'block';
+                        hasVisibleCards = true;
+                        hasVisibleResults = true;
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+                
+                gen.style.display = hasVisibleCards ? 'block' : 'none';
+            });
+            
+            document.getElementById('noResults').style.display = hasVisibleResults ? 'none' : 'block';
+        }
+
+        // 显示人物详情
+        function showPersonDetails(personId) {
+            const person = familyData.persons.find(p => p.id === personId);
+            if (!person) return;
+            
+            const modal = document.getElementById('personModal');
+            const modalName = document.getElementById('modalName');
+            const modalDetails = document.getElementById('modalDetails');
+            
+            // 设置姓名和性别标识
+            modalName.innerHTML = `
+                <span class="gender-badge gender-${person.gender}"></span>
+                ${person.name}
+            `;
+            
+            // 构建详情HTML
+            let detailsHTML = `
+                <div class="detail-item">
+                    <span class="detail-label">性别:</span>${person.gender === 'male' ? '男' : '女'}
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">世代:</span>第${person.generation}世
+                </div>
+            `;
+            
+            if (person.courtesy_name) {
+                detailsHTML += `
+                    <div class="detail-item">
+                        <span class="detail-label">字:</span>${person.courtesy_name}
+                    </div>
+                `;
+            }
+            
+            if (person.birth_order_text) {
+                detailsHTML += `
+                    <div class="detail-item">
+                        <span class="detail-label">排行:</span>${person.birth_order_text}
+                    </div>
+                `;
+            }
+            
+            if (person.life_span) {
+                detailsHTML += `
+                    <div class="detail-item">
+                        <span class="detail-label">生卒年:</span>${person.life_span}
+                    </div>
+                `;
+            }
+            
+            if (person.story) {
+                detailsHTML += `
+                    <div class="detail-item">
+                        <span class="detail-label">简介:</span>${person.story}
+                    </div>
+                `;
+            }
+            
+            // 查找关系
+            const relationships = familyData.relationships.filter(rel => 
+                rel.person1 === personId || rel.person2 === personId || 
+                rel.parent === personId || rel.child === personId ||
+                rel.biological_parent === personId || rel.adoptive_parent === personId || rel.adoptive_child === personId
+            );
+            
+            if (relationships.length > 0) {
+                detailsHTML += '<div class="relationships-section"><h4>家族关系:</h4>';
+                relationships.forEach(rel => {
+                    let relationText = '';
+                    if (rel.type === 'spouse') {
+                        const spouseId = rel.person1 === personId ? rel.person2 : rel.person1;
+                        const spouse = familyData.persons.find(p => p.id === spouseId);
+                        relationText = `配偶: ${spouse ? spouse.name : '未知'}`;
+                    } else if (rel.type === 'parent_child') {
+                        if (rel.parent === personId) {
+                            const child = familyData.persons.find(p => p.id === rel.child);
+                            relationText = `子女: ${child ? child.name : '未知'}`;
+                        } else if (rel.child === personId) {
+                            const parent = familyData.persons.find(p => p.id === rel.parent);
+                            relationText = `父母: ${parent ? parent.name : '未知'}`;
+                        }
+                    } else if (rel.type === 'adoption_out') {
+                        if (rel.adoptive_child === personId) {
+                            const bioParent = familyData.persons.find(p => p.id === rel.biological_parent);
+                            const adoptParent = familyData.persons.find(p => p.id === rel.adoptive_parent);
+                            relationText = `出嗣: 从 ${bioParent ? bioParent.name : '未知'} 出嗣给 ${adoptParent ? adoptParent.name : '未知'}`;
+                        }
+                    }
+                    if (relationText) {
+                        detailsHTML += `<div class="relationship-item">${relationText}</div>`;
+                    }
+                });
+                detailsHTML += '</div>';
+            }
+            
+            modalDetails.innerHTML = detailsHTML;
+            modal.style.display = 'block';
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('personModal').style.display = 'none';
+        }
+
+        // 点击模态框外部关闭
+        window.onclick = function(event) {
+            const modal = document.getElementById('personModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+        
+        // ESC键关闭模态框
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+    
+    <div style="text-align: center; margin-top: 40px; color: #666; border-top: 1px solid #ddd; padding-top: 20px;">
+        <p>本族谱由 Genealogy Generator 自动生成</p>
+        <p>生成时间: {{ "现在" }}</p>
+    </div>
+</body>
+</html>
