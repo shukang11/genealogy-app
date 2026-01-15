@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>简易测试页 - 家谱可视化</title>
+
+    <!-- Dependencies (Local) -->
+    <script src="./assets/libs/tailwindcss.js"></script>
+    <script src="./assets/libs/d3.v7.min.js"></script>
+    <script src="./assets/libs/d3-org-chart.min.js"></script>
+    <link rel="stylesheet" href="./assets/libs/fontawesome/css/all.min.css">
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+        }
+
+        .node-card {
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .node-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        #detail-panel {
+            transition: transform 0.3s ease-in-out;
+        }
+
+        #detail-panel.hidden-panel {
+            transform: translateX(100%);
+        }
+
+        #detail-panel.visible-panel {
+            transform: translateX(0);
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 relative h-screen w-screen">
+
+    <div class="absolute top-4 left-4 z-10 bg-white/90 p-4 rounded-xl shadow-lg border border-white/20">
+        <h1 class="text-xl font-bold text-slate-800"><i class="fas fa-flask text-blue-600"></i> 测试页面</h1>
+        <p class="text-xs text-slate-500">数据与逻辑内嵌，无需服务器即可直接打开</p>
+    </div>
+
+    <!-- Chart Container -->
+    <div class="chart-container h-full w-full bg-slate-50"></div>
+
+    <!-- Controls -->
+    <div class="absolute bottom-6 right-6 z-10 flex flex-col gap-2">
+        <button onclick="chart.zoomIn()"
+            class="w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center hover:text-blue-600"><i
+                class="fas fa-plus"></i></button>
+        <button onclick="chart.zoomOut()"
+            class="w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center hover:text-blue-600"><i
+                class="fas fa-minus"></i></button>
+        <button onclick="chart.fit()"
+            class="w-10 h-10 bg-white rounded-full shadow-lg flex items-center justify-center hover:text-blue-600"><i
+                class="fas fa-expand"></i></button>
+    </div>
+
+    <!-- Script -->
+    <script>
+        // Inline Mock Data (No fetch needed)
+        const familyData = [
+            {
+                "id": "1", "name": "王始祖", "title": "始祖", "gender": "M", "parentId": null,
+                "imageUrl": "https://ui-avatars.com/api/?name=王&background=random&size=100",
+                "bio": "内嵌测试数据：始祖生平..."
+            },
+            {
+                "id": "2", "name": "王长子", "title": "二世", "gender": "M", "parentId": "1",
+                "imageUrl": "https://ui-avatars.com/api/?name=长&background=random&size=100",
+                "bio": "内嵌测试数据：长子生平..."
+            },
+            {
+                "id": "3", "name": "王次子", "title": "二世", "gender": "M", "parentId": "1",
+                "imageUrl": "https://ui-avatars.com/api/?name=次&background=random&size=100",
+                "bio": "内嵌测试数据：次子生平..."
+            },
+            {
+                "id": "4", "name": "王长孙", "title": "三世", "gender": "M", "parentId": "2",
+                "imageUrl": "https://ui-avatars.com/api/?name=孙&background=random&size=100"
+            },
+            {
+                "id": "5", "name": "王次孙", "title": "三世", "gender": "M", "parentId": "2",
+                "imageUrl": "https://ui-avatars.com/api/?name=次孙&background=random&size=100"
+            }
+        ];
+
+        let chart;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart(familyData);
+        });
+
+        function initChart(data) {
+            chart = new d3.OrgChart()
+                .container('.chart-container')
+                .data(data)
+                .nodeHeight(d => 85)
+                .nodeWidth(d => 200)
+                .childrenMargin(d => 50)
+                .compactMarginBetween(d => 25)
+                .compactMarginPair(d => 15)
+                .neighborMargin((a, b) => 20)
+                .buttonContent(({ node, state }) => {
+                    return `<div style="padding:3px;font-size:10px;margin:auto auto;background-color:lightgray"> <span style="font-size:9px">${node.children ? `<i class="fas fa-angle-up"></i>` : `<i class="fas fa-angle-down"></i>`}</span> ${node.data._directSubordinates}  </div>`
+                })
+                .nodeContent(function (d) {
+                    return `
+                        <div class="node-card bg-white rounded-lg shadow-md border hover:border-blue-500 overflow-hidden h-full flex font-sans" style="border-top: 5px solid #3b82f6;">
+                            <div class="w-1/3 bg-gray-100 flex items-center justify-center p-2">
+                                <img src="${d.data.imageUrl}" class="rounded-full w-10 h-10 object-cover border shadow-sm"/>
+                            </div>
+                            <div class="w-2/3 p-2 flex flex-col justify-center">
+                                <div class="text-sm font-bold text-gray-800 truncate">${d.data.name}</div>
+                                <div class="text-xs text-gray-500">${d.data.title || ''}</div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .onNodeClick(d => alert(`点击了: ${d.data.name}\n${d.data.bio || ''}`)) // Simplified interaction
+                .render();
+
+            chart.expandAll();
+        }
+    </script>
+</body>
+
+</html>

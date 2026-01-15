@@ -1,0 +1,53 @@
+/* Base Styles using Tailwind @apply or standard CSS overrides */
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden; /* Prevent scrollbars for the full-screen map experience */
+}
+
+/* Custom Tree Node Styles */
+.node-card {
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.node-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* Connection Line Styles */
+.link-path {
+    transition: all 0.5s ease;
+}
+
+/* Detail Panel Animation */
+#detail-panel {
+    transition: transform 0.3s ease-in-out;
+}
+
+#detail-panel.hidden-panel {
+    transform: translateX(100%);
+}
+
+#detail-panel.visible-panel {
+    transform: translateX(0);
+}
+
+/* Custom Scrollbar for Detail Panel */
+#detail-panel-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+#detail-panel-content::-webkit-scrollbar-track {
+    background: #f1f1f1;
+}
+
+#detail-panel-content::-webkit-scrollbar-thumb {
+    background: #888;
+    border-radius: 3px;
+}
+
+#detail-panel-content::-webkit-scrollbar-thumb:hover {
+    background: #555;
+}
