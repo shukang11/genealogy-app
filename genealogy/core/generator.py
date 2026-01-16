@@ -31,7 +31,7 @@ class Generator:
         生成HTML族谱
 
         Args:
-            template_name: 模板名称
+            template_name: 模板名称 (modern, scroll)
             output_dir: 输出目录
 
         Returns:
@@ -43,21 +43,58 @@ class Generator:
         output_dir = Path(output_dir)
         output_dir.mkdir(parents=True, exist_ok=True)
 
-        # 准备数据
+        # 1. 准备数据
         template_data = self._prepare_template_data()
+        
+        # 将数据包装为JSON格式，以便注入到HTML中
+        # 完整的 family_data 结构
+        family_data = template_data
+        
+        context = {
+            "project": template_data["project"],
+            "family_data": family_data, # 传递完整数据供JS使用
+            "template_name": template_name
+        }
 
-        # 选择模板
+        # 2. 选择模板
         template_file = f"{template_name}.html"
+        
+        # 确保模板存在
+        if not (self.templates_dir / "html" / template_file).exists():
+            #如果在html子目录找不到，尝试在根目录找（兼容旧代码）
+             if (self.templates_dir / template_file).exists():
+                 pass # Found in root
+             else:
+                # 默认回退到 modern 如果指定的模板不存在
+                print(f"Warning: Template '{template_name}' not found, falling back to 'modern'")
+                template_file = "modern.html"
 
         try:
             template = self.jinja_env.get_template(template_file)
         except Exception:
-            raise FileNotFoundError(f"模板文件未找到: {template_file}")
+             # 如果Jinja2找不到（可能是路径问题），再试一次明确的路径
+            try:
+                # 重新设置loader路径可能太复杂，这里假设模板都在 html 目录下
+                template = self.jinja_env.get_template(template_file)
+            except:
+                raise FileNotFoundError(f"模板文件未找到: {template_file}")
 
-        # 渲染HTML
-        html_content = template.render(**template_data)
+        # 3. 渲染HTML
+        html_content = template.render(**context)
 
-        # 写入文件
+        # 4. 复制静态资源
+        import shutil
+        
+        assets_src = self.templates_dir / "assets"
+        assets_dst = output_dir / "assets"
+        
+        if assets_src.exists():
+            # 如果目标存在，先删除，确保干净
+            if assets_dst.exists():
+                shutil.rmtree(assets_dst)
+            shutil.copytree(assets_src, assets_dst)
+        
+        # 5. 写入文件
         output_file = output_dir / "family-tree.html"
         with open(output_file, "w", encoding="utf-8") as f:
             f.write(html_content)
@@ -122,17 +159,17 @@ HTML文件已生成: {html_file}
         # 构建关系网络
         relationships_data = []
         for rel in all_relationships:
-            rel_dict = {"type": rel.type, "notes": rel.notes}
+            rel_dict = {"type": rel.type.value, "notes": rel.notes}
 
-            if rel.type == "spouse":
-                rel_dict["person1"] = self._get_person_data(rel.person1)
-                rel_dict["person2"] = self._get_person_data(rel.person2)
-            elif rel.type == "parent_child":
-                rel_dict["parent"] = self._get_person_data(rel.parent)
-                rel_dict["child"] = self._get_person_data(rel.child)
-            elif rel.type == "sibling":
-                rel_dict["person1"] = self._get_person_data(rel.person1)
-                rel_dict["person2"] = self._get_person_data(rel.person2)
+            if rel.type.value == "spouse": # Fix: Use string value comparison or ensure enum match
+                rel_dict["person1"] = rel.person1 # Store ID string
+                rel_dict["person2"] = rel.person2 # Store ID string
+            elif rel.type.value == "parent_child":
+                rel_dict["parent"] = rel.parent # Store ID string
+                rel_dict["child"] = rel.child   # Store ID string
+            elif rel.type.value == "sibling":
+                rel_dict["person1"] = rel.person1
+                rel_dict["person2"] = rel.person2
 
             relationships_data.append(rel_dict)
 
@@ -168,7 +205,12 @@ HTML文件已生成: {html_file}
             "birth_order": person.birth_order,
             "birth_order_text": person.birth_order_text,
             "life_span": self._get_life_span(person),
+            "generation": self._get_generation(person.id),
         }
+
+    def _get_generation(self, person_id: str) -> Optional[int]:
+        parsed = self.project.id_manager.parse_id(person_id)
+        return parsed["generation"] if parsed else None
 
     def _get_person_data(self, person_id: str) -> Optional[Dict]:
         """根据ID获取人物数据"""

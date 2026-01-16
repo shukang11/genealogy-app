@@ -26,7 +26,7 @@ function initChart(data) {
         .childrenMargin(d => 50)
         .compactMarginBetween(d => 35)
         .compactMarginPair(d => 30)
-        .neighborMargin((a, b) => 20)
+
         .siblingsMargin(d => 20)
         .buttonContent(({ node, state }) => {
             return `<div style="padding:3px;font-size:10px;margin:auto auto;background-color:lightgray"> <span style="font-size:9px">${node.children ? `<i class="fas fa-angle-up"></i>` : `<i class="fas fa-angle-down"></i>`}</span> ${node.data._directSubordinates}  </div>`

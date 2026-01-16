@@ -6,11 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>简易测试页 - 家谱可视化</title>
 
-    <!-- Dependencies (Local) -->
-    <script src="./assets/libs/tailwindcss.js"></script>
-    <script src="./assets/libs/d3.v7.min.js"></script>
-    <script src="./assets/libs/d3-org-chart.min.js"></script>
-    <link rel="stylesheet" href="./assets/libs/fontawesome/css/all.min.css">
+    <!-- Dependencies (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-org-chart@2/build/d3-org-chart.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3-flextree@2.1.2/build/d3-flextree.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
     <style>
         body {
@@ -109,7 +110,7 @@
                 .childrenMargin(d => 50)
                 .compactMarginBetween(d => 25)
                 .compactMarginPair(d => 15)
-                .neighborMargin((a, b) => 20)
+
                 .buttonContent(({ node, state }) => {
                     return `<div style="padding:3px;font-size:10px;margin:auto auto;background-color:lightgray"> <span style="font-size:9px">${node.children ? `<i class="fas fa-angle-up"></i>` : `<i class="fas fa-angle-down"></i>`}</span> ${node.data._directSubordinates}  </div>`
                 })
