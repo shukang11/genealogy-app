@@ -28,47 +28,74 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
+// State tracking
+let fullChartData = null; // Stores the fully transformed hierarchical data
+let currentRootId = null;
+
 function initChart(data) {
     if (!data || data.length === 0) return;
 
-    // Get configuration based on template name
     const templateName = window.templateName || 'modern';
     const isScrollMode = templateName === 'scroll';
 
-    // Transform flat data to hierarchy if needed (d3-org-chart handles flat data with ID/ParentId)
-    // The generator produces flat list of persons? No, generator produces a specific structure.
-    // Let's check the generator output structure again.
-    // The generator produces: { "project": ..., "persons": [...], "relationships": [...] }
-    // d3-org-chart expects a flat array of objects with 'id' and 'parentId' (or similar).
+    // Store full transformed data once
+    if (!fullChartData) {
+        try {
+            fullChartData = transformDataForChart(data);
+        } catch (e) { console.error(e); return; }
+    }
 
-    // We need to transform our data to d3-org-chart format
+    // Determine working set (Drill Down Support)
+    let displayData = fullChartData;
+    if (currentRootId && currentRootId !== 'VIRTUAL_ROOT') {
+        // Find the node and its descendants
+        const root = fullChartData.find(d => d.id === currentRootId);
+        if (root) {
+            // Simple descendant finder (BFS/DFS)
+            const descendants = new Set([currentRootId]);
+            let queue = [currentRootId];
+            while (queue.length > 0) {
+                const pid = queue.shift();
+                fullChartData.forEach(d => {
+                    if (d.parentId === pid) {
+                        descendants.add(d.id);
+                        queue.push(d.id);
+                    }
+                });
+            }
+            // Filter data and clear parentId for the new root
+            displayData = fullChartData.filter(d => descendants.has(d.id)).map(d => {
+                if (d.id === currentRootId) return { ...d, parentId: '' }; // Break link to parent
+                return d;
+            });
+        }
+    }
+
     try {
-        const chartData = transformDataForChart(data);
-
         chart = new d3.OrgChart()
             .container('.chart-container')
-            .data(chartData)
-            .nodeHeight(d => isScrollMode ? 180 : 100) // Tall nodes for vertical text in scroll mode
-            .nodeWidth(d => isScrollMode ? 60 : 220)  // Narrow nodes for vertical text
+            .data(displayData)
+            .nodeHeight(d => isScrollMode ? 180 : 110)
+            .nodeWidth(d => isScrollMode ? 60 : 240)
             .childrenMargin(d => 50)
-            .compactMarginBetween(d => isScrollMode ? 15 : 35) // Tighter packing for scroll
+            .compactMarginBetween(d => isScrollMode ? 15 : 35)
             .compactMarginPair(d => isScrollMode ? 15 : 30)
             .siblingsMargin(d => 20);
 
         if (isScrollMode) {
-            chart.layout("top") // Switch to Top-Down (Hanging Scroll style)
+            chart.layout("top")
                 .linkUpdate(function (d, i, arr) {
                     d3.select(this)
                         .attr("stroke", "#8b4513")
                         .attr("stroke-width", 2);
                 });
         } else {
-            chart.layout("top"); // Standard Top-Down
+            chart.layout("top");
         }
 
         chart.buttonContent(({ node, state }) => {
             const icon = node.children ? `<i class="fas fa-minus"></i>` : `<i class="fas fa-plus"></i>`;
-            return `<div style="padding:3px;font-size:10px;margin:auto auto;background-color:lightgray"> <span style="font-size:9px">${icon}</span> ${node.data._directSubordinates}  </div>`
+            return `<div style="padding:3px;font-size:10px;margin:auto auto;background-color:gray;color:white;border-radius:2px;"> <span style="font-size:9px">${icon}</span> ${node.data._directSubordinates}  </div>`
         })
             .nodeContent(function (d, i, arr, state) {
                 if (isScrollMode) {
@@ -84,13 +111,92 @@ function initChart(data) {
             })
             .render();
 
-        chart.expandAll();
+        // Default Collapse: Only show root + 1 generation (Depth 0 and 1)
+        if (!currentRootId) {
+            console.log("Collapsing to depth 2");
+            // Fix: nodesWrapper() is specific to some versions/configs. Use standard D3 selection.
+            // We need to access the data bound to the nodes.
+            const nodes = chart.getChartState().allNodes;
+            if (nodes) {
+                nodes.forEach(d => {
+                    if (d.depth >= 1) d.data._expanded = false;
+                });
+            }
+            chart.render(); // Re-render to apply collapse
+        } else {
+            chart.expandAll().render(); // Expand all if in drill-down mode
+        }
+
+        // Update UI Controls
+        updateBreadcrumbs();
+
+        // Render Fixed Generation Sidebar (if not scroll mode)
+        if (!isScrollMode) renderGenerationSidebar();
 
     } catch (e) {
         console.error("Chart Render Error:", e);
         document.querySelector('.chart-container').innerHTML = `<div class="p-10 text-red-600 font-bold">Error rendering chart: ${e.message}</div>`;
     }
 }
+
+function focusOnNode(nodeId) {
+    if (window.event) window.event.stopPropagation(); // Safe access
+    currentRootId = nodeId;
+    initChart(null); // Data cached in fullChartData
+}
+
+function resetView() {
+    currentRootId = null;
+    initChart(null);
+}
+
+function updateBreadcrumbs() {
+    let html = '';
+    if (currentRootId) {
+        const rootNode = fullChartData.find(d => d.id === currentRootId);
+        html = `
+            <button onclick="resetView()" class="bg-gray-200 hover:bg-gray-300 px-3 py-1 rounded text-sm mr-2 flex items-center">
+                <i class="fas fa-arrow-left mr-1"></i> 返回全览
+            </button>
+            <span class="font-bold text-gray-700">当前聚焦: ${rootNode ? rootNode.name : 'Unknown'} (${rootNode ? rootNode.title : ''})</span>
+        `;
+    } else {
+        html = `<span class="text-gray-500 text-sm">全览模式 (默认折叠)</span>`;
+    }
+
+    // Inject into a UI container (create if not exists)
+    let nav = document.getElementById('chart-nav');
+    if (!nav) {
+        nav = document.createElement('div');
+        nav.id = 'chart-nav';
+        nav.className = "absolute top-4 left-4 z-10 bg-white/90 p-2 rounded shadow backdrop-blur-sm flex items-center";
+        document.body.appendChild(nav);
+    }
+    nav.innerHTML = html;
+}
+
+function renderGenerationSidebar() {
+    // A simplified sidebar that aligns with the chart's generational depth
+    // Since syncing zoom is hard, we'll create a static overlay that lists generations
+    // But aligning it perfectly requires listening to d3 zoom events. 
+    // For now, let's create a visual list on the left.
+
+    // Clean up old sidebar
+    const old = document.getElementById('gen-sidebar');
+    if (old) old.remove();
+
+    const sidebar = document.createElement('div');
+    sidebar.id = 'gen-sidebar';
+    sidebar.className = "absolute left-0 top-0 bottom-0 w-12 bg-gray-100/80 border-r border-gray-200 z-0 flex flex-col items-center pt-20 hidden md:flex pointer-events-none"; // Behind chart
+
+    // We can't easily sync this list with D3 zoom. 
+    // Instead, let's add generation labels INSIDE the chart SVG as a background layer
+    // So we don't use this sidebar div for alignment, but maybe for legends.
+    sidebar.innerHTML = `<div class="text-[10px] text-gray-400 rotate-90 mt-10 origin-center whitespace-nowrap">世代指示</div>`;
+    document.body.appendChild(sidebar);
+}
+
+// ... existing transformDataForChart ...
 
 function transformDataForChart(fullData) {
     // 1. Build helper maps
@@ -237,7 +343,13 @@ function renderModernNode(d) {
     const imgUrl = d.data.imageUrl || DEFAULT_AVATAR;
 
     return `
-        <div class="node-card bg-white rounded-lg shadow-md border hover:border-blue-500 overflow-hidden h-full flex flex-col justify-between font-sans" style="border-top: 5px solid ${d.data.gender === 'female' ? '#ec4899' : '#3b82f6'};">
+        <div class="node-card bg-white rounded-lg shadow-md border hover:border-blue-500 overflow-hidden h-full flex flex-col justify-between font-sans relative group" style="border-top: 5px solid ${d.data.gender === 'female' ? '#ec4899' : '#3b82f6'};">
+            
+            <!-- Focus Button (Visible on Hover) -->
+            <button onclick="focusOnNode('${d.data.id}')" class="absolute top-1 right-1 p-1 bg-blue-100 hover:bg-blue-200 rounded text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity z-10" title="聚焦此分支">
+                <i class="fas fa-tree text-xs"></i>
+            </button>
+
             <div class="flex h-full">
                 <div class="w-1/3 bg-gray-50 flex items-center justify-center p-1">
                      <img src="${imgUrl}" class="rounded-full w-10 h-10 object-cover border border-gray-200" onerror="this.src='${DEFAULT_AVATAR}'"/>
