@@ -72,6 +72,12 @@ function initChart(data) {
     }
 
     try {
+        if (templateName === 'generation') {
+            renderGenerationView(displayData);
+            updateBreadcrumbs();
+            return;
+        }
+
         chart = new d3.OrgChart()
             .container('.chart-container')
             .data(displayData)
@@ -135,7 +141,13 @@ function initChart(data) {
 
     } catch (e) {
         console.error("Chart Render Error:", e);
-        document.querySelector('.chart-container').innerHTML = `<div class="p-10 text-red-600 font-bold">Error rendering chart: ${e.message}</div>`;
+        document.querySelector('.chart-container') ?
+            document.querySelector('.chart-container').innerHTML = `<div class="p-10 text-red-600 font-bold">Error rendering chart: ${e.message}</div>`
+            : console.error("Container not found");
+        // Fallback for gen view container
+        document.getElementById('gen-main-container') ?
+            document.getElementById('gen-main-container').innerHTML = `<div class="p-10 text-red-600 font-bold">Error rendering chart: ${e.message}</div>`
+            : null;
     }
 }
 
@@ -329,18 +341,39 @@ const DEFAULT_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/
 function renderModernNode(d) {
     let spouseHtml = '';
     if (d.data.spouses && d.data.spouses.length > 0) {
-        // Render first spouse (expand for more if needed)
-        const s = d.data.spouses[0];
-        spouseHtml = `
-            <div class="border-t border-gray-100 mt-1 pt-1 flex items-center bg-pink-50/30 rounded">
-                <div class="text-[10px] text-gray-500 mr-1 ml-1">配偶:</div> 
-                <div class="text-xs font-medium text-gray-700 truncate">${s.name}</div>
-            </div>
-        `;
+        // Render all spouses if multiple, or just first? Modern card is small.
+        // Let's render max 2, textual.
+        d.data.spouses.slice(0, 2).forEach((s, idx) => {
+            const label = getSpouseLabel(d.data.gender);
+            spouseHtml += `
+                <div class="border-t border-gray-100 mt-1 pt-1 flex items-center bg-pink-50/30 rounded">
+                    <div class="text-[10px] text-gray-500 mr-1 ml-1">${label}${d.data.spouses.length > 1 ? (idx + 1) : ''}:</div> 
+                    <div class="text-xs font-medium text-gray-700 truncate">${s.name}</div>
+                </div>
+            `;
+        });
+        if (d.data.spouses.length > 2) {
+            spouseHtml += `<div class="text-[9px] text-gray-400 pl-1">...等${d.data.spouses.length}位</div>`;
+        }
     }
 
     // Use default avatar if no image or on error
     const imgUrl = d.data.imageUrl || DEFAULT_AVATAR;
+
+    // Calculate Order
+    // Note: d.data here is the node object. We need to pass it to helper which expects flat node format
+    // d.data has structure from transformDataForChart.
+    const orderText = calculateBirthOrder(d.data, fullChartData);
+    const orderHtml = orderText ? `<span class="inline-block bg-slate-100 text-slate-500 text-[9px] px-1 rounded ml-1">${orderText}</span>` : '';
+
+    // Calculate Status Badges (Chu Si, etc)
+    const statusBadges = getPersonStatus(d.data.id, window.familyData?.relationships);
+    const statusHtml = statusBadges.map(s => {
+        const colorClass = s.type === 'warn' ? 'bg-amber-100 text-amber-600' : 'bg-blue-100 text-blue-600';
+        return `<span class="inline-block ${colorClass} text-[9px] px-1 rounded ml-1 border border-current opacity-80">${s.label}</span>`;
+    }).join('');
+
+    const lifeSpan = formatLifeSpan(d.data.dates);
 
     return `
         <div class="node-card bg-white rounded-lg shadow-md border hover:border-blue-500 overflow-hidden h-full flex flex-col justify-between font-sans relative group" style="border-top: 5px solid ${d.data.gender === 'female' ? '#ec4899' : '#3b82f6'};">
@@ -355,32 +388,15 @@ function renderModernNode(d) {
                      <img src="${imgUrl}" class="rounded-full w-10 h-10 object-cover border border-gray-200" onerror="this.src='${DEFAULT_AVATAR}'"/>
                 </div>
                 <div class="w-2/3 p-2 flex flex-col justify-center text-left">
-                    <div class="text-sm font-bold text-gray-800 truncate" title="${d.data.name}">${d.data.name}</div>
+                    <div class="flex items-center flex-wrap gap-y-1">
+                        <div class="text-sm font-bold text-gray-800 truncate" title="${d.data.name}">${d.data.name}</div>
+                        ${orderHtml}
+                        ${statusHtml}
+                    </div>
                     <div class="text-[10px] text-gray-500 mb-0.5">${d.data.title}</div>
-                    <div class="text-[9px] text-gray-400">${d.data.dates}</div>
+                    <div class="text-[9px] text-gray-400">${lifeSpan}</div>
                     ${spouseHtml}
                 </div>
-            </div>
-        </div>
-    `;
-}
-
-function renderScrollNode(d) {
-    const imgUrl = d.data.imageUrl || DEFAULT_AVATAR;
-    // Vertical text node for Scroll mode
-    return `
-        <div class="node-card scroll-node h-full w-full flex flex-col items-center justify-start py-2 border-r-4 border-amber-800 bg-[#fdfbf7] shadow-sm relative overflow-visible">
-            <!-- Circle Image at Top -->
-            <div class="w-12 h-12 mb-2 rounded-full border-2 border-amber-800 overflow-hidden shrink-0 bg-gray-200">
-                 <img src="${imgUrl}" class="w-full h-full object-cover" onerror="this.src='${DEFAULT_AVATAR}'"/>
-            </div>
-            
-            <!-- Vertical Text Container -->
-            <div class="writing-vertical-rl text-amber-900 flex-1 flex items-center tracking-widest leading-loose">
-                <span class="font-bold text-lg font-serif select-none">${d.data.name}</span>
-            </div>
-             <div class="writing-vertical-rl text-amber-700/60 text-xs mt-2">
-                ${d.data.title}
             </div>
         </div>
     `;
@@ -469,4 +485,325 @@ function setupEventListeners() {
     if (zoomIn) zoomIn.addEventListener('click', () => chart.zoomIn());
     if (zoomOut) zoomOut.addEventListener('click', () => chart.zoomOut());
     if (zoomFit) zoomFit.addEventListener('click', () => chart.fit());
+}
+
+// ==========================================
+// Generation View Impl
+// ==========================================
+
+function renderGenerationView(flatData) {
+    const container = document.getElementById('gen-main-container');
+    if (!container) return;
+
+    container.innerHTML = ''; // Clear
+
+    // 1. Transform Data: Group by Generation -> Parent Group
+    const genMap = transformDataForGeneration(flatData);
+
+    // 2. Render each generation row
+    // Sort generations
+    const sortedGens = Array.from(genMap.keys()).sort((a, b) => a - b);
+
+    sortedGens.forEach(genNum => {
+        const groups = genMap.get(genNum);
+
+        // Row Container
+        const row = document.createElement('div');
+        row.className = 'gen-row';
+        row.dataset.gen = genNum;
+
+        // Label
+        const label = document.createElement('div');
+        label.className = 'gen-label';
+        label.innerHTML = `
+            <span class="gen-number">${genNum}</span>
+            <span class="gen-name">世代</span>
+        `;
+        row.appendChild(label);
+
+        // Members Container
+        const membersDiv = document.createElement('div');
+        membersDiv.className = 'gen-members';
+
+        // Sort groups by parent ID (to keep some consistent order, or maybe by birth order of the first child)
+        // Group Key is ParentID.
+        const sortedGroups = Array.from(groups.entries()).sort((a, b) => {
+            // Try to sort by parent's birth year if possible, but we only have ID here easily.
+            // Let's just sort by ID for stability.
+            return a[0].localeCompare(b[0]);
+        });
+
+        sortedGroups.forEach(([parentId, children]) => {
+            const groupDiv = document.createElement('div');
+            groupDiv.className = 'sibling-group';
+            groupDiv.dataset.parent = parentId;
+
+            // Sort children by birth year or order
+            children.sort((a, b) => {
+                const yearA = (a.raw && parseInt(a.raw.birth_year)) || 9999;
+                const yearB = (b.raw && parseInt(b.raw.birth_year)) || 9999;
+                return yearA - yearB;
+            });
+
+            children.forEach(childNode => {
+                const unitDiv = document.createElement('div');
+                unitDiv.className = 'family-unit';
+                unitDiv.dataset.id = childNode.id;
+                unitDiv.dataset.parent = childNode.parentId;
+
+                // Render Card
+                unitDiv.innerHTML = renderGenPersonCard(childNode);
+
+                // Interaction
+                unitDiv.onclick = (e) => {
+                    e.stopPropagation();
+                    handleGenPersonClick(childNode.id);
+                };
+
+                groupDiv.appendChild(unitDiv);
+            });
+
+            membersDiv.appendChild(groupDiv);
+        });
+
+        row.appendChild(membersDiv);
+        container.appendChild(row);
+    });
+
+    // Add click listener to clear highlights
+    document.body.addEventListener('click', () => {
+        clearGenHighlights();
+    });
+}
+
+function transformDataForGeneration(flatData) {
+    // Map<GenerationNum, Map<ParentID, Array<PersonNode>>>
+    const map = new Map();
+
+    flatData.forEach(node => {
+        // Skip virtual root in this view? Maybe show it as Gen 0?
+        if (node.id === 'VIRTUAL_ROOT') return;
+
+        // Use raw.generation because transformation puts it there
+        const gen = (node.raw && node.raw.generation) || 0;
+
+        if (!map.has(gen)) map.set(gen, new Map());
+
+        const genGroups = map.get(gen);
+        const parentId = node.parentId || 'ROOT'; // Group roots together
+
+        if (!genGroups.has(parentId)) genGroups.set(parentId, []);
+        genGroups.get(parentId).push(node);
+    });
+
+    return map;
+}
+
+// Helper: Text Formatting
+function formatLifeSpan(dates) {
+    if (!dates) return '';
+    // If format is "YYYY - " or "YYYY-", it implies living
+    // But data might just be "YYYY". We need to check if death date is missing.
+    // Our generator outputs "birth - death" or "birth".
+    if (dates.includes(' -') || dates.endsWith('-')) {
+        return dates + ' 至今';
+    }
+    // If only birth year is present and person is likely alive (hard to know without explicit flag, 
+    // but user asked for "if alive". We'll assume if no dash and no death year, it's just birth year.
+    // Let's look for " - ?" pattern or standard "birth - death"
+    // Ideally the backend should provide this flag.
+    // For now, let's treat "YYYY-" as "YYYY - 至今"
+    if (dates.match(/^\d{4}-$/)) {
+        return dates + ' 至今';
+    }
+    return dates;
+}
+
+// Global Helpers
+window.getSpouseLabel = function (gender) {
+    return gender === 'female' ? '嫁给' : '妻子';
+};
+
+window.calculateBirthOrder = function (node, allData) {
+    if (!node.parentId || node.parentId === 'VIRTUAL_ROOT') return '';
+
+    // Find siblings of same gender
+    const siblings = allData.filter(d => d.parentId === node.parentId && d.gender === node.gender);
+
+    // Sort by birth year
+    siblings.sort((a, b) => {
+        const yearA = (a.raw && parseInt(a.raw.birth_year)) || 9999;
+        const yearB = (b.raw && parseInt(b.raw.birth_year)) || 9999;
+        return yearA - yearB;
+    });
+
+    const index = siblings.findIndex(s => s.id === node.id);
+    if (index === -1) return '';
+
+    const suffix = node.gender === 'female' ? '女' : '子';
+    const rankMap = ['长', '次', '三', '四', '五', '六', '七', '八', '九', '十'];
+
+    if (index < rankMap.length) {
+        return rankMap[index] + suffix;
+    }
+    return `第${index + 1}${suffix}`;
+};
+
+// Helper: Logic for Status Badges (Adoption, Heirship)
+window.getPersonStatus = function (personId, allRelationships) {
+    const status = [];
+
+    // Check Adoption Out (出嗣) - person is 'adoptive_child' or 'child' in adoption_out rel
+    const rels = window.familyData ? window.familyData.relationships : [];
+    if (!rels) return status;
+
+    // Chu Si ( 出嗣 / Out-Adopted )
+    const isOutAdopted = rels.some(r =>
+        (r.type === 'adoption_out' && r.adoptive_child === personId) ||
+        (r.type === 'adoption_out' && r.child === personId)
+    );
+    if (isOutAdopted) status.push({ label: '出嗣', type: 'warn' });
+
+    // Guo Ji ( 过继 / Adopted In )
+    const isAdoptedIn = rels.some(r =>
+        (r.type === 'adoption' && r.adoptive_child === personId) ||
+        (r.type === 'adoption' && r.child === personId)
+    );
+    if (isAdoptedIn) status.push({ label: '过继', type: 'info' });
+
+    return status;
+};
+
+// Aliases for local use if needed, but window.* makes them global
+const getSpouseLabel = window.getSpouseLabel;
+const calculateBirthOrder = window.calculateBirthOrder;
+const getPersonStatus = window.getPersonStatus;
+
+function renderGenPersonCard(node) {
+    // node is the flat object itself, not wrapped in data
+    const d = node;
+    const imgUrl = d.imageUrl || DEFAULT_AVATAR;
+
+    // Spouses - Handle Multiple
+    let spouseHtml = '';
+    if (d.spouses && d.spouses.length > 0) {
+        d.spouses.forEach((s, idx) => {
+            // For multiple spouses (concurrent or remarriage), maybe label them?
+            // If > 1, and no specific label, we can enumerate if needed, or just list.
+            // User input: "Multiple wives (pre-founding)".
+            // Let's look for simple list.
+            const label = getSpouseLabel(d.gender);
+            spouseHtml += `
+                <div class="spouse-row">
+                    <span class="spouse-label">${label}${d.spouses.length > 1 ? (idx + 1) : ''}:</span>
+                    <span class="spouse-name">${s.name}</span>
+                </div>
+             `;
+        });
+    }
+
+    const birthYear = (d.raw && d.raw.birth_year) ? d.raw.birth_year : '';
+    const courtesy = (d.raw && d.raw.courtesy_name) ? '·' + d.raw.courtesy_name : '';
+
+    // Calculate Order
+    const orderText = calculateBirthOrder(d, fullChartData);
+    const orderHtml = orderText ? `<span class="inline-block bg-slate-100 text-slate-500 text-[9px] px-1 rounded ml-1">${orderText}</span>` : '';
+
+    // Calculate Status Badges (Chu Si, etc)
+    const statusBadges = getPersonStatus(d.id, window.familyData?.relationships);
+    const statusHtml = statusBadges.map(s => {
+        const colorClass = s.type === 'warn' ? 'bg-amber-100 text-amber-600' : 'bg-blue-100 text-blue-600';
+        return `<span class="inline-block ${colorClass} text-[9px] px-1 rounded ml-1 scale-90 border border-current opacity-80">${s.label}</span>`;
+    }).join('');
+
+    const lifeSpan = formatLifeSpan(d.dates);
+
+    return `
+        <div class="person-card" data-gender="${d.gender}">
+            <div class="card-main">
+                <img src="${imgUrl}" class="person-avatar" onerror="this.src='${DEFAULT_AVATAR}'"/>
+                <div class="person-info">
+                    <div class="flex items-center flex-wrap gap-y-1">
+                        <div class="person-name" title="${d.name}">${d.name}</div>
+                        ${orderHtml}
+                        ${statusHtml}
+                    </div>
+                    <div class="person-detail">${lifeSpan} ${courtesy}</div>
+                </div>
+            </div>
+            ${spouseHtml ? `<div class="card-spouses">${spouseHtml}</div>` : ''}
+        </div>
+    `;
+}
+
+// Interaction
+// Interaction helper
+function highlightNode(id, className) {
+    const el = document.querySelector(`.family-unit[data-id="${id}"]`);
+    if (el) {
+        el.classList.add(className);
+        if (className === 'highlight-self') {
+            el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+        }
+    }
+}
+
+function handleGenPersonClick(personId) {
+    clearGenHighlights();
+    document.body.classList.add('focus-mode');
+
+    const clickedNode = fullChartData.find(d => d.id === personId);
+    if (!clickedNode) return;
+
+    // 1. Highlight Self
+    highlightNode(personId, 'highlight-self');
+    showDetails(clickedNode.raw);
+
+    // 2. Highlight Children
+    const children = fullChartData.filter(d => d.parentId === personId);
+    children.forEach(c => highlightNode(c.id, 'highlight-child'));
+
+    // 3. Highlight Siblings (Same Parent, Not Self)
+    if (clickedNode.parentId && clickedNode.parentId !== 'VIRTUAL_ROOT') {
+        const siblings = fullChartData.filter(d => d.parentId === clickedNode.parentId && d.id !== personId);
+        siblings.forEach(s => highlightNode(s.id, 'highlight-sibling'));
+    }
+
+    // 4. Highlight Ancestors & Their Siblings (Uncles/Aunts)
+    let current = clickedNode;
+    let depth = 0;
+    while (current && current.parentId && current.parentId !== 'VIRTUAL_ROOT') {
+        const parent = fullChartData.find(d => d.id === current.parentId);
+        if (!parent) break;
+
+        // Highlight Parent/Ancestor
+        // Depth 0 = Direct Parent, Depth > 0 = Grandparents etc.
+        const className = depth === 0 ? 'highlight-parent' : 'highlight-ancestor';
+        highlightNode(parent.id, className);
+
+        // Highlight Parent's Siblings (Uncles/Aunts)
+        // They share the same parent as our 'parent' variable
+        if (parent.parentId && parent.parentId !== 'VIRTUAL_ROOT') {
+            const uncles = fullChartData.filter(d => d.parentId === parent.parentId && d.id !== parent.id);
+            uncles.forEach(u => highlightNode(u.id, 'highlight-relative'));
+        }
+
+        current = parent;
+        depth++;
+    }
+}
+
+function clearGenHighlights() {
+    document.body.classList.remove('focus-mode');
+    const classes = [
+        'highlight-self',
+        'highlight-parent',
+        'highlight-child',
+        'highlight-sibling',
+        'highlight-ancestor',
+        'highlight-relative'
+    ];
+    classes.forEach(cls => {
+        document.querySelectorAll('.' + cls).forEach(el => el.classList.remove(cls));
+    });
 }

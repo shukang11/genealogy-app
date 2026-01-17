@@ -136,7 +136,10 @@ def validate(refs: bool, orphans: bool):
 @click.option("--template", "-t", default="modern", help="模板名称")
 @click.option("--output", "-o", help="输出目录")
 def generate(output_html, output_pdf, template, output):
-    """生成族谱文件"""
+    """生成族谱文件
+
+    TEMPLATE: 模板名称 (modern, generation)
+    """
     project = Project(Path.cwd())
 
     if not project.exists():
