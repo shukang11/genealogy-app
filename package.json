@@ -1,0 +1,12 @@
+{
+  "name": "genealogy",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "description": "Genealogy CLI tool - generate family tree websites from TOML data",
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc --noEmit"
+  },
+  "workspaces": ["packages/*"]
+}
