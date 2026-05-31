@@ -2,7 +2,7 @@
 
 ## ⏳ 进行中 (In Progress)
 
-- [ ] **完善 Python 版本文档**
+- [ ] **完善 TypeScript 版本文档**
     - [ ] 完成 `docs/architecture` 下的系统架构描述
     - [ ] 将原 `CLAUDE.md` 中的有价值信息迁移至新文档体系
 
@@ -19,9 +19,9 @@
 - [ ] **性能优化**: 针对大型族谱（1000+ 人）的验证和生成速度进行优化。
 
 ## ✅ 最近完成 (Recently Done)
-- [x] **清理废弃代码**: 删除了 `src/`, `src-tauri/`, `public/`, `dist/`，并将 `PLAN.md` 归档。
-- [x] **决策确认**: 确认终止 Rust/Tauri 重构计划，回归 Python CLI 路线。
-
+- [x] **TypeScript 迁移完成**: 从 Python CLI 全面迁移至 Bun + TypeScript 技术栈。
+- [x] **清理废弃代码**: 删除了 `genealogy/`、`pyproject.toml`、`.venv/` 等全部 Python 相关文件。
+- [x] **文档更新**: `README.md`、`AGENTS.md`、`docs/architecture/` 已更新为 TS 技术栈描述。
+- [x] **决策确认**: 确认终止 Rust/Tauri 重构计划，最终采用 TypeScript 路线。
 - [x] **文档体系初始化**: 建立 `AGENTS.md` 和 `docs/` 目录结构。
 - [x] **独立关系架构重构**: 完成核心数据模型的重构，支持 `[[relationships]]` 独立区块。
-- [x] **测试框架集成**: 引入 pytest 并实现核心模块 97% 测试覆盖率。

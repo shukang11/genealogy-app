@@ -1,84 +1,86 @@
-# 族谱数据处理工具 - genealogy-processor
+# 族谱数据处理工具 - genealogy
 
-一个专门用于处理中文族谱图片的命令行工具，支持OCR文本提取、实体识别、数据验证和数据库存储。
+一个现代化的族谱数据处理命令行工具，支持数据管理、验证和 HTML 生成。
 
 ## 核心功能
 
-- **中文OCR处理**: 基于Tesseract的中文文本识别
-- **智能实体提取**: 识别人物姓名、关系、世代等信息  
-- **数据验证**: 多层验证确保数据质量
-- **SQLite数据库**: 结构化存储族谱数据
-- **命令行CLI**: 简单易用的命令行界面
+- **数据管理**: 基于 TOML 格式的族谱数据录入和管理
+- **数据验证**: 多层验证确保数据质量（结构、完整性、关系一致性）
+- **HTML 生成**: 将族谱数据渲染为精美的静态 HTML 页面
+- **本地预览**: 内置 Web 服务器，支持实时预览
+- **命令行 CLI**: 简单易用的命令行界面
 
 ## 数据处理流程
 
 ```
-图片输入 → OCR提取 → 实体识别 → 数据验证 → SQLite入库
+TOML 数据 → 解析 → 验证 → 关系解析 → HTML 生成
 ```
 
 ## 环境要求
 
-- Python 3.12+
-- Tesseract OCR引擎
-
-### 安装Tesseract
-
-**Ubuntu/Debian:**
-```bash
-sudo apt-get install tesseract-ocr tesseract-ocr-chi-sim tesseract-ocr-chi-tra
-```
-
-**macOS:**
-```bash
-brew install tesseract tesseract-lang
-```
-
-**Windows:**
-下载地址: https://github.com/UB-Mannheim/tesseract/wiki
+- [Bun](https://bun.sh/) 1.0+
 
 ## 安装
 
 ```bash
-# 标准安装
-pip install -e .
+# 安装依赖
+bun install
 
-# 使用uv (推荐)
-uv pip install -e .
+# （可选）创建全局链接，使用 genealogy 命令
+bun link
 ```
 
 ## 使用方法
 
-### 1. 初始化项目
 ```bash
-genealogy init
+# 查看帮助
+bun run packages/cli/src/main.tsx --help
+
+# 初始化项目
+bun run packages/cli/src/main.tsx init my_project
+
+# 验证数据
+cd my_project
+bun run ../packages/cli/src/main.tsx validate
+
+# 生成 HTML
+bun run ../packages/cli/src/main.tsx generate
+
+# 启动预览服务器
+bun run ../packages/cli/src/main.tsx web
 ```
 
-### 2. 处理单个图片
+如果已创建全局链接（推荐）：
 ```bash
-genealogy process image ./族谱图片.jpg
-```
-
-### 3. 批量处理
-```bash
-genealogy process batch ./images/
-```
-
-### 4. 验证数据
-```bash
+genealogy --help
+genealogy init my_project
 genealogy validate
-```
-
-### 5. 查看状态
-```bash
-genealogy status
+genealogy generate
+genealogy web
 ```
 
 ## 项目结构
 
-执行 `genealogy init` 后会创建以下结构：
+本仓库采用 **Bun workspaces** 管理的 monorepo 结构：
 
 ```
-./
+genealogy-app/
+├── packages/
+│   ├── core/         # 纯逻辑层（模型、解析器、验证器、生成器）
+│   ├── renderer/     # JSX 模板渲染（react-dom/server）
+│   ├── web/          # Hono Web 服务器 + WebSocket
+│   └── cli/          # CLI 入口 + 9 个命令（Ink）
+├── templates/        # 共享静态资源（CSS、JS）
+├── tsconfig.base.json
+└── package.json      # Workspace 根目录
+```
+
+> **注意**: 跨包依赖使用 `workspace:*` 模式，由 Bun 自动解析本地包路径。
+
+执行 `genealogy init` 后会创建以下项目结构：
+
+```
+my_project/
 ├── genNN_世代名称/      # 各世代数据目录
 │   ├── persons.toml    # 人物数据（TOML格式）
 │   └── resources/      # 媒体资源
@@ -86,13 +88,6 @@ genealogy status
 ├── genealogy.yaml      # 项目配置
 └── family-index.yaml   # 人物索引
 ```
-
-## 支持的图片格式
-
-- JPG/JPEG
-- PNG  
-- TIFF
-- BMP
 
 ## 数据格式
 
@@ -131,17 +126,27 @@ spouses = ["gen01_zhangsan_001"]
 - `adoption_out` - 出嗣关系
 - `sibling` - 兄弟姐妹关系
 
-## 开发计划
+## 技术栈
 
-- 数据结构优化
-- 识别准确率提升
-- 数据关系验证
-- 导出功能扩展
-- 错误数据修正
+| 类别 | 技术选择 | 说明 |
+| :--- | :--- | :--- |
+| **Runtime** | Bun | JavaScript/TypeScript 运行时和包管理器 |
+| **CLI Framework** | cac + Ink (React) | 命令行界面和交互式组件 |
+| **Data Validation** | Zod | 运行时类型验证和模式定义 |
+| **Web Server** | Hono | 轻量级 Web 框架 |
+| **Templating** | React/JSX | HTML 生成模版引擎 |
+| **Configuration** | TOML (smol-toml) | 用户数据输入格式 |
+| **Testing** | bun:test | 内置测试框架 |
 
-## 贡献
+## 开发
 
-欢迎提交Issue和Pull Request来帮助改进工具。
+```bash
+# 运行测试（从根目录运行所有包的测试）
+bun test
+
+# 开发模式（带热重载）
+bun run packages/cli/src/main.tsx dev
+```
 
 ## 许可证
 

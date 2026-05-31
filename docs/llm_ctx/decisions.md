@@ -39,3 +39,35 @@
   - 优秀的错误提示信息，有助于用户修正数据。
 - **后果**:
   - 引入 Pydantic 依赖，代码质量显著提升。
+
+## ADR-004: 从 Python CLI 迁移至 TypeScript 全栈应用
+
+- **状态**: Accepted
+- **日期**: 2026-05-30
+- **决策**:
+  - 完成从 Python CLI 到 TypeScript 全栈应用的迁移。
+  - 移除全部 Python 代码（`genealogy/` 目录、`.py` 文件、`pyproject.toml` 等）。
+  - 所有后续开发基于 Bun + TypeScript 技术栈进行。
+- **原因**:
+  - 更好的开发者体验：Bun 提供极快的启动速度和内置测试框架。
+  - 统一运行时：前端模板（React/JSX）和后端逻辑共享同一语言和技术栈。
+  - 交互式 CLI：Ink (React) 让命令行界面可以拥有丰富的交互组件。
+  - Web UI：Hono 提供轻量高效的本地预览服务器。
+  - 静态类型安全：TypeScript + Zod 在编译期和运行时双重保障数据正确性。
+- **后果**:
+  - Python 代码库已完全删除；所有未来开发使用 TypeScript。
+  - `AGENTS.md` 和 `docs/` 文档已更新以反映新技术栈。
+  - 需要重新建立基于 `bun:test` 的测试体系。
+
+## ADR-005: Monorepo Architecture Restructure
+
+- **Status**: Accepted (2026-05-30)
+- **Decision**: Restructure from single-package to 4-package monorepo with Bun workspaces
+- **Packages**:
+  - `@genealogy/core` — pure logic, no React/JSX dependencies
+  - `@genealogy/renderer` — JSX template rendering (implements TemplateRenderer)
+  - `@genealogy/web` — Hono web server + WebSocket
+  - `@genealogy/cli` — CLI entry + 9 Ink commands
+- **Key architectural change**: Extracted `TemplateRenderer` interface to break core→JSX hard dependency. Generator now uses dependency injection (`setRenderer`) instead of direct JSX imports.
+- **Rationale**: Clear module boundaries, enable future extensions (PDF, SQLite, Tauri), improve DX with workspace-level type checking
+- **Consequences**: All inter-package imports use `workspace:*`; each package has independent tsconfig; old `src/` directory deleted
