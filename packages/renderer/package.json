@@ -1,0 +1,11 @@
+{
+  "name": "@genealogy/renderer",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "dependencies": {
+    "@genealogy/core": "workspace:*",
+    "react": "^19.1.0",
+    "react-dom": "^19.2.6"
+  }
+}

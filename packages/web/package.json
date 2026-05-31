@@ -1,0 +1,11 @@
+{
+  "name": "@genealogy/web",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "dependencies": {
+    "@genealogy/core": "workspace:*",
+    "@genealogy/renderer": "workspace:*",
+    "hono": "^4.7.7"
+  }
+}

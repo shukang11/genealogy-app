@@ -1,0 +1,236 @@
+/**
+ * Project — orchestrates all core modules for a genealogy project.
+ *
+ * Lifecycle:
+ *   1. Construct with a project path (no I/O)
+ *   2. Call load() to parse, validate, and resolve relationships
+ *   3. Use query methods (getAllPersons, getGenerationCount, etc.)
+ *
+ * Aligns with genealogy/core/project.py
+ */
+
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseProject, createTemplateToml } from "./parser";
+import type { ProjectData, Generation } from "./parser";
+import type { Person, Relationship } from "./models";
+import { Validator } from "./validator";
+import type { ValidationResult } from "./validator";
+import { RelationshipResolver } from "./relationship-resolver";
+import type { ResolveResult } from "./relationship-resolver";
+
+export class Project {
+  private projectPath: string;
+  private data: ProjectData | null = null;
+
+  constructor(projectPath: string) {
+    this.projectPath = projectPath;
+  }
+
+  /**
+   * Check whether the project directory contains a genealogy.yaml file.
+   */
+  exists(): boolean {
+    return existsSync(join(this.projectPath, "genealogy.yaml"));
+  }
+
+  /**
+   * Create a new genealogy project.
+   *
+   * Creates the project directory, genealogy.yaml config file,
+   * and a first-generation template (gen01).
+   *
+   * Returns false if the directory already exists.
+   */
+  createProject(name: string, description = ""): boolean {
+    if (existsSync(this.projectPath)) {
+      return false;
+    }
+
+    const gen1DirName = `gen01_${name || "第1世"}`;
+
+    try {
+      mkdirSync(this.projectPath, { recursive: true });
+
+      // Write genealogy.yaml
+      const yamlContent = [
+        "project:",
+        `  name: "${name}"`,
+        description ? `  description: "${description}"` : "",
+        '  version: "0.1.0"',
+        "",
+        "output:",
+        "  html:",
+        '    template: "modern"',
+        '    theme: "default"',
+        "",
+      ]
+        .filter((line) => line !== "")
+        .join("\n");
+      writeFileSync(join(this.projectPath, "genealogy.yaml"), yamlContent, "utf-8");
+
+      // Create first generation template
+      const gen1Dir = join(this.projectPath, gen1DirName);
+      createTemplateToml(gen1Dir, 1, name || "第1世");
+
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Add a TOML generation directory with template file.
+   *
+   * Creates a genNN_name directory containing a persons.toml template.
+   * Returns false if the generation directory already exists.
+   */
+  addTomlGeneration(
+    generationNum: number,
+    name = "",
+    _character = "",
+  ): boolean {
+    const genDirName = `gen${String(generationNum).padStart(2, "0")}_${name || `第${generationNum}世`}`;
+    const genDir = join(this.projectPath, genDirName);
+
+    if (existsSync(genDir)) {
+      return false;
+    }
+
+    try {
+      createTemplateToml(genDir, generationNum, name || `第${generationNum}世`);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * Load project data: parse, validate, and resolve relationships.
+   *
+   * Steps:
+   *   1. Parse all generation directories and genealogy.yaml
+   *   2. Validate the parsed data (L1 → L2 → L3)
+   *   3. Resolve and infer relationships
+   *
+   * Returns the loaded ProjectData.
+   * Throws if the project does not exist.
+   */
+  load(): ProjectData {
+    if (!this.exists()) {
+      throw new Error(
+        `Project does not exist at: ${this.projectPath}. No genealogy.yaml found.`,
+      );
+    }
+
+    // Step 1 — parse
+    const parsed = parseProject(this.projectPath);
+    this.data = parsed;
+
+    // Step 2 — validate
+    const validator = new Validator(this._toValidatorData(parsed));
+    const validationResults = validator.validateProject();
+    const errors = validationResults.filter((r) => r.type === "error");
+    if (errors.length > 0) {
+      throw new Error(
+        `Project validation failed with ${errors.length} error(s):\n${errors.map((e) => `  - ${e.message}`).join("\n")}`,
+      );
+    }
+
+    // Step 3 — resolve relationships
+    const resolver = new RelationshipResolver();
+    const allPersons = this._flattenPersons(parsed.generations);
+    const allRelationships = this._flattenRelationships(parsed.generations);
+    resolver.resolveAllRelationships({
+      persons: allPersons,
+      relationships: allRelationships,
+    });
+
+    return parsed;
+  }
+
+  /**
+   * Return all persons across all generations.
+   */
+  getAllPersons(): Person[] {
+    if (!this.data) return [];
+    return this._flattenPersons(this.data.generations);
+  }
+
+  /**
+   * Return all relationships across all generations.
+   */
+  getAllRelationships(): Relationship[] {
+    if (!this.data) return [];
+    return this._flattenRelationships(this.data.generations);
+  }
+
+  /**
+   * Return the number of generations.
+   */
+  getGenerationCount(): number {
+    if (!this.data) return 0;
+    return this.data.generations.length;
+  }
+
+  /**
+   * Return the total number of persons across all generations.
+   */
+  getPersonCount(): number {
+    if (!this.data) return 0;
+    return this.data.generations.reduce(
+      (sum, gen) => sum + gen.persons.length,
+      0,
+    );
+  }
+
+  /**
+   * Return the total number of relationships across all generations.
+   */
+  getRelationshipCount(): number {
+    if (!this.data) return 0;
+    return this.data.generations.reduce(
+      (sum, gen) => sum + gen.relationships.length,
+      0,
+    );
+  }
+
+  /**
+   * Return the project metadata from genealogy.yaml.
+   */
+  getMetadata(): { name: string; description?: string; version?: string } {
+    if (!this.data) {
+      return { name: "" };
+    }
+    return { ...this.data.genealogyConfig.project };
+  }
+
+  // ── Private helpers ──────────────────────────────────────────────────────
+
+  /** Convert parser's ProjectData to validator's ProjectData format. */
+  private _toValidatorData(
+    parsed: ProjectData,
+  ): import("./validator").ProjectData {
+    const generations = new Map<number, import("./validator").GenerationData>();
+    for (const gen of parsed.generations) {
+      generations.set(gen.generationNumber, {
+        number: gen.generationNumber,
+        dirName: `gen${String(gen.generationNumber).padStart(2, "0")}_${gen.generationName}`,
+        persons: gen.persons,
+        relationships: gen.relationships,
+      });
+    }
+    return {
+      projectPath: parsed.projectPath,
+      generations,
+    };
+  }
+
+  private _flattenPersons(generations: Generation[]): Person[] {
+    return generations.flatMap((gen) => gen.persons);
+  }
+
+  private _flattenRelationships(generations: Generation[]): Relationship[] {
+    return generations.flatMap((gen) => gen.relationships);
+  }
+}
