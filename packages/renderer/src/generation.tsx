@@ -27,13 +27,10 @@ function GenerationTemplate({ project, familyData }: GenerationTemplateProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>{`${project.name} - 世代族谱`}</title>
 
-        {/* Dependencies */}
-        <script src="https://cdn.tailwindcss.com"></script>
-        <script src="https://d3js.org/d3.v7.min.js"></script>
-        <link
-          rel="stylesheet"
-          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
-        />
+        {/* Dependencies (local vendor copies) */}
+        <script src="./assets/vendor/tailwind.js"></script>
+        <script src="./assets/vendor/d3.min.js"></script>
+        <link rel="stylesheet" href="./assets/vendor/fontawesome/css/all.min.css" />
 
         {/* Custom Styles */}
         <link rel="stylesheet" href="./assets/css/style.css" />

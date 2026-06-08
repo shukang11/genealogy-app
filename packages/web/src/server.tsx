@@ -15,6 +15,7 @@ import { readFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Project } from "@genealogy/core";
 import { Generator } from "@genealogy/core";
+import { HtmlOutputPlugin } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 import { renderEditor } from "./pages/editor";
 import type { ProjectData } from "@genealogy/core";
@@ -218,10 +219,10 @@ app.post("/api/generate", async (c) => {
 
   const outputDir = join(projectPath, "output");
   const generator = new Generator(projectData);
-  generator.setRenderer(reactRenderer);
+  generator.registerPlugin(new HtmlOutputPlugin(reactRenderer));
 
   try {
-    generator.generateHtml("default", outputDir);
+    await generator.generateAll(outputDir);
     return c.json({
       success: true,
       outputDir,
