@@ -138,38 +138,3 @@ export const RelationshipSchema = RelationshipUnion.superRefine((data, ctx) => {
 });
 
 export type Relationship = z.infer<typeof RelationshipSchema>;
-
-// ─── Output Plugin Interface ───────────────────────────────────────────────
-
-export interface OutputFile {
-  path: string;
-  content: string;
-}
-
-export interface OutputPlugin {
-  name: string;
-  description: string;
-  generate(data: Record<string, unknown>, options: Record<string, unknown>): Promise<{ files: OutputFile[] }>;
-}
-
-// ─── Template Rendering Interface ──────────────────────────
-
-export interface GenerationGroup {
-  number: number;
-  name: string;
-  persons: Person[];
-}
-
-export interface TemplateData {
-  project: { name: string; description: string; version?: string };
-  generations: GenerationGroup[];
-  allPersons: Person[];
-  allRelationships: Relationship[];
-  totalPersons: number;
-  totalGenerations: number;
-  totalRelationships: number;
-}
-
-export interface TemplateRenderer {
-  render(templateName: string, data: TemplateData): string;
-}
