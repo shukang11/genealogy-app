@@ -12,7 +12,9 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseProject, createTemplateToml } from "./parser";
-import type { ProjectData, Generation } from "./parser";
+import type { DataSource } from "./datasource";
+import { TomlDataSource } from "./datasource";
+import type { ProjectData } from "./types";
 import type { Person, Relationship } from "./models";
 import { Validator } from "./validator";
 import type { ValidationResult } from "./validator";
@@ -21,10 +23,12 @@ import type { ResolveResult } from "./relationship-resolver";
 
 export class Project {
   private projectPath: string;
+  private dataSource: DataSource;
   private data: ProjectData | null = null;
 
-  constructor(projectPath: string) {
+  constructor(projectPath: string, dataSource?: DataSource) {
     this.projectPath = projectPath;
+    this.dataSource = dataSource ?? new TomlDataSource(projectPath);
   }
 
   /**
@@ -74,7 +78,8 @@ export class Project {
       createTemplateToml(gen1Dir, 1, name || "第1世");
 
       return true;
-    } catch {
+    } catch (err) {
+      console.error("Project creation failed:", err);
       return false;
     }
   }
@@ -100,7 +105,8 @@ export class Project {
     try {
       createTemplateToml(genDir, generationNum, name || `第${generationNum}世`);
       return true;
-    } catch {
+    } catch (err) {
+      console.error("addTomlGeneration failed:", err);
       return false;
     }
   }
@@ -128,7 +134,7 @@ export class Project {
     this.data = parsed;
 
     // Step 2 — validate
-    const validator = new Validator(this._toValidatorData(parsed));
+    const validator = new Validator(parsed);
     const validationResults = validator.validateProject();
     const errors = validationResults.filter((r) => r.type === "error");
     if (errors.length > 0) {
@@ -139,12 +145,7 @@ export class Project {
 
     // Step 3 — resolve relationships
     const resolver = new RelationshipResolver();
-    const allPersons = this._flattenPersons(parsed.generations);
-    const allRelationships = this._flattenRelationships(parsed.generations);
-    resolver.resolveAllRelationships({
-      persons: allPersons,
-      relationships: allRelationships,
-    });
+    resolver.resolveAllRelationships(parsed);
 
     return parsed;
   }
@@ -207,30 +208,11 @@ export class Project {
 
   // ── Private helpers ──────────────────────────────────────────────────────
 
-  /** Convert parser's ProjectData to validator's ProjectData format. */
-  private _toValidatorData(
-    parsed: ProjectData,
-  ): import("./validator").ProjectData {
-    const generations = new Map<number, import("./validator").GenerationData>();
-    for (const gen of parsed.generations) {
-      generations.set(gen.generationNumber, {
-        number: gen.generationNumber,
-        dirName: `gen${String(gen.generationNumber).padStart(2, "0")}_${gen.generationName}`,
-        persons: gen.persons,
-        relationships: gen.relationships,
-      });
-    }
-    return {
-      projectPath: parsed.projectPath,
-      generations,
-    };
-  }
-
-  private _flattenPersons(generations: Generation[]): Person[] {
+  private _flattenPersons(generations: import("./types").GenerationData[]): Person[] {
     return generations.flatMap((gen) => gen.persons);
   }
 
-  private _flattenRelationships(generations: Generation[]): Relationship[] {
+  private _flattenRelationships(generations: import("./types").GenerationData[]): Relationship[] {
     return generations.flatMap((gen) => gen.relationships);
   }
 }

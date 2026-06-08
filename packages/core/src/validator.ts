@@ -9,34 +9,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Person, Relationship } from "./models";
 import { IDManager } from "./id-manager";
-
-// ── Types ───────────────────────────────────────────────────────────────────
-
-export interface ValidationResult {
-  level: number;
-  type: "error" | "warning" | "info";
-  message: string;
-  path?: string;
-}
-
-/**
- * Generation-level data produced by the parser.
- * Defined here as a local contract until `parser.ts` provides its own export.
- */
-export interface GenerationData {
-  number: number;
-  dirName: string;
-  persons: Person[];
-  relationships: Relationship[];
-}
-
-/**
- * Project-level data produced by the parser.
- */
-export interface ProjectData {
-  projectPath: string;
-  generations: Map<number, GenerationData>;
-}
+import type { ProjectData, GenerationData, ValidationResult } from "./types";
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -63,7 +36,7 @@ function flattenData(data: ProjectData): {
 } {
   const allPersons: Person[] = [];
   const allRelationships: Relationship[] = [];
-  for (const [, gen] of data.generations) {
+  for (const gen of data.generations) {
     allPersons.push(...gen.persons);
     allRelationships.push(...gen.relationships);
   }
@@ -271,7 +244,7 @@ export class Validator {
     }
 
     // 3. At least one generation exists
-    if (generations.size === 0) {
+    if (generations.length === 0) {
       results.push({
         level: 1,
         type: "error",
@@ -281,7 +254,7 @@ export class Validator {
     }
 
     // 4. Generation directory names match genNN_* pattern and contain persons.toml
-    const genNumbers = [...generations.keys()].sort((a, b) => a - b);
+    const genNumbers = generations.map(g => g.number).sort((a, b) => a - b);
 
     for (const genNum of genNumbers) {
       const prefix = `gen${String(genNum).padStart(2, "0")}_`;

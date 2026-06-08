@@ -7,22 +7,38 @@
 export * from "./models";
 export * from "./id-manager";
 
-// Parser exports (includes ProjectData, Generation, GenealogyConfig, etc.)
-export type { GenerationMeta, Generation, GenealogyConfig } from "./parser";
-export type { ProjectData as ParserProjectData } from "./parser";
+// Unified types from types.ts (canonical cross-module type hub)
+export type {
+  ProjectData,
+  GenerationData,
+  GenerationMeta,
+  GenealogyConfig,
+  ValidationResult,
+  AdoptionRecord,
+  ResolveResult,
+  TemplateData,
+  GenerationGroup,
+} from "./types";
+
+// Parser exports (functions only)
 export { ParseError, parseGenerationDirectory, parseGenealogyYaml, parseProject, createTemplateToml } from "./parser";
 
-// Validator exports (includes its own ProjectData type)
-export type { ValidationResult, GenerationData } from "./validator";
-export type { ProjectData as ValidatorProjectData } from "./validator";
+// Validator exports
 export { Validator } from "./validator";
 
-// Relationship resolver exports (includes its own ProjectData type)
-export type { AdoptionRecord, ResolveResult } from "./relationship-resolver";
-export type { ProjectData as ResolverProjectData } from "./relationship-resolver";
+// Relationship resolver exports
 export { RelationshipResolver } from "./relationship-resolver";
 
-export type { OutputPlugin, OutputFile, GenerationGroup, TemplateData, TemplateRenderer } from "./models";
-export type { DataSource, GenerationMeta } from "./datasource";
-export * from "./generator";
+// Data source exports
+export { TomlDataSource } from "./datasource";
+export type { DataSource } from "./datasource";
+
+// Generator exports
+export { Generator } from "./generator";
+export type { FamilyTreeData } from "./generator";
+
+// Output plugin exports
+export { HtmlOutputPlugin } from "./output/html-plugin";
+
+// Project export
 export { Project } from "./project";

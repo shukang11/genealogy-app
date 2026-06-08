@@ -6,30 +6,20 @@
  */
 
 import type { Person, Relationship } from "./models";
+import type { ProjectData, AdoptionRecord, ResolveResult } from "./types";
 
 /**
- * Input data for the relationship resolver.
+ * Structural input accepted by the resolver.
+ *
+ * Both parser.ProjectData (Generation[]) and types.ProjectData (GenerationData[])
+ * satisfy this — the resolver only needs `persons` and `relationships` from each
+ * generation.
  */
-export interface ProjectData {
-  persons: Person[];
-  relationships: Relationship[];
-}
-
-/**
- * Parsed adoption_out record used for filtering sibling inference.
- */
-export interface AdoptionRecord {
-  biologicalParent: string;
-  adoptiveParent: string;
-  adoptiveChild: string;
-}
-
-/**
- * Resolve result returned by relationship resolution.
- */
-export interface ResolveResult {
-  relationships: Relationship[];
-  warnings: string[];
+interface ResolverInput {
+  generations: Array<{
+    persons: Person[];
+    relationships: Relationship[];
+  }>;
 }
 
 /**
@@ -40,10 +30,12 @@ export class RelationshipResolver {
   private persons: Person[] = [];
   private relationships: Relationship[] = [];
 
-  constructor(projectData?: ProjectData) {
+  constructor(projectData?: ResolverInput) {
     if (projectData) {
-      this.persons = projectData.persons;
-      this.relationships = [...projectData.relationships];
+      this.persons = projectData.generations.flatMap((g) => g.persons);
+      this.relationships = projectData.generations.flatMap(
+        (g) => g.relationships,
+      );
     }
   }
 
@@ -61,10 +53,12 @@ export class RelationshipResolver {
    *
    * Returns enriched relationship list with inferred entries appended.
    */
-  resolveAllRelationships(projectData?: ProjectData): ResolveResult {
+  resolveAllRelationships(projectData?: ResolverInput): ResolveResult {
     if (projectData) {
-      this.persons = projectData.persons;
-      this.relationships = [...projectData.relationships];
+      this.persons = projectData.generations.flatMap((g) => g.persons);
+      this.relationships = projectData.generations.flatMap(
+        (g) => g.relationships,
+      );
     }
 
     const allWarnings: string[] = [];

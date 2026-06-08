@@ -16,43 +16,10 @@ import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 import { parse as parseYaml } from "smol-toml";
 import { PersonSchema, RelationshipSchema } from "./models";
 import type { Person, Relationship } from "./models";
+import type { ProjectData, GenerationData, GenerationMeta, GenealogyConfig } from "./types";
 
-// ─── Interfaces ───────────────────────────────────────────────────────────
-
-export interface GenerationMeta {
-  generation_name: string;
-  character?: string;
-  notes?: string;
-}
-
-export interface Generation {
-  generationNumber: number;
-  generationName: string;
-  character?: string;
-  notes?: string;
-  persons: Person[];
-  relationships: Relationship[];
-}
-
-export interface GenealogyConfig {
-  project: {
-    name: string;
-    description?: string;
-    version?: string;
-  };
-  output?: {
-    html?: {
-      template?: string;
-      theme?: string;
-    };
-  };
-}
-
-export interface ProjectData {
-  generations: Generation[];
-  projectPath: string;
-  genealogyConfig: GenealogyConfig;
-}
+// Re-export types
+export type { ProjectData, GenerationData, GenerationMeta, GenealogyConfig };
 
 // ─── Error Classes ────────────────────────────────────────────────────────
 
@@ -96,7 +63,7 @@ function isValidGenerationDir(dirName: string): boolean {
  * Returns null if the directory doesn't contain a valid persons.toml.
  * Throws ParseError on malformed TOML or validation failures.
  */
-export function parseGenerationDirectory(genDirPath: string): Generation | null {
+export function parseGenerationDirectory(genDirPath: string): GenerationData | null {
   const dirName = basename(genDirPath);
   const generationNum = extractGenerationNumber(dirName);
 
@@ -171,7 +138,8 @@ export function parseGenerationDirectory(genDirPath: string): Generation | null 
   }
 
   return {
-    generationNumber: generationNum,
+    number: generationNum,
+    dirName,
     generationName: meta.generation_name,
     character: meta.character,
     notes: meta.notes,
@@ -304,7 +272,7 @@ export function parseProject(projectPath: string): ProjectData {
     .filter((entry) => isValidGenerationDir(entry))
     .sort(); // Natural sort by name (gen01 < gen02 < ...)
 
-  const generations: Generation[] = [];
+  const generations: GenerationData[] = [];
 
   for (const dirName of genDirs) {
     const genDirPath = join(projectPath, dirName);
