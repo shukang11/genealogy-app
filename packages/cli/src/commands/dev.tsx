@@ -19,6 +19,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { watch } from "chokidar";
 import { Project } from "@genealogy/core";
 import { Generator } from "@genealogy/core";
+import { HtmlOutputPlugin } from "@genealogy/core";
 import { startServer } from "@genealogy/web";
 import { createWsServer } from "@genealogy/web";
 import type { WsServerHandle } from "@genealogy/web";
@@ -94,8 +95,8 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
     // 2. Generate HTML
     const outputDir = join(projectPath, "output");
     const generator = new Generator(data);
-    generator.setRenderer(reactRenderer);
-    generator.generateHtml("default", outputDir);
+    generator.registerPlugin(new HtmlOutputPlugin(reactRenderer));
+    await generator.generateAll(outputDir);
 
     // 3. Inject WS client script so browsers auto-reload
     injectWsScript();
@@ -168,9 +169,10 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
       // 3. Initial HTML generation + WS script injection
       const outputDir = join(projectPath, "output");
       const generator = new Generator(data);
-      generator.setRenderer(reactRenderer);
-      generator.generateHtml("default", outputDir);
-      injectWsScript();
+      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer));
+      generator.generateAll(outputDir).then(() => {
+        injectWsScript();
+      });
 
       // 4. Start the Hono web server (also loads project for its API routes)
       startServer(projectPath, WEB_PORT);

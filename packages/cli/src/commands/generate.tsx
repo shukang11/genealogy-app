@@ -10,6 +10,7 @@ import { Text, Box, useApp } from "ink";
 import { resolve, join } from "node:path";
 import { Project } from "@genealogy/core";
 import { Generator } from "@genealogy/core";
+import { HtmlOutputPlugin } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 
 interface GenerateProps {
@@ -49,11 +50,14 @@ const Generate: React.FC<GenerateProps> = ({ args, projectPath }) => {
       setPhase("generating");
       const resolvedOutput = resolve(projectPath, outputArg);
       const generator = new Generator(projectData);
-      generator.setRenderer(reactRenderer);
-      generator.generateHtml(template, resolvedOutput);
-
-      setOutputPath(join(resolvedOutput, "index.html"));
-      setPhase("done");
+      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template));
+      generator.generateAll(resolvedOutput).then(() => {
+        setOutputPath(join(resolvedOutput, "index.html"));
+        setPhase("done");
+      }).catch((err) => {
+        setErrorMsg(err instanceof Error ? err.message : String(err));
+        setPhase("error");
+      });
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));
       setPhase("error");

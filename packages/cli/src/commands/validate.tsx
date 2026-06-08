@@ -9,31 +9,11 @@ import React, { useEffect, useState } from "react";
 import { Text, Box, useApp } from "ink";
 import { Project } from "@genealogy/core";
 import { Validator } from "@genealogy/core";
-import type { ValidationResult } from "@genealogy/core";
-import { parseProject } from "@genealogy/core";
-import type { Generation, ProjectData as ParserProjectData } from "@genealogy/core";
-import type { ProjectData as ValidatorProjectData, GenerationData } from "@genealogy/core";
+import type { ValidationResult, ProjectData } from "@genealogy/core";
 
 interface ValidateProps {
   args: Record<string, unknown>;
   projectPath: string;
-}
-
-/** Convert parser's list-based ProjectData to validator's Map-based ProjectData. */
-function toValidatorData(parsed: ParserProjectData): ValidatorProjectData {
-  const generations = new Map<number, GenerationData>();
-  for (const gen of parsed.generations) {
-    generations.set(gen.generationNumber, {
-      number: gen.generationNumber,
-      dirName: `gen${String(gen.generationNumber).padStart(2, "0")}_${gen.generationName}`,
-      persons: gen.persons,
-      relationships: gen.relationships,
-    });
-  }
-  return {
-    projectPath: parsed.projectPath,
-    generations,
-  };
 }
 
 const Validate: React.FC<ValidateProps> = ({ projectPath }) => {
@@ -54,8 +34,8 @@ const Validate: React.FC<ValidateProps> = ({ projectPath }) => {
       }
 
       setPhase("loading");
-      const parsed = parseProject(projectPath);
-      const validator = new Validator(toValidatorData(parsed));
+      const parsed = project.load();
+      const validator = new Validator(parsed);
       const validationResults = validator.validateProject();
       setResults(validationResults);
       setPhase("done");
