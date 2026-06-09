@@ -249,4 +249,26 @@ describe("TestIDManager", () => {
     expect(manager.findIdsByName("任何人").length).toBe(0);
     expect(manager.getIdInfo("任何ID")).toBeNull();
   });
+
+  test("generateId with minimal generation number", () => {
+    const id = IDManager.generateId(1, "张三", "1", "new");
+    expect(id).toBe("gen01_张三_001");
+  });
+
+  test("generateId with maximal generation number", () => {
+    const id = IDManager.generateId(99, "李四", "999", "new");
+    expect(id).toBe("gen99_李四_999");
+  });
+
+  test("generateId with single-digit suffix filling", () => {
+    const id = IDManager.generateId(5, "王五", "0", "new");
+    expect(id).toMatch(/^gen\d{2}_[\u4e00-\u9fff]+_\d+$/);
+  });
+
+  test("registerId returns false for duplicate ID", () => {
+    const manager = new IDManager("/tmp/test_project");
+    manager.registerId("gen01_张三_001", 1, "/tmp/test.toml");
+    const result = manager.registerId("gen01_张三_001", 1, "/tmp/test2.toml");
+    expect(result).toBe(false);
+  });
 });

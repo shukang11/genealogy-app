@@ -66,6 +66,44 @@ describe("parseGenerationDirectory", () => {
     expect(result!.relationships.length).toBe(0);
   });
 
+  test("parses generation with only meta and no persons", () => {
+    const dir = setupDir(
+      "gen06_第六世",
+      `[meta]\ngeneration_name = "第六世"\n`,
+    );
+    const result = parseGenerationDirectory(dir);
+    expect(result).not.toBeNull();
+    expect(result!.persons.length).toBe(0);
+    expect(result!.relationships.length).toBe(0);
+    expect(result!.generationName).toBe("第六世");
+  });
+
+  test("handles empty persons.toml gracefully", () => {
+    const dir = setupDir("gen07_test", "");
+    // Should not crash — may return null or throw ParseError
+    expect(() => parseGenerationDirectory(dir)).not.toThrow();
+  });
+
+  test("parses duplicate person IDs without throwing", () => {
+    const dir = setupDir(
+      "gen08_test",
+      `[meta]\ngeneration_name = "第八世"\n\n[[persons]]\nid = "gen08_dup_001"\nname = "张三"\ngender = "male"\n\n[[persons]]\nid = "gen08_dup_001"\nname = "李四"\ngender = "female"\n`,
+    );
+    const result = parseGenerationDirectory(dir);
+    expect(result).not.toBeNull();
+    expect(result!.persons.length).toBe(2);
+  });
+
+  test("parses large numeric fields within schema bounds", () => {
+    const dir = setupDir(
+      "gen09_test",
+      `[meta]\ngeneration_name = "第九世"\n\n[[persons]]\nid = "gen09_test_001"\nname = "王五"\ngender = "male"\nbirth_year = 9999\n`,
+    );
+    const result = parseGenerationDirectory(dir);
+    expect(result).not.toBeNull();
+    expect(result!.persons[0].birth_year).toBe(9999);
+  });
+
   // Cleanup
   test("cleanup", () => {
     rmSync(TMP, { recursive: true, force: true });

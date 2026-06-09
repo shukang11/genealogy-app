@@ -65,4 +65,76 @@ describe("TomlDataSource", () => {
     expect(reloaded.generationName).toBe("修改后");
     expect(reloaded.notes).toBe("test note");
   });
+
+  test("save and load empty persons array", async () => {
+    const ds = new TomlDataSource(TEST_DIR);
+    const gen = await ds.loadGeneration(1);
+    gen.persons = [];
+    gen.relationships = [];
+    const originalName = gen.generationName;
+    await ds.saveGeneration(1, gen);
+
+    const reloaded = await ds.loadGeneration(1);
+    expect(reloaded.persons.length).toBe(0);
+    expect(reloaded.relationships.length).toBe(0);
+    expect(reloaded.generationName).toBe(originalName);
+  });
+
+  test("multiple persons and relationships round-trip", async () => {
+    const ds = new TomlDataSource(TEST_DIR);
+    const gen = await ds.loadGeneration(1);
+    gen.persons = [
+      { id: "gen01_round_001", name: "赵大", gender: "male" },
+      { id: "gen01_round_002", name: "钱二", gender: "female" },
+      { id: "gen01_round_003", name: "孙三", gender: "male" },
+      { id: "gen01_round_004", name: "周四", gender: "female" },
+      { id: "gen01_round_005", name: "吴五", gender: "male" },
+    ];
+    gen.relationships = [
+      { type: "spouse", person1: "gen01_round_001", person2: "gen01_round_002" },
+      { type: "parent_child", parent: "gen01_round_001", child: "gen01_round_003" },
+      { type: "sibling", person1: "gen01_round_003", person2: "gen01_round_004" },
+    ];
+    await ds.saveGeneration(1, gen);
+
+    const reloaded = await ds.loadGeneration(1);
+    expect(reloaded.persons.length).toBe(5);
+    expect(reloaded.relationships.length).toBe(3);
+    expect(reloaded.persons[0].name).toBe("赵大");
+    expect(reloaded.relationships[0].type).toBe("spouse");
+  });
+
+  test("Chinese special characters round-trip", async () => {
+    const ds = new TomlDataSource(TEST_DIR);
+    const gen = await ds.loadGeneration(1);
+    gen.persons = [
+      {
+        id: "gen01_chinese_001",
+        name: "张「文化」三",
+        story: "备注（含括号）",
+        gender: "male",
+      },
+    ];
+    gen.relationships = [];
+    await ds.saveGeneration(1, gen);
+
+    const reloaded = await ds.loadGeneration(1);
+    expect(reloaded.persons[0].name).toBe("张「文化」三");
+    expect(reloaded.persons[0].story).toBe("备注（含括号）");
+  });
+
+  test("saveGeneration updates listGenerations", async () => {
+    const ds = new TomlDataSource(TEST_DIR);
+    const metasBefore = await ds.listGenerations();
+
+    // Save gen01 with modified data
+    const gen = await ds.loadGeneration(1);
+    gen.generationName = "更新后";
+    await ds.saveGeneration(1, gen);
+
+    const metasAfter = await ds.listGenerations();
+    const found = metasAfter.find((m) => m.generation_name === "更新后");
+    expect(found).toBeDefined();
+    expect(found!.generation_name).toBe("更新后");
+  });
 });
