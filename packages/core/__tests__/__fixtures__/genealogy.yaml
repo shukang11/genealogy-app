@@ -1,0 +1,4 @@
+project:
+  name: "测试家族"
+  description: "用于测试的族谱项目"
+  version: "1.0.0"

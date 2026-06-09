@@ -1,0 +1,30 @@
+[meta]
+generation_name = "第二世"
+
+[[persons]]
+id = "gen02_test_001"
+name = "张三丰"
+gender = "male"
+birth_year = 1930
+
+[[persons]]
+id = "gen02_test_002"
+name = "王五"
+gender = "male"
+birth_year = 1935
+
+[[persons]]
+id = "gen02_test_003"
+name = "赵六"
+gender = "female"
+birth_year = 1940
+
+[[relationships]]
+type = "parent_child"
+parent = "gen01_test_001"
+child = "gen02_test_001"
+
+[[relationships]]
+type = "parent_child"
+parent = "gen01_test_001"
+child = "gen02_test_002"

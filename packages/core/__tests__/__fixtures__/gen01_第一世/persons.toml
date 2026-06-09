@@ -1,0 +1,20 @@
+[meta]
+generation_name = "第一世"
+character = "文"
+
+[[persons]]
+id = "gen01_test_001"
+name = "张三"
+gender = "male"
+birth_year = 1900
+
+[[persons]]
+id = "gen01_test_002"
+name = "李四"
+gender = "female"
+birth_year = 1905
+
+[[relationships]]
+type = "spouse"
+person1 = "gen01_test_001"
+person2 = "gen01_test_002"
