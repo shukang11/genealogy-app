@@ -63,6 +63,20 @@ describe("Project", () => {
     expect(project.getGenerationCount()).toBeGreaterThanOrEqual(1);
   });
 
+  test("Project.load() on fixture directory returns complete data", () => {
+    const fixtureDir = join(import.meta.dir, "__fixtures__");
+    const project = new Project(fixtureDir);
+    const data = project.load();
+
+    expect(data).toBeDefined();
+    expect(data.generations.length).toBeGreaterThanOrEqual(2);
+    expect(data.genealogyConfig).toBeDefined();
+    expect(data.genealogyConfig.project.name).toBe("测试家族");
+
+    expect(project.getGenerationCount()).toBeGreaterThanOrEqual(2);
+    expect(project.getPersonCount()).toBeGreaterThanOrEqual(4);
+  });
+
   test("DI: custom DataSource is accepted", () => {
     const projPath = join(TMP, "test_proj6");
     // Constructor accepts optional DataSource, defaults to TomlDataSource
