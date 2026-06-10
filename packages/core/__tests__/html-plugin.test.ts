@@ -54,8 +54,8 @@ describe("HtmlOutputPlugin", () => {
     );
   });
 
-  // Test 2: file actually written to disk
-  test("writes index.html to disk", async () => {
+  // Test 2: output directory structure (merged: file + assets)
+  test("creates index.html and assets in output directory", async () => {
     const plugin = new HtmlOutputPlugin(mockRenderer);
     await plugin.generate(minimalTemplateData, {
       outputDir: TEMP_DIR,
@@ -65,16 +65,7 @@ describe("HtmlOutputPlugin", () => {
     expect(existsSync(outputPath)).toBe(true);
     const content = readFileSync(outputPath, "utf-8");
     expect(content).toContain("Test Family");
-  });
 
-  // Test 3: assets directory is copied
-  test("copies assets directory to output", async () => {
-    const plugin = new HtmlOutputPlugin(mockRenderer);
-    await plugin.generate(minimalTemplateData, {
-      outputDir: TEMP_DIR,
-    });
-
-    // Assets should exist at outputDir/assets/
     const assetsDir = join(TEMP_DIR, "assets");
     expect(existsSync(assetsDir)).toBe(true);
   });
