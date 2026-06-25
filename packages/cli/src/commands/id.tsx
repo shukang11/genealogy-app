@@ -8,8 +8,9 @@
  * Uses IDManager static methods from core.
  */
 
-import React from "react";
-import { Text, Box, Newline } from "ink";
+import React, { useEffect } from "react";
+import { Text, Box, Newline, useApp } from "ink";
+import { detectIdMode, parseIdCreateParams, parseIdParseParams } from "../utils/id-helpers";
 import { IDManager } from "@genealogy/core";
 
 interface IdProps {
@@ -18,19 +19,17 @@ interface IdProps {
 }
 
 const Id: React.FC<IdProps> = ({ args, projectPath }) => {
-  const subcommand = args._?.[0];
+  const { exit } = useApp();
 
+  // Auto-exit after rendering — id is a one-shot command
+  useEffect(() => {
+    exit();
+  }, [exit]);
   // ── Determine mode ────────────────────────────────────────────────────
-  const isCreate =
-    subcommand === "create" ||
-    (!subcommand && !args.id && (args.generation || args.name));
-
-  const isParse =
-    subcommand === "parse" ||
-    (!subcommand && !!args.id);
+  const mode = detectIdMode(args);
 
   // ── Create mode ──────────────────────────────────────────────────────
-  if (isCreate) {
+  if (mode === "create") {
     const generation = parseInt((args.generation as string) || "0", 10);
     const name = (args.name as string) || "";
     const suffix = (args.suffix as string) || "001";
@@ -77,9 +76,8 @@ const Id: React.FC<IdProps> = ({ args, projectPath }) => {
       </Box>
     );
   }
-
-  // ── Parse mode ───────────────────────────────────────────────────────
-  if (isParse) {
+  if (mode === "parse") {
+    // ── Parse mode ───────────────────────────────────────────────────────
     const idStr = (args.id as string) || args._?.[1] || "";
 
     if (!idStr) {
@@ -135,7 +133,7 @@ const Id: React.FC<IdProps> = ({ args, projectPath }) => {
       </Box>
     );
   }
-
+  // mode === "help" falls through to the help JSX below
   // ── Help / unknown ───────────────────────────────────────────────────
   return (
     <Box flexDirection="column">

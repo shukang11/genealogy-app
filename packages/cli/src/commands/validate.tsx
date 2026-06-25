@@ -9,7 +9,8 @@ import React, { useEffect, useState } from "react";
 import { Text, Box, useApp } from "ink";
 import { Project } from "@genealogy/core";
 import { Validator } from "@genealogy/core";
-import type { ValidationResult, ProjectData } from "@genealogy/core";
+import type { ValidationResult } from "@genealogy/core";
+import { classifyResults, RESULT_SYMBOLS, RESULT_COLORS } from "../utils/validate-helpers";
 
 interface ValidateProps {
   args: Record<string, unknown>;
@@ -79,22 +80,7 @@ const Validate: React.FC<ValidateProps> = ({ projectPath }) => {
     );
   }
 
-  // ── Render results ──────────────────────────────────────────────────────
-
-  const errors = results.filter((r) => r.type === "error");
-  const warnings = results.filter((r) => r.type === "warning");
-  const infos = results.filter((r) => r.type === "info");
-
-  const symbol: Record<ValidationResult["type"], string> = {
-    error: "✘",
-    warning: "⚠",
-    info: "ℹ",
-  };
-  const color: Record<ValidationResult["type"], string> = {
-    error: "red",
-    warning: "yellow",
-    info: "blue",
-  };
+  const { errors, warnings, infos } = classifyResults(results);
 
   return (
     <Box flexDirection="column">
@@ -108,8 +94,8 @@ const Validate: React.FC<ValidateProps> = ({ projectPath }) => {
           {results.map((r, i) => (
             <Box key={i}>
               <Text>
-                <Text color={color[r.type]}>{symbol[r.type]}</Text>{" "}
-                <Text color={color[r.type]}>{r.message}</Text>
+                <Text color={RESULT_COLORS[r.type]}>{RESULT_SYMBOLS[r.type]}</Text>{" "}
+                <Text color={RESULT_COLORS[r.type]}>{r.message}</Text>
                 {r.path ? (
                   <Text dimColor> ({r.path})</Text>
                 ) : null}

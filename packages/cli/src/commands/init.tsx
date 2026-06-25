@@ -7,8 +7,9 @@
  * Uses the Project class from core to perform all I/O.
  */
 
-import React from "react";
-import { Text, Box, Newline } from "ink";
+import React, { useEffect } from "react";
+import { Text, Box, Newline, useApp } from "ink";
+import { buildFullPath, isValidProjectName } from "../utils/init-helpers";
 import { Project } from "@genealogy/core";
 
 interface InitProps {
@@ -17,11 +18,17 @@ interface InitProps {
 }
 
 const Init: React.FC<InitProps> = ({ args, projectPath }) => {
+  const { exit } = useApp();
   const projectName = (args.name as string) || "";
   const description = (args.description as string) || "";
 
+  // Auto-exit after rendering — init is a one-shot command
+  useEffect(() => {
+    exit();
+  }, [exit]);
+
   // Validate project name
-  if (!projectName.trim()) {
+  if (!isValidProjectName(projectName)) {
     return (
       <Box>
         <Text color="red">错误: 项目名称不能为空</Text>
@@ -29,8 +36,7 @@ const Init: React.FC<InitProps> = ({ args, projectPath }) => {
     );
   }
 
-  // Construct full project path
-  const fullPath = `${projectPath}/${projectName}`.replace(/\\/g, "/");
+  const fullPath = buildFullPath(projectPath, projectName);
   const project = new Project(fullPath);
 
   const created = project.createProject(projectName.trim(), description.trim());

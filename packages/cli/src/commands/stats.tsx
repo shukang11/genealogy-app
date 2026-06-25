@@ -7,25 +7,14 @@
 
 import React, { useEffect, useState } from "react";
 import { Text, Box, Newline, Static, useApp } from "ink";
-import { Project } from "@genealogy/core";
+import { computeStatsData, type StatsData } from "../utils/stats-helpers";
 
 interface StatsProps {
   args: Record<string, unknown>;
   projectPath: string;
 }
 
-interface StatsData {
-  projectName: string;
-  description: string;
-  generationCount: number;
-  personCount: number;
-  relationshipCount: number;
-  generations: Array<{
-    num: number;
-    name: string;
-    personCount: number;
-  }>;
-}
+
 
 const Stats: React.FC<StatsProps> = ({ args, projectPath }) => {
   const { exit } = useApp();
@@ -44,18 +33,13 @@ const Stats: React.FC<StatsProps> = ({ args, projectPath }) => {
       const data = project.load();
       const meta = project.getMetadata();
 
-      setStats({
-        projectName: meta.name || "未命名",
-        description: meta.description || "",
+      setStats(computeStatsData({
+        meta: { name: meta.name, description: meta.description },
         generationCount: project.getGenerationCount(),
         personCount: project.getPersonCount(),
         relationshipCount: project.getRelationshipCount(),
-        generations: data.generations.map((gen) => ({
-          num: gen.generationNumber,
-          name: gen.generationName,
-          personCount: gen.persons.length,
-        })),
-      });
+        generations: data.generations,
+      }));
     } catch (err) {
       setError(
         `数据加载失败: ${err instanceof Error ? err.message : String(err)}`,
