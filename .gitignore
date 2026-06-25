@@ -237,6 +237,7 @@ test-workspace/
 # Genealogy app - agent and tool state
 .serena/
 .sisyphus/
+.claude/
 .agent/
 
 # Genealogy app - generated archives and temp test dirs

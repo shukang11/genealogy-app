@@ -1,88 +1,234 @@
-import { describe, test, expect, beforeAll, afterAll } from "bun:test";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { describe, test, expect, afterAll } from "bun:test";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Project } from "../src/project";
+import { TomlDataSource } from "../src/datasource";
+import type { DataSource } from "../src/datasource";
+import { createTempDir, removeTempDir } from "./helpers";
 
-const TMP = join(import.meta.dir, "__temp_project_test__");
+const TMP = createTempDir("__temp_project_test__");
 
 describe("Project", () => {
-  beforeAll(() => {
-    rmSync(TMP, { recursive: true, force: true });
-    mkdirSync(TMP, { recursive: true });
+  afterAll(() => {
+    removeTempDir(TMP);
   });
 
-  afterAll(() => {
-    rmSync(TMP, { recursive: true, force: true });
-  });
+  // ── createProject ───────────────────────────────────────────────────────
 
   test("createProject creates valid project structure", () => {
-    const projPath = join(TMP, "test_proj");
+    const projPath = join(TMP, "valid_proj");
     const project = new Project(projPath);
-    const created = project.createProject("测试家族", "测试描述");
-    expect(created).toBe(true);
+    const result = project.createProject("测试家族", "测试描述");
+
+    expect(result).toBe(true);
+    expect(project.exists()).toBe(true);
+    expect(existsSync(join(projPath, "genealogy.yaml"))).toBe(true);
+
+    const entries = readdirSync(projPath);
+    const genDir = entries.find((e) => e.startsWith("gen01_"));
+    expect(genDir).toBeDefined();
+  });
+
+  test("createProject returns false if directory already exists", () => {
+    const projPath = join(TMP, "existing_proj");
+    mkdirSync(projPath, { recursive: true });
+    const project = new Project(projPath);
+    const result = project.createProject("test");
+    expect(result).toBe(false);
+  });
+
+  test("createProject with name and description", () => {
+    const projPath = join(TMP, "with_desc");
+    const project = new Project(projPath);
+    project.createProject("张氏家族", "山东张氏族谱");
+
+    const yamlContent = readFileSync(join(projPath, "genealogy.yaml"), "utf-8");
+    expect(yamlContent).toContain('name: "张氏家族"');
+    expect(yamlContent).toContain('description: "山东张氏族谱"');
+  });
+
+  test("createProject with empty description", () => {
+    const projPath = join(TMP, "no_desc");
+    const project = new Project(projPath);
+    const result = project.createProject("测试");
+    expect(result).toBe(true);
+
+    const yamlContent = readFileSync(join(projPath, "genealogy.yaml"), "utf-8");
+    expect(yamlContent).toContain('name: "测试"');
+    // empty description should omit the description line entirely
+    expect(yamlContent).not.toContain("description:");
+  });
+
+  test("createProject with long name (100+ chars)", () => {
+    const longName = "张".repeat(50) + "氏".repeat(50) + "家族"; // 101 chars
+    const projPath = join(TMP, "long_name");
+    const project = new Project(projPath);
+    const result = project.createProject(longName);
+
+    expect(result).toBe(true);
     expect(project.exists()).toBe(true);
   });
 
-  test("createProject returns false for existing directory", () => {
-    const projPath = join(TMP, "test_proj2");
-    mkdirSync(projPath, { recursive: true });
+  test("createProject with empty name defaults to 第1世", () => {
+    const projPath = join(TMP, "empty_name");
     const project = new Project(projPath);
-    const created = project.createProject("test");
-    expect(created).toBe(false);
+    const result = project.createProject("");
+    expect(result).toBe(true);
+
+    const entries = readdirSync(projPath);
+    const genDir = entries.find((e) => e.startsWith("gen01_"));
+    expect(genDir).toContain("第1世");
   });
 
-  test("exists returns false for non-project directory", () => {
+  // ── exists ──────────────────────────────────────────────────────────────
+
+  test("exists returns true for valid project dir", () => {
+    const projPath = join(TMP, "exists_true");
+    const project = new Project(projPath);
+    project.createProject("存在测试");
+    expect(project.exists()).toBe(true);
+  });
+
+  test("exists returns false for non-project dir", () => {
     const projPath = join(TMP, "empty_dir");
     mkdirSync(projPath, { recursive: true });
     const project = new Project(projPath);
     expect(project.exists()).toBe(false);
   });
 
-  test("load parses created project", () => {
-    const projPath = join(TMP, "test_proj3");
-    const project = new Project(projPath);
-    project.createProject("加载测试");
-    const data = project.load();
-    expect(data.generations.length).toBeGreaterThanOrEqual(0);
-  });
+  // ── load ────────────────────────────────────────────────────────────────
 
-  test("getPersonCount returns 0 for empty project", () => {
-    const projPath = join(TMP, "test_proj4");
-    const project = new Project(projPath);
-    project.createProject("计数测试");
-    project.load();
-    // Newly created project has template gen01 with sample persons
-    expect(project.getPersonCount()).toBeGreaterThanOrEqual(0);
-  });
-
-  test("getGenerationCount for new project", () => {
-    const projPath = join(TMP, "test_proj5");
-    const project = new Project(projPath);
-    project.createProject("世代计数");
-    project.load();
-    expect(project.getGenerationCount()).toBeGreaterThanOrEqual(1);
-  });
-
-  test("Project.load() on fixture directory returns complete data", () => {
+  test("load fixture data correctly", () => {
     const fixtureDir = join(import.meta.dir, "__fixtures__");
     const project = new Project(fixtureDir);
     const data = project.load();
 
     expect(data).toBeDefined();
-    expect(data.generations.length).toBeGreaterThanOrEqual(2);
+    expect(data.generations.length).toBe(2);
     expect(data.genealogyConfig).toBeDefined();
     expect(data.genealogyConfig.project.name).toBe("测试家族");
-
-    expect(project.getGenerationCount()).toBeGreaterThanOrEqual(2);
-    expect(project.getPersonCount()).toBeGreaterThanOrEqual(4);
   });
 
-  test("DI: custom DataSource is accepted", () => {
-    const projPath = join(TMP, "test_proj6");
-    // Constructor accepts optional DataSource, defaults to TomlDataSource
+  test("load throws for non-existent project", () => {
+    const projPath = join(TMP, "nonexistent");
     const project = new Project(projPath);
+    expect(() => project.load()).toThrow();
+  });
+
+  test("load creates data.generations and data.genealogyConfig on new project", () => {
+    const projPath = join(TMP, "new_load");
+    const project = new Project(projPath);
+    project.createProject("加载测试");
+    const data = project.load();
+
+    expect(data.generations).toBeDefined();
+    expect(data.generations.length).toBe(1);
+    expect(data.genealogyConfig).toBeDefined();
+    expect(data.genealogyConfig.project.name).toBe("加载测试");
+  });
+
+  // ── Query methods (fixture data) ────────────────────────────────────────
+
+  test("getPersonCount returns correct count for fixture data", () => {
+    const fixtureDir = join(import.meta.dir, "__fixtures__");
+    const project = new Project(fixtureDir);
+    project.load();
+
+    // gen01: 2 persons + gen02: 3 persons = 5
+    expect(project.getPersonCount()).toBe(5);
+  });
+
+  test("getGenerationCount returns correct count for fixture data", () => {
+    const fixtureDir = join(import.meta.dir, "__fixtures__");
+    const project = new Project(fixtureDir);
+    project.load();
+
+    expect(project.getGenerationCount()).toBe(2);
+  });
+
+  test("getAllPersons returns all persons across generations", () => {
+    const fixtureDir = join(import.meta.dir, "__fixtures__");
+    const project = new Project(fixtureDir);
+    project.load();
+
+    const persons = project.getAllPersons();
+    expect(persons).toHaveLength(5);
+
+    const ids = persons.map((p) => p.id);
+    expect(ids).toContain("gen01_test_001");
+    expect(ids).toContain("gen01_test_002");
+    expect(ids).toContain("gen02_test_001");
+    expect(ids).toContain("gen02_test_002");
+    expect(ids).toContain("gen02_test_003");
+  });
+
+  test("getAllRelationships returns all relationships across generations", () => {
+    const fixtureDir = join(import.meta.dir, "__fixtures__");
+    const project = new Project(fixtureDir);
+    project.load();
+
+    const rels = project.getAllRelationships();
+    expect(rels).toHaveLength(3);
+
+    const spouseRels = rels.filter((r) => r.type === "spouse");
+    const pcRels = rels.filter((r) => r.type === "parent_child");
+    expect(spouseRels).toHaveLength(1);
+    expect(pcRels).toHaveLength(2);
+  });
+
+  test("getGenerations returns all generations", () => {
+    const fixtureDir = join(import.meta.dir, "__fixtures__");
+    const project = new Project(fixtureDir);
+    project.load();
+
+    const gens = project.getGenerations();
+    expect(gens).toHaveLength(2);
+
+    const dirNames = gens.map((g) => g.dirName).sort();
+    expect(dirNames).toEqual(["gen01_第一世", "gen02_第二世"]);
+  });
+
+  test("getAllPersons returns empty array without load", () => {
+    const projPath = join(TMP, "no_load");
+    mkdirSync(projPath, { recursive: true });
+    const project = new Project(projPath);
+
+    expect(project.getAllPersons()).toEqual([]);
+    expect(project.getAllRelationships()).toEqual([]);
+    expect(project.getGenerations()).toEqual([]);
+    expect(project.getPersonCount()).toBe(0);
+    expect(project.getGenerationCount()).toBe(0);
+  });
+
+  // ── DataSource dependency injection ─────────────────────────────────────
+
+  test("constructor accepts custom DataSource", () => {
+    const mockDS = {
+      listGenerations: async () => [],
+      loadGeneration: async (_n: number) => {
+        throw new Error("mock: not implemented");
+      },
+      saveGeneration: async (_n: number, _gen: unknown) => {},
+    } satisfies DataSource;
+
+    const projPath = join(TMP, "custom_ds");
+    const project = new Project(projPath, mockDS);
+
     expect(project).toBeDefined();
-    // exists() should work with default TomlDataSource
-    expect(typeof project.exists()).toBe("boolean");
+    expect(project instanceof Project).toBe(true);
+    // verify the custom DataSource is stored
+    expect((project as Record<string, unknown>).dataSource).toBe(mockDS);
+  });
+
+  test("defaults to TomlDataSource if none provided", () => {
+    const projPath = join(TMP, "default_ds");
+    mkdirSync(projPath, { recursive: true });
+    writeFileSync(join(projPath, "genealogy.yaml"), 'project:\n  name: "默认"\n', "utf-8");
+
+    const project = new Project(projPath);
+    // exists() works because TomlDataSource checks genealogy.yaml on disk
+    expect(project.exists()).toBe(true);
+    // verify the injected default is a TomlDataSource
+    expect((project as Record<string, unknown>).dataSource).toBeInstanceOf(TomlDataSource);
   });
 });

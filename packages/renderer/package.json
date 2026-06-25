@@ -3,9 +3,17 @@
   "version": "0.1.0",
   "type": "module",
   "main": "./src/index.ts",
+  "scripts": {
+    "test": "bun test"
+  },
   "dependencies": {
     "@genealogy/core": "workspace:*",
     "react": "^19.1.0",
     "react-dom": "^19.2.6"
+  },
+  "devDependencies": {
+    "bun-types": "*",
+    "@types/react": "^19",
+    "@types/react-dom": "^19"
   }
 }

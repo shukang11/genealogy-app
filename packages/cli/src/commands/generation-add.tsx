@@ -5,8 +5,8 @@
  * Uses the Project class from core.
  */
 
-import React from "react";
-import { Text, Box } from "ink";
+import React, { useEffect } from "react";
+import { Text, Box, useApp } from "ink";
 import { Project } from "@genealogy/core";
 
 interface GenerationAddProps {
@@ -15,9 +15,15 @@ interface GenerationAddProps {
 }
 
 const GenerationAdd: React.FC<GenerationAddProps> = ({ args, projectPath }) => {
+  const { exit } = useApp();
   const numberStr = (args.number as string) || "";
   const genName = (args.name as string) || "";
   const character = (args.character as string) || "";
+
+  // Auto-exit after rendering — generation add is a one-shot command
+  useEffect(() => {
+    exit();
+  }, [exit]);
 
   // Validate generation number
   const generationNum = parseInt(numberStr, 10);

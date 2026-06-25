@@ -85,9 +85,7 @@ function GenerationTemplate({ project, familyData }: GenerationTemplateProps) {
                 dangerouslySetInnerHTML={{
                   __html: 'onclick="closeDetails()"',
                 }}
-              >
-                <i className="fas fa-times text-gray-500"></i>
-              </button>
+              ></button>
             </div>
             <div
               id="detail-panel-content"

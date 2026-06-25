@@ -167,6 +167,14 @@ export class Project {
   }
 
   /**
+   * Return all generation data.
+   */
+  getGenerations(): import("./types").GenerationData[] {
+    if (!this.data) return [];
+    return [...this.data.generations];
+  }
+
+  /**
    * Return the number of generations.
    */
   getGenerationCount(): number {

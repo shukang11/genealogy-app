@@ -43,7 +43,7 @@ export class Generator {
 
   /** Generate output for all registered plugins. */
   async generateAll(outputDir: string): Promise<OutputFile[]> {
-    const templateData = this._prepareTemplateData();
+    const templateData = this.prepareTemplateData();
     const allFiles: OutputFile[] = [];
     for (const plugin of this.plugins) {
       const result = await plugin.generate(templateData, { outputDir });
@@ -53,7 +53,7 @@ export class Generator {
   }
 
   /** Build the full template context from project data. */
-  _prepareTemplateData(): TemplateData {
+  prepareTemplateData(): TemplateData {
     const config = this.projectData.genealogyConfig;
     const generations = this.projectData.generations;
 

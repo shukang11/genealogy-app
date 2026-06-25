@@ -6,7 +6,7 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { Text, Box } from "ink";
+import { Text, Box, useApp } from "ink";
 import { join } from "node:path";
 import { createTemplateToml } from "@genealogy/core";
 
@@ -20,6 +20,8 @@ const Template: React.FC<TemplateProps> = ({ args, projectPath }) => {
   const [errorMsg, setErrorMsg] = useState("");
   const [genDir, setGenDir] = useState("");
   const [genNum, setGenNum] = useState(0);
+
+  const { exit } = useApp();
 
   const initGen = args.init as string | undefined;
 
@@ -50,6 +52,14 @@ const Template: React.FC<TemplateProps> = ({ args, projectPath }) => {
       setPhase("error");
     }
   }, []);
+
+  // Exit the Ink app once the command completes
+  useEffect(() => {
+    if (phase === "done" || phase === "error" || (phase === "idle" && !initGen)) {
+      const timer = setTimeout(() => exit(), 0);
+      return () => clearTimeout(timer);
+    }
+  }, [phase, exit, initGen]);
 
   if (phase === "idle" && !initGen) {
     return (
