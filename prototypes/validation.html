@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>校验 — 样例</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/data-flow" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+
+    .main {
+      flex: 1;
+      padding: 2.5rem 3rem;
+      max-width: 960px;
+    }
+
+    .page-header {
+      margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .page-header .meta {
+      font-size: 0.8rem;
+      color: #a0938a;
+      margin-top: 0.2rem;
+    }
+
+    /* ── Run Validation Button ── */
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1.2rem;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      color: #6b5e55;
+      cursor: default;
+      transition: border-color 0.15s;
+    }
+
+    .btn:hover {
+      border-color: #cbb7a4;
+    }
+
+    .btn-primary {
+      background: #8b2500;
+      border-color: #8b2500;
+      color: #fffcf8;
+    }
+
+    .btn-primary:hover {
+      background: #a02e00;
+      border-color: #a02e00;
+    }
+
+    .btn-primary i {
+      color: #fffcf8;
+    }
+
+    .btn .fa-spinner {
+      animation: spin 1.2s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .toolbar .last-run {
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    /* ── Validation Level Cards ── */
+
+    .level-card {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1rem;
+      transition: border-color 0.15s;
+    }
+
+    .level-card:hover {
+      border-color: #cbb7a4;
+    }
+
+    .level-card .level-head {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .level-card .level-head .level-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #6b5e55;
+    }
+
+    .level-card .level-head .level-status {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .level-card .level-head .level-status .badge {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      font-weight: 600;
+    }
+
+    .badge-pass {
+      background: #f0f7ee;
+      color: #3c6b3a;
+    }
+
+    .badge-warn {
+      background: #fcf6e8;
+      color: #7a6838;
+    }
+
+    .badge-fail {
+      background: #fdf0ee;
+      color: #8b3a30;
+    }
+
+    .level-card .level-head .status-icon {
+      font-size: 0.85rem;
+    }
+
+    .status-icon.pass { color: #4a8c4a; }
+    .status-icon.warn { color: #b89a30; }
+
+    .level-card .level-detail {
+      margin-top: 0.6rem;
+      padding-top: 0.6rem;
+      border-top: 1px solid #f0e6d8;
+      font-size: 0.8rem;
+      color: #6b5e55;
+    }
+
+    .level-card .level-detail ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .level-card .level-detail li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      padding: 0.4rem 0;
+      border-bottom: 1px solid #f5efe6;
+    }
+
+    .level-card .level-detail li:last-child {
+      border-bottom: none;
+    }
+
+    .level-card .level-detail li .file-ref {
+      font-size: 0.65rem;
+      display: inline-block;
+      padding: 0.05rem 0.35rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      color: #6b5e55;
+      font-family: "SF Mono", "Consolas", "Menlo", monospace;
+      margin-right: 0.35rem;
+      flex-shrink: 0;
+    }
+
+    .level-card .level-detail .warn-icon {
+      color: #b89a30;
+      font-size: 0.7rem;
+      margin-top: 0.2rem;
+      flex-shrink: 0;
+    }
+
+    /* ── Separator ── */
+
+    .separator {
+      height: 1px;
+      background: #e6ddd0;
+      margin: 1.5rem 0;
+    }
+
+    /* ── Summary Stat ── */
+
+    .summary-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .summary-item {
+      flex: 1;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 0.8rem 1rem;
+      text-align: center;
+    }
+
+    .summary-item .num {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #8b2500;
+      line-height: 1.2;
+      font-feature-settings: "tnum";
+    }
+
+    .summary-item .label {
+      font-size: 0.75rem;
+      color: #a0938a;
+      margin-top: 0.1rem;
+    }
+
+/* ── States ── */
+
+.state-normal,
+.state-empty,
+.state-loading { display: none; }
+
+.main[data-state="normal"] .state-normal { display: block; }
+.main[data-state="empty"]  .state-empty  { display: block; }
+.main[data-state="loading"] .state-loading { display: block; }
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+}
+
+.empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; display:block; }
+.empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
+.empty-state p { font-size: 0.8rem; color: #b8a99c; }
+
+/* Loading overlay */
+.loading-overlay {
+  text-align: center;
+  padding: 2rem;
+}
+
+.loading-overlay .spinner {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid #e6ddd0;
+  border-top-color: #8b2500;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: 0.75rem;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.loading-overlay p { font-size: 0.85rem; color: #6b5e55; }
+
+.summary-item.loading .num { color: #d6c9bc; }
+
+
+    /* ── Mobile ── */
+
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .summary-row { flex-direction: column; }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">
+          <i class="fa-regular fa-compass"></i> 总览
+        </a>
+        <a href="persons.html">
+          <i class="fa-regular fa-users"></i> 族人
+        </a>
+        <a href="family-tree-vis/index.html">
+          <i class="fa-regular fa-tree"></i> 世系图
+        </a>
+        <a href="editor.html">
+          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+        </a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html" class="active">
+            <i class="fa-regular fa-circle-check"></i> 校验
+          </a>
+          <a href="generate-output.html">
+            <i class="fa-regular fa-file-lines"></i> 生成
+          </a>
+          <a href="settings.html">
+            <i class="fa-regular fa-gear"></i> 项目设置
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md">
+          <i class="fa-regular fa-book"></i> 文档
+        </a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+      <div class="page-header">
+        <h2>校验</h2>
+        <div class="meta">数据完整性与结构一致性检查</div>
+      </div>
+      <div class="state-normal">
+        <div class="summary-row" id="summaryRow">
+          <div class="summary-item"><div class="num" id="statChecks">3</div><div class="label">检查项</div></div>
+          <div class="summary-item"><div class="num" id="statPass">2</div><div class="label">通过</div></div>
+          <div class="summary-item"><div class="num" id="statWarn">1</div><div class="label">告警</div></div>
+          <div class="summary-item"><div class="num" id="statError">0</div><div class="label">错误</div></div>
+        </div>
+        <div class="toolbar">
+          <span class="btn btn-primary" id="runBtn" onclick="runValidation()">
+            <i class="fa-regular fa-play" id="runIcon"></i> <span id="runLabel">运行校验</span>
+          </span>
+          <span class="last-run" id="lastRun">上次运行：2026-07-02 14:32 · 共 12 个文件</span>
+        </div>
+        <div id="levelCards">
+          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-regular fa-circle-check"></i></span><span class="level-label">L1 项目结构</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">3 项</span></span></div><div class="level-detail"><ul><li><span class="file-ref">/data</span> 数据目录存在</li><li><span class="file-ref">/data/metadata.yaml</span> 元数据文件存在</li><li><span class="file-ref">generations/</span> 世代目录结构正确（4 个世代）</li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon warn"><i class="fa-regular fa-triangle-exclamation"></i></span><span class="level-label">L2 数据完整性</span><span class="level-status"><span class="badge badge-warn">1 项警告</span></span></div><div class="level-detail"><ul><li><i class="fa-regular fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 所有记录均有唯一标识符</li><li><i class="fa-regular fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 字段格式校验通过</li><li><span class="warn-icon"><i class="fa-regular fa-triangle-exclamation"></i></span> <code style="font-size:0.75rem;color:#6b5e55;">gen03_shourong_001</code> 缺少出生年份 <span class="file-ref" style="margin-left:auto;">gen03/shourong.csv:12</span></li><li><i class="fa-regular fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 姓名、姓氏字段完整</li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-regular fa-circle-check"></i></span><span class="level-label">L3 关系一致性</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">0 项错误</span></span></div><div class="level-detail"><ul><li><span class="file-ref">父子关系</span> 所有子节点均有有效父节点引用</li><li><span class="file-ref">夫妻配对</span> 所有配偶关系双向一致</li><li><span class="file-ref">世代编号</span> 父代世代号小于子代世代号</li></ul></div></div>
+        </div>
+      </div>
+      <div class="state-empty">
+        <div class="empty-state">
+          <i class="fa-regular fa-circle-check"></i>
+          <h3>尚未运行校验</h3>
+          <p>点击上方「运行校验」按钮开始检查项目数据。</p>
+        </div>
+      </div>
+      <div class="state-loading">
+        <div class="summary-row">
+          <div class="summary-item loading"><div class="num">—</div><div class="label">检查项</div></div>
+          <div class="summary-item loading"><div class="num">—</div><div class="label">通过</div></div>
+          <div class="summary-item loading"><div class="num">—</div><div class="label">告警</div></div>
+          <div class="summary-item loading"><div class="num">—</div><div class="label">错误</div></div>
+        </div>
+        <div class="toolbar"><span class="btn btn-primary"><i class="fa-regular fa-spinner fa-spin"></i> 校验中…</span></div>
+        <div class="loading-overlay"><div class="spinner"></div><p>正在检查项目结构与数据一致性…</p></div>
+      </div>
+    </main>
+    <script>
+    function runValidation(){
+      var main=document.querySelector(".main"),runBtn=document.getElementById("runBtn"),lastRun=document.getElementById("lastRun");
+      main.setAttribute("data-state","loading");
+      runBtn.onclick=null;
+      setTimeout(function(){
+        main.setAttribute("data-state","normal");
+        runBtn.innerHTML='<i class="fa-regular fa-rotate"></i> 重新校验';
+        runBtn.onclick=runValidation;
+        lastRun.textContent="上次运行：刚刚 · 共 12 个文件";
+        document.getElementById("statChecks").textContent=3;
+        document.getElementById("statPass").textContent=2;
+        document.getElementById("statWarn").textContent=1;
+        document.getElementById("statError").textContent=0;
+      },1500);
+    }
+    </script>
+  </div>
+
+</body>
+</html>

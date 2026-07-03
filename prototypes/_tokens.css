@@ -1,0 +1,279 @@
+/*
+ * 视觉基线变量 — 古典简约风
+ * 色板/字体/间距遵循 prototypes/design.md 规范。
+ * 新页面直接引用本文件，不再使用 Tailwind CDN。
+ */
+
+:root {
+  /* ── 色板 ── */
+  --sa-bg:                #f7f3ee;   /* 宣纸底 */
+  --sa-surface:           #fffcf8;   /* 面板白 */
+  --sa-border:            #e6ddd0;   /* 边框线 */
+  --sa-border-light:      #f0e6d8;   /* 浅暖灰底（hover/分隔线） */
+  --sa-border-mid:        #d6c9bc;   /* 中灰（箭头/淡化线） */
+  --sa-border-dark:       #cbb7a4;   /* 深暖灰 */
+
+  --sa-text:              #3c3740;   /* 正文（暖黑） */
+  --sa-text-secondary:    #6b5e55;   /* 辅助文字 */
+  --sa-text-muted:        #a0938a;   /* 淡化文字（标签/时间戳） */
+  --sa-icon:              #b8a99c;   /* 图标色 */
+
+  --sa-primary:           #8b2500;   /* 朱红（强调/印章） */
+  --sa-primary-hover:     #c63f17;   /* 淡朱（hover） */
+  --sa-primary-contrast:  #fffcf8;   /* 朱红上的文字色 */
+  --sa-danger:            #b91c1c;   /* 危险 */
+
+  /* ── 字体 ── */
+  --sa-font: "Noto Serif SC", "Source Han Serif SC",
+             "Songti SC", "SimSun", "STSong",
+             Georgia, serif;
+  --sa-font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* ── 字号 ── */
+  --sa-text-xs:    0.65rem;
+  --sa-text-sm:    0.75rem;
+  --sa-text-base:  0.875rem;
+  --sa-text-body:  1rem;
+  --sa-text-lg:    1.15rem;
+  --sa-text-xl:    1.5rem;
+  --sa-text-2xl:   1.75rem;
+
+  /* ── 间距（rem 体系） ── */
+  --sa-space-4xs:  0.25rem;
+  --sa-space-2xs:  0.4rem;
+  --sa-space-xs:   0.5rem;
+  --sa-space-sm:   0.75rem;
+  --sa-space-md:   1rem;
+  --sa-space-lg:   1.25rem;
+  --sa-space-xl:   2rem;
+  --sa-space-2xl:  2.5rem;
+
+  /* ── 圆角 ── */
+  --sa-radius-sm:  4px;
+  --sa-radius:     6px;
+  --sa-radius-lg:  10px;
+
+  /* ── 触控热区（移动端） ── */
+  --sa-tap-target: 44px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: var(--sa-font);
+  color: var(--sa-text);
+  background: var(--sa-bg);
+  line-height: 1.75;
+}
+
+/* ── 屏幕骨架 ── */
+.sa-screen {
+  min-height: 100vh;
+  display: flex;
+}
+
+.sa-sidebar {
+  width: 220px;
+  background: var(--sa-surface);
+  border-right: 1px solid var(--sa-border);
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sa-main {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--sa-space-2xl) var(--sa-space-xl);
+}
+
+.sa-main h1 {
+  font-size: var(--sa-text-xl);
+  font-weight: 700;
+  margin: 0 0 var(--sa-space-sm);
+}
+
+/* ── 卡片 ── */
+.sa-card {
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  padding: var(--sa-space-lg) var(--sa-space-lg);
+}
+
+.sa-card:hover {
+  border-color: var(--sa-border-dark);
+}
+
+/* ── 数据卡片（统计数字） ── */
+.sa-stat-number {
+  font-size: var(--sa-text-2xl);
+  font-weight: 700;
+  color: var(--sa-primary);
+  font-feature-settings: "tnum";
+}
+
+/* ── 侧栏导航 ── */
+.sa-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-xs);
+  padding: var(--sa-space-sm) var(--sa-space-sm);
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-base);
+  color: var(--sa-text);
+  text-decoration: none;
+  transition: background 0.15s;
+}
+
+.sa-nav-item i {
+  width: 1rem;
+  text-align: center;
+  color: var(--sa-icon);
+  font-size: 0.75rem;
+}
+
+.sa-nav-item:hover {
+  background: #efe8df;
+}
+
+.sa-nav-item.active {
+  background: var(--sa-border-light);
+  color: var(--sa-primary);
+  font-weight: 600;
+}
+
+/* ── 按钮 ── */
+.sa-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sa-space-2xs);
+  min-height: var(--sa-tap-target);
+  padding: 0 var(--sa-space-md);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  background: var(--sa-surface);
+  font-family: var(--sa-font-ui);
+  font-size: var(--sa-text-base);
+  color: var(--sa-text);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.sa-btn:hover {
+  background: var(--sa-border-light);
+  border-color: var(--sa-border-dark);
+}
+
+.sa-btn--primary {
+  background: var(--sa-primary);
+  border-color: var(--sa-primary);
+  color: var(--sa-primary-contrast);
+}
+
+.sa-btn--primary:hover {
+  background: var(--sa-primary-hover);
+  border-color: var(--sa-primary-hover);
+}
+
+.sa-btn--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--sa-text-secondary);
+}
+
+.sa-btn--ghost:hover {
+  background: var(--sa-border-light);
+  color: var(--sa-text);
+}
+
+/* ── 表单字段 ── */
+.sa-field {
+  display: block;
+  margin-bottom: var(--sa-space-md);
+}
+
+.sa-field label {
+  display: block;
+  margin-bottom: var(--sa-space-4xs);
+  font-size: var(--sa-text-sm);
+  font-weight: 500;
+  color: var(--sa-text-secondary);
+}
+
+.sa-field input,
+.sa-field select,
+.sa-field textarea {
+  width: 100%;
+  min-height: var(--sa-tap-target);
+  padding: 0 var(--sa-space-sm);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-base);
+  color: var(--sa-text);
+  background: var(--sa-surface);
+}
+
+.sa-field input:focus,
+.sa-field select:focus,
+.sa-field textarea:focus {
+  outline: none;
+  border-color: var(--sa-primary);
+  box-shadow: 0 0 0 2px rgba(139, 37, 0, 0.12);
+}
+
+/* ── 世代串接条 ── */
+.gen-block {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.7rem;
+  background: var(--sa-surface);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-sm);
+}
+
+.gen-block.active {
+  background: var(--sa-border-light);
+  border-color: var(--sa-border-mid);
+  font-weight: 600;
+}
+
+.gen-arrow {
+  color: var(--sa-border-mid);
+  font-size: 0.7rem;
+  margin: 0 0.25rem;
+}
+
+/* ── 活动列表 ── */
+.sa-activity-item {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-sm);
+  padding: var(--sa-space-sm) 0;
+  border-bottom: 1px solid var(--sa-border-light);
+  font-size: var(--sa-text-base);
+}
+
+.sa-activity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sa-primary);
+  flex-shrink: 0;
+}
+
+.sa-activity-time {
+  margin-left: auto;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-muted);
+  white-space: nowrap;
+}

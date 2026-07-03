@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>样例 — 数据管理</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/data-flow" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+
+    .main {
+      flex: 1;
+      padding: 2.5rem 3rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .page-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .page-header .meta {
+      font-size: 0.8rem;
+      color: #a0938a;
+      margin-top: 0.2rem;
+    }
+
+    .page-header .meta span {
+      margin-right: 1rem;
+    }
+
+    .page-header .meta .tag {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      color: #6b5e55;
+      margin-right: 0.5rem;
+    }
+
+    /* ── Editor Layout ── */
+
+    .editor-layout {
+      display: flex;
+      gap: 1.5rem;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* ── File Tree Panel ── */
+
+    .file-tree-panel {
+      width: 260px;
+      flex-shrink: 0;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .file-tree-panel .panel-header {
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid #e6ddd0;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #6b5e55;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .file-tree-panel .panel-header i {
+      color: #b8a99c;
+      font-size: 0.7rem;
+    }
+
+    .file-tree {
+      padding: 0.5rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+
+    .file-group {
+      margin-bottom: 0.25rem;
+    }
+
+    .file-group .group-label {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.78rem;
+      color: #3c3740;
+      font-weight: 600;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+
+    .file-group .group-label i {
+      font-size: 0.6rem;
+      color: #b8a99c;
+      transition: transform 0.15s;
+    }
+
+    .file-group .group-label:hover {
+      background: #f0e6d8;
+    }
+
+    .file-group .group-children {
+      padding-left: 1.2rem;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.5rem;
+      font-size: 0.75rem;
+      color: #6b5e55;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .file-item i {
+      font-size: 0.65rem;
+      color: #b8a99c;
+      width: 0.9rem;
+      text-align: center;
+    }
+
+    .file-item:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .file-item.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .file-item.active i {
+      color: #8b2500;
+    }
+
+    /* ── Editor Panel ── */
+
+    .editor-panel {
+      flex: 1;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .editor-panel .editor-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1.25rem;
+      border-bottom: 1px solid #e6ddd0;
+    }
+
+    .editor-panel .editor-toolbar .file-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #3c3740;
+    }
+
+    .editor-panel .editor-toolbar .file-path {
+      font-size: 0.7rem;
+      color: #a0938a;
+    }
+
+    .editor-panel .editor-toolbar .spacer {
+      flex: 1;
+    }
+
+    .editor-panel .editor-toolbar .save-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 1rem;
+      background: #f0e6d8;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      font-family: inherit;
+      color: #6b5e55;
+      cursor: not-allowed;
+      opacity: 0.6;
+    }
+
+    .editor-panel .editor-toolbar .save-btn i {
+      font-size: 0.7rem;
+      color: #b8a99c;
+    }
+
+    .editor-panel .editor-toolbar .save-btn.enabled {
+      cursor: pointer;
+      opacity: 1;
+      color: #3c3740;
+    }
+
+    .editor-panel .editor-toolbar .save-btn.enabled i {
+      color: #8b2500;
+    }
+
+    .editor-panel .editor-toolbar .save-btn.enabled:hover {
+      background: #e6ddd0;
+    }
+
+    .editor-textarea {
+      flex: 1;
+      padding: 0;
+      position: relative;
+    }
+
+    .editor-textarea pre {
+      width: 100%;
+      height: 100%;
+      min-height: 400px;
+      padding: 1rem 1.25rem;
+      margin: 0;
+      font-family: "Cascadia Code", "Fira Code", "JetBrains Mono", "Source Code Pro", Consolas, monospace;
+      font-size: 0.78rem;
+      line-height: 1.65;
+      color: #3c3740;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      white-space: pre;
+      overflow: auto;
+    }
+
+    .editor-textarea pre code {
+      font-family: inherit;
+    }
+
+    /* ── Separator ── */
+
+    .separator {
+      height: 1px;
+      background: #e6ddd0;
+      margin: 1.5rem 0;
+    }
+
+/* ── States ── */
+
+.state-normal,
+.state-empty,
+.state-loading { display: none; }
+
+.main[data-state="normal"] .state-normal { display: block; }
+.main[data-state="empty"]  .state-empty  { display: block; }
+.main[data-state="loading"] .state-loading { display: block; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+.shimmer-editor { height: 300px; }
+.shimmer-tree { height: 2rem; margin-bottom: 0.3rem; width: 80%; }
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+}
+
+.empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; display:block; }
+.empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
+.empty-state p { font-size: 0.8rem; color: #b8a99c; }
+
+/* Selected file highlight */
+.file-item.active { background: #f0e6d8; color: #8b2500; font-weight: 600; }
+.file-item.active i { color: #8b2500; }
+
+
+    /* ── Mobile ── */
+
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .editor-layout { flex-direction: column; }
+      .file-tree-panel { width: 100%; max-height: 200px; }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+
+    .mode-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 0.75rem;
+    }
+    .mode-tab {
+      padding: 0.3rem 0.8rem;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      background: #fffcf8;
+      transition: all 0.15s;
+    }
+    .mode-tab:hover {
+      border-color: #cbb7a4;
+    }
+    .mode-tab.active {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+      color: #3c3740;
+      font-weight: 600;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
+        <a href="persons.html"><i class="fa-regular fa-users"></i> 族人</a>
+        <a href="family-tree-vis/index.html"><i class="fa-regular fa-tree"></i> 世系图</a>
+        <a href="editor.html" class="active"><i class="fa-regular fa-pen-to-square"></i> 数据管理</a>
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html"><i class="fa-regular fa-file-lines"></i> 生成</a>
+          <a href="settings.html"><i class="fa-regular fa-gear"></i> 项目设置</a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md"><i class="fa-regular fa-book"></i> 文档</a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+      <div class="page-header">
+        <h2>数据管理</h2>
+        <div class="meta"><span>TOML 编辑器</span><span class="tag">原型</span></div>
+      </div>
+      <div class="mode-tabs">
+        <a href="#" class="mode-tab active" onclick="return switchMode(this,'browse')">浏览</a>
+        <a href="#" class="mode-tab" onclick="return switchMode(this,'add')">新增族人</a>
+        <a href="#" class="mode-tab" onclick="return switchMode(this,'relation')">登记关系</a>
+      </div>
+      <div class="state-normal">
+        <div class="editor-layout">
+          <div class="file-tree-panel">
+            <div class="panel-header"><i class="fa-regular fa-folder-open"></i> 世代文件</div>
+            <div class="file-tree" id="fileTree"></div>
+          </div>
+          <div class="editor-panel">
+            <div class="editor-toolbar">
+              <i class="fa-regular fa-file-lines" style="color:#b8a99c;font-size:0.75rem;"></i>
+              <span class="file-name" id="fileName">persons.toml</span>
+              <span class="file-path" id="filePath">— gen01_第一世 /</span>
+              <span class="spacer"></span>
+              <button class="save-btn" onclick="this.classList.toggle('enabled');this.disabled=!this.disabled;">
+                <i class="fa-regular fa-floppy-disk"></i> 保存
+              </button>
+            </div>
+            <div class="editor-textarea">
+              <pre><code id="editorContent"># 第一世 — 人物数据\n# 编辑于 丙午年六月\n\n[person.1]\nid = "p001"\nsurname = "张"\ngiven_name = "元德"\ncourtesy_name = "伯仁"\ngender = "男"\nbirth_year = 1935\ndeath_year = 2008\nbio = "某氏迁居本邑之始祖，以耕读传家。"\n\n[person.2]\nid = "p002"\nsurname = "张"\ngiven_name = "赵氏"\ngender = "女"\nbirth_year = 1938\ndeath_year = 2012\nbio = "元德公配室，贤淑持家。"\n\n[person.3]\nid = "p003"\nsurname = "张"\ngiven_name = "文远"\ncourtesy_name = "子明"\ngender = "男"\nbirth_year = 1958\ndeath_year = null\nbio = "元德公长子，继父业，务农兼商。"\n</code></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="state-empty">
+        <div class="empty-state">
+          <i class="fa-regular fa-folder-open"></i>
+          <h3 id="emptyTitle">尚未创建世代目录</h3>
+          <p id="emptyDesc">在项目目录中创建 <code>gen01_xxx/</code> 结构以开始录入数据。</p>
+        </div>
+      </div>
+      <div class="state-loading">
+        <div class="editor-layout">
+          <div class="file-tree-panel" style="padding:1rem;">
+            <div class="shimmer shimmer-tree"></div>
+            <div class="shimmer shimmer-tree" style="width:60%;"></div>
+            <div class="shimmer shimmer-tree"></div>
+          </div>
+          <div class="editor-panel" style="padding:1rem;">
+            <div class="shimmer shimmer-editor"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script>
+    var files=[
+      {label:"第一世",files:[{name:"persons.toml",gen:"gen01_第一世"},{name:"relations.toml",gen:"gen01_第一世"}]},
+      {label:"第二世",files:[{name:"persons.toml",gen:"gen02_第二世"},{name:"relations.toml",gen:"gen02_第二世"}]},
+      {label:"第三世",files:[{name:"persons.toml",gen:"gen03_第三世"},{name:"relations.toml",gen:"gen03_第三世"}]},
+      {label:"第四世",files:[{name:"persons.toml",gen:"gen04_第四世"}]},
+      {label:"第五世",files:[{name:"persons.toml",gen:"gen05_第五世"}]},
+    ];
+    var curFile=files[0].files[0];
+    function buildTree(){
+      var h="";
+      for(var g=0;g<files.length;g++){
+        var grp=files[g],exp=g<3;
+        h+='<div class="file-group"><div class="group-label" onclick="return toggleGroup(this)"><i class="fa-regular fa-caret-'+(exp?"down":"right")+'"></i> '+grp.label+'</div>';
+        h+='<div class="group-children"'+(exp?"":" style='display:none'")+'>';
+        for(var f=0;f<grp.files.length;f++){
+          var fl=grp.files[f],act=(fl===curFile)?" active":"";
+          h+='<div class="file-item'+act+'" onclick="return openFile(this,'+g+','+f+')"><i class="fa-regular fa-file-lines"></i> '+fl.name+'</div>';
+        }
+        h+='</div></div>';
+      }
+      document.getElementById("fileTree").innerHTML=h;
+    }
+    function toggleGroup(el){
+      var ch=el.parentNode.querySelector(".group-children"),ic=el.querySelector("i");
+      if(ch.style.display==="none"){ch.style.display="";ic.className="fa-regular fa-caret-down";}
+      else{ch.style.display="none";ic.className="fa-regular fa-caret-right";}
+      return false;
+    }
+    function openFile(el,gi,fi){
+      var fl=files[gi].files[fi];curFile=fl;
+      document.getElementById("fileName").textContent=fl.name;
+      document.getElementById("filePath").textContent="— "+fl.gen+" /";
+      document.getElementById("editorContent").textContent="# "+fl.gen+" — "+fl.name.replace(".toml","")+"\n# (模拟数据)\n\n# 点击保存按钮可启用编辑状态\n";
+      document.querySelectorAll(".file-item").forEach(function(e){e.classList.remove("active");});
+      el.classList.add("active");
+      return false;
+    }
+    function switchMode(el,mode){
+      document.querySelectorAll(".mode-tab").forEach(function(t){t.classList.remove("active");});
+      el.classList.add("active");
+      if(mode==="browse"){document.querySelector(".main").setAttribute("data-state","normal");}
+      else{
+        document.getElementById("emptyTitle").textContent=mode==="add"?"新增族人":"登记关系";
+        document.getElementById("emptyDesc").textContent=mode==="add"?"表单区域 — 原型阶段示意":"关系选择器 — 原型阶段示意";
+        document.querySelector(".main").setAttribute("data-state","empty");
+      }
+      return false;
+    }
+    buildTree();
+    </script>
+  </div>
+
+</body>
+</html>

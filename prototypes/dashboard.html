@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>样例 — 族谱项目</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/system-overview" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+
+    .main {
+      flex: 1;
+      padding: 2.5rem 3rem;
+      max-width: 960px;
+    }
+
+    .page-header {
+      margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .page-header .meta {
+      font-size: 0.8rem;
+      color: #a0938a;
+      margin-top: 0.2rem;
+    }
+
+    .page-header .meta span {
+      margin-right: 1rem;
+    }
+
+    .page-header .meta .tag {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      color: #6b5e55;
+      margin-right: 0.5rem;
+    }
+
+    /* ── Stats Cards ── */
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat-card {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      transition: border-color 0.15s;
+    }
+
+    .stat-card:hover {
+      border-color: #cbb7a4;
+    }
+
+    .stat-card .num {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #8b2500;
+      line-height: 1.2;
+      font-feature-settings: "tnum";
+    }
+
+    .stat-card .label {
+      font-size: 0.8rem;
+      color: #a0938a;
+      margin-top: 0.15rem;
+    }
+
+    .stat-card .sub {
+      font-size: 0.7rem;
+      color: #cbb7a4;
+      margin-top: 0.1rem;
+    }
+
+    /* ── Validation Status Banner ── */
+
+    .status-banner {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.7rem 1rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .status-banner.pass {
+      background: #f0f7ee;
+      border: 1px solid #d4e6cc;
+      color: #3c6b3a;
+    }
+
+    .status-banner.pass i {
+      color: #4a8c4a;
+    }
+
+    .status-banner.warn {
+      background: #fcf6e8;
+      border: 1px solid #e6dbbc;
+      color: #7a6838;
+    }
+
+    .status-banner.warn i {
+      color: #b89a30;
+    }
+
+    .status-banner .status-meta {
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: #a0938a;
+    }
+
+    /* ── Quick Actions ── */
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #6b5e55;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .action-card {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      transition: border-color 0.15s;
+    }
+
+    .action-card:hover {
+      border-color: #cbb7a4;
+    }
+
+    .action-card .icon-box {
+      width: 2.5rem;
+      height: 2.5rem;
+      border-radius: 6px;
+      background: #f0e6d8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .action-card .icon-box i {
+      font-size: 1rem;
+      color: #8b2500;
+    }
+
+    .action-card .action-text {
+      flex: 1;
+    }
+
+    .action-card .action-text h4 {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #3c3740;
+    }
+
+    .action-card .action-text p {
+      font-size: 0.75rem;
+      color: #a0938a;
+      margin-top: 0.1rem;
+    }
+
+    /* ── Data Quality Row ── */
+
+    .quality-row {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .quality-item {
+      flex: 1;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 0.8rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .quality-item i {
+      font-size: 0.85rem;
+      color: #b8a99c;
+    }
+
+    .quality-item .qlabel {
+      font-size: 0.75rem;
+      color: #6b5e55;
+    }
+
+    .quality-item .qval {
+      margin-left: auto;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .quality-item .qval.good { color: #4a8c4a; }
+    .quality-item .qval.warn { color: #b89a30; }
+    .quality-item .qval.bad  { color: #b83a30; }
+
+    /* ── Generation Bar ── */
+
+    .gen-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .gen-block {
+      padding: 0.3rem 0.7rem;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      color: #6b5e55;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      text-decoration: none;
+    }
+
+    .gen-block:hover {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+    }
+
+    .gen-block.active {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+      color: #3c3740;
+      font-weight: 600;
+    }
+
+    .gen-bar .arrow {
+      color: #d6c9bc;
+      font-size: 0.7rem;
+    }
+
+    /* ── Recent Activity ── */
+
+    .activity-list {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+    }
+
+    .activity-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid #f0e6d8;
+      font-size: 0.8rem;
+      color: #6b5e55;
+    }
+
+    .activity-item:last-child {
+      border-bottom: none;
+    }
+
+    .activity-item .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #cbb7a4;
+      flex-shrink: 0;
+    }
+
+    .activity-item .time {
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: #b8a99c;
+      flex-shrink: 0;
+    }
+
+    .activity-footer {
+      display: flex;
+      justify-content: center;
+      padding: 0.6rem;
+    }
+
+    .activity-footer a {
+      font-size: 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+    }
+
+    .activity-footer a:hover {
+      color: #8b2500;
+    }
+
+    /* ── Separator ── */
+
+    .separator {
+      height: 1px;
+      background: #e6ddd0;
+      margin: 1.5rem 0;
+    }
+/* ── States ── */
+
+.state-normal,
+.state-empty,
+.state-loading,
+.state-error { display: none; }
+
+.main[data-state="normal"] .state-normal { display: block; }
+.main[data-state="empty"]  .state-empty  { display: block; }
+.main[data-state="loading"].state-loading { display: block; }
+.main[data-state="error"]  .state-error  { display: block; }
+
+/* Shimmer animation for loading state */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+.shimmer-line {
+  height: 1rem;
+  margin-bottom: 0.5rem;
+  width: 100%;
+}
+
+.shimmer-line.w60 { width: 60%; }
+.shimmer-line.w40 { width: 40%; }
+.shimmer-line.w80 { width: 80%; }
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: #a0938a;
+}
+
+.empty-state i {
+  font-size: 2rem;
+  color: #d6c9bc;
+  margin-bottom: 0.75rem;
+}
+
+.empty-state h3 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #6b5e55;
+  margin-bottom: 0.3rem;
+}
+
+.empty-state p {
+  font-size: 0.8rem;
+  color: #b8a99c;
+}
+
+/* Error state */
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #fdf0ee;
+  border: 1px solid #dcc0bc;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+
+.error-banner i {
+  font-size: 1rem;
+  color: #b83a30;
+  margin-top: 0.1rem;
+}
+
+.error-banner h4 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b83a30;
+  margin-bottom: 0.15rem;
+}
+
+.error-banner p {
+  font-size: 0.78rem;
+  color: #8b5a50;
+}
+
+
+    /* ── Mobile ── */
+
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .action-grid { grid-template-columns: 1fr; }
+      .quality-row { flex-direction: column; }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html" class="active">
+          <i class="fa-regular fa-compass"></i> 总览
+        </a>
+        <a href="persons.html">
+          <i class="fa-regular fa-users"></i> 族人
+        </a>
+        <a href="family-tree-vis/index.html">
+          <i class="fa-regular fa-tree"></i> 世系图
+        </a>
+        <a href="editor.html">
+          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+        </a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html">
+            <i class="fa-regular fa-circle-check"></i> 校验
+          </a>
+          <a href="generate-output.html">
+            <i class="fa-regular fa-file-lines"></i> 生成
+          </a>
+          <a href="settings.html">
+            <i class="fa-regular fa-gear"></i> 项目设置
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md">
+          <i class="fa-regular fa-book"></i> 文档
+        </a>
+      </div>
+    </aside>
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+
+      <div class="page-header">
+        <h2>总览</h2>
+        <div class="meta">
+          <span>样例张氏族谱 · 续修于丙午年</span>
+          <span class="tag">v1.2.0</span>
+          <span>上次生成: 今日 14:23</span>
+        </div>
+      </div>
+
+      <!-- ═══ Normal State ═══ -->
+      <div class="state-normal">
+        <!-- Stats -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="num">127</div>
+            <div class="label">收录族人</div>
+            <div class="sub">含 12 篇生平故事</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">11</div>
+            <div class="label">世代</div>
+            <div class="sub">一世至十一世</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">43</div>
+            <div class="label">关系记录</div>
+            <div class="sub">含 2 条出嗣</div>
+          </div>
+        </div>
+
+        <!-- Validation Status Banner -->
+        <div class="status-banner pass">
+          <i class="fa-regular fa-circle-check"></i>
+          最近校验通过 — 三层验证全部通过，0 项错误
+          <span class="status-meta">今日 11:07</span>
+        </div>
+
+        <!-- Data Quality Row -->
+        <div class="quality-row">
+          <div class="quality-item">
+            <i class="fa-regular fa-user"></i>
+            <span class="qlabel">数据完整率</span>
+            <span class="qval good">98%</span>
+          </div>
+          <div class="quality-item">
+            <i class="fa-regular fa-link"></i>
+            <span class="qlabel">待处理关系</span>
+            <span class="qval good">0</span>
+          </div>
+          <div class="quality-item">
+            <i class="fa-regular fa-triangle-exclamation"></i>
+            <span class="qlabel">孤儿节点</span>
+            <span class="qval good">0</span>
+          </div>
+        </div>
+
+        <!-- Generation Bar -->
+        <div class="gen-bar">
+          <a href="#" class="gen-block active">一世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">二世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">三世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">四世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">五世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">六世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">七世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">八世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">九世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">十世</a>
+          <span class="arrow">→</span>
+          <a href="#" class="gen-block">十一世</a>
+        </div>
+
+        <div class="separator"></div>
+
+        <!-- Quick Actions -->
+        <div class="section-title">快捷操作</div>
+        <div class="action-grid">
+          <a href="editor.html#add" class="action-card">
+            <div class="icon-box"><i class="fa-regular fa-user-plus"></i></div>
+            <div class="action-text">
+              <h4>新增族人</h4>
+              <p>添加一位新的家族成员</p>
+            </div>
+          </a>
+          <a href="editor.html#relation" class="action-card">
+            <div class="icon-box"><i class="fa-regular fa-link"></i></div>
+            <div class="action-text">
+              <h4>登记关系</h4>
+              <p>建立亲子、配偶或出嗣关系</p>
+            </div>
+          </a>
+          <a href="validation.html" class="action-card">
+            <div class="icon-box"><i class="fa-regular fa-circle-check"></i></div>
+            <div class="action-text">
+              <h4>校验数据</h4>
+              <p>三层递进验证，检查数据完整性</p>
+            </div>
+          </a>
+          <a href="generate-output.html" class="action-card">
+            <div class="icon-box"><i class="fa-regular fa-file-lines"></i></div>
+            <div class="action-text">
+              <h4>生成输出</h4>
+              <p>将数据编译为 HTML 族谱</p>
+            </div>
+          </a>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="section-title">最近操作</div>
+        <div class="activity-list">
+          <div class="activity-item">
+            <span class="dot"></span>
+            生成输出 — 已生成 11 世 127 人的 HTML 族谱
+            <span class="time">今日 14:23</span>
+          </div>
+          <div class="activity-item">
+            <span class="dot"></span>
+            校验通过 — L1/L2/L3 全部通过，0 项错误
+            <span class="time">今日 11:07</span>
+          </div>
+          <div class="activity-item">
+            <span class="dot"></span>
+            更新族人 — 张守荣 的生平故事已补充
+            <span class="time">昨日 19:42</span>
+          </div>
+          <div class="activity-item">
+            <span class="dot"></span>
+            新增关系 — 文昇→文起 出嗣关系已登记
+            <span class="time">昨日 16:15</span>
+          </div>
+          <div class="activity-footer">
+            <a href="#">查看全部操作记录 →</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Empty State ═══ -->
+      <div class="state-empty">
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="num">0</div>
+            <div class="label">收录族人</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">0</div>
+            <div class="label">世代</div>
+          </div>
+          <div class="stat-card">
+            <div class="num">0</div>
+            <div class="label">关系记录</div>
+          </div>
+        </div>
+        <div class="empty-state">
+          <i class="fa-regular fa-compass"></i>
+          <h3>项目尚无可览数据</h3>
+          <p>请先通过左侧「数据管理」录入族人信息，或从备份导入项目数据。</p>
+        </div>
+      </div>
+
+      <!-- ═══ Loading State ═══ -->
+      <div class="state-loading">
+        <div class="stats-grid">
+          <div class="stat-card"><div class="shimmer shimmer-line w80"></div><div class="shimmer shimmer-line w40"></div></div>
+          <div class="stat-card"><div class="shimmer shimmer-line w80"></div><div class="shimmer shimmer-line w40"></div></div>
+          <div class="stat-card"><div class="shimmer shimmer-line w80"></div><div class="shimmer shimmer-line w40"></div></div>
+        </div>
+        <div class="empty-state">
+          <p>正在加载项目数据…</p>
+        </div>
+      </div>
+
+      <!-- ═══ Error State ═══ -->
+      <div class="state-error">
+        <div class="error-banner">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          <div>
+            <h4>项目数据加载失败</h4>
+            <p>无法读取 genealogy.yaml 或世代目录结构。请检查文件是否存在且格式正确。</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+</body>
+</html>

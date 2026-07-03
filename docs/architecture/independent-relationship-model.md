@@ -45,7 +45,7 @@ notes = "守荣从文昇出嗣给文起"
 | `spouse` | 配偶关系 | `person1`, `person2` |
 | `parent_child` | 基础亲子 | `parent`, `child` |
 | `adoption_out` | 出嗣 | `biological_parent`, `adoptive_parent`, `adoptive_child` |
-| `adoption` | 普通过继 | `adoptive_parent`, `adoptive_child` |
+| `adoption` | 普通过继 | `adoptive_parent`, `adoptive_child`（Base schema 校验时简化为 `parent`, `child`） |
 | `sibling` | 兄弟姐妹 | `person1`, `person2` (通常由共同父母推导，也可显式定义) |
 
 ## 4. 优势

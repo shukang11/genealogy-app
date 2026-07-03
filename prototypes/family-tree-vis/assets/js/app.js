@@ -6,7 +6,7 @@ let familyData;
 // Initialize the application
 document.addEventListener('DOMContentLoaded', async () => {
     try {
-        const response = await fetch('./assets/data/mock.json');
+        const response = await fetch('family-tree-vis/assets/data/mock.json');
         familyData = await response.json();
         initChart(familyData);
         setupEventListeners();

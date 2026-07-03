@@ -10,18 +10,18 @@
 
 ## 2. 技术栈清单 (Tech Stack)
 
-本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。
+本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/architecture/tech-stack.md`](./docs/architecture/tech-stack.md)。
 
-| 类别 | 技术选择 | 说明 |
-| :--- | :--- | :--- |
-| **Runtime** | Bun | JavaScript/TypeScript 运行时和包管理器 |
-| **Workspace** | Bun workspaces | `packages/*` 模式管理 4 个独立包 |
-| **CLI Framework** | cac + Ink (React) | 命令行界面和交互式终端组件 |
-| **Data Validation** | Zod | 运行时类型验证和模式定义 |
-| **Web Server** | Hono | 轻量级 Web 框架 |
-| **Templating** | React/JSX | HTML 生成模版引擎 |
-| **Configuration** | TOML (smol-toml) | 用户数据输入格式 |
-| **Testing** | bun:test | 内置测试框架 |
+| 类别 | 技术选择 |
+| :--- | :--- |
+| **Runtime** | Bun |
+| **Workspace** | Bun workspaces |
+| **CLI Framework** | cac + Ink (React) |
+| **Data Validation** | Zod |
+| **Web Server** | Hono |
+| **Templating** | React/JSX |
+| **Configuration** | TOML (smol-toml) |
+| **Testing** | bun:test |
 
 ## 3. 开发规范 (Development Guidelines)
 
@@ -47,6 +47,8 @@
 - **预览**: `genealogy web`
 
 ## 4. 上下文导航
-- **当前任务**: 请查阅 `docs/llm_ctx/active-tasks.md`
-- **架构决策**: 请查阅 `docs/llm_ctx/decisions.md`
-- **系统设计**: 请查阅 `docs/architecture/system-overview.md`
+
+- **当前任务**: `handoff/active.md`
+- **架构决策**: `handoff/ctx/decisions.md`
+- **系统设计**: `docs/architecture/system-overview.md`
+- **开始会话**: 先读 `AGENTS.md`，然后读 `handoff/active.md`

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>样例 — 生成输出</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/data-flow" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+
+    .main {
+      flex: 1;
+      padding: 2.5rem 3rem;
+      max-width: 960px;
+    }
+
+    .page-header {
+      margin-bottom: 2rem;
+    }
+
+    .page-header h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .page-header .meta {
+      font-size: 0.8rem;
+      color: #a0938a;
+      margin-top: 0.2rem;
+    }
+
+    /* ── Section Title ── */
+
+    .section-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #6b5e55;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.03em;
+    }
+
+    /* ── Config Card ── */
+
+    .config-card {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .config-row {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid #f0e6d8;
+    }
+
+    .config-row:last-child {
+      border-bottom: none;
+    }
+
+    .config-row .config-label {
+      font-size: 0.8rem;
+      color: #6b5e55;
+      min-width: 80px;
+    }
+
+    .config-row .config-value {
+      font-size: 0.85rem;
+      color: #3c3740;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .config-row .config-value i {
+      color: #b8a99c;
+      font-size: 0.75rem;
+    }
+
+    .config-tag {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.75rem;
+      color: #6b5e55;
+    }
+
+    .config-tag.active-tag {
+      background: #8b2500;
+      color: #fffcf8;
+    }
+
+    .theme-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.3rem 0.7rem;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      color: #6b5e55;
+      cursor: default;
+    }
+
+    .theme-option.selected {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+      color: #3c3740;
+      font-weight: 600;
+    }
+
+    /* ── Generate Button ── */
+
+    .gen-actions {
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-generate {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.5rem;
+      background: #8b2500;
+      color: #fffcf8;
+      border: none;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: default;
+      letter-spacing: 0.03em;
+    }
+
+    .btn-generate i {
+      font-size: 0.8rem;
+    }
+
+    .btn-generate:hover {
+      background: #c63f17;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.6rem 1.2rem;
+      background: #fffcf8;
+      color: #6b5e55;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      cursor: default;
+      margin-left: 0.75rem;
+    }
+
+    .btn-secondary i {
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    /* ── Output Preview ── */
+
+    .preview-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .preview-card {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+    }
+
+    .preview-card .card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid #f0e6d8;
+    }
+
+    .preview-card .card-header i {
+      font-size: 0.8rem;
+      color: #b8a99c;
+    }
+
+    .preview-card .card-header h4 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #3c3740;
+    }
+
+    .preview-card .card-header .count {
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: #a0938a;
+    }
+
+    /* ── Directory Tree ── */
+
+    .dir-tree {
+      font-family: "Menlo", "Consolas", "Courier New", monospace;
+      font-size: 0.78rem;
+      line-height: 1.8;
+      color: #6b5e55;
+    }
+
+    .dir-tree .dir {
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .dir-tree .file {
+      color: #6b5e55;
+      padding-left: 1.2rem;
+    }
+
+    .dir-tree .file i {
+      font-family: "Font Awesome 6 Free";
+      font-size: 0.65rem;
+      color: #b8a99c;
+      margin-right: 0.4rem;
+    }
+
+    .dir-tree .indent-1 { padding-left: 1.6rem; }
+    .dir-tree .indent-2 { padding-left: 3.2rem; }
+
+    .dir-tree .tree-line {
+      display: block;
+    }
+
+    /* ── HTML Thumbnail ── */
+
+    .thumb-html {
+      background: #f7f3ee;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      padding: 0.8rem;
+      font-size: 0.72rem;
+      line-height: 1.6;
+      color: #6b5e55;
+      min-height: 120px;
+    }
+
+    .thumb-html .thumb-title {
+      font-weight: 700;
+      color: #8b2500;
+      font-size: 0.8rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .thumb-html .thumb-meta {
+      color: #a0938a;
+      font-size: 0.7rem;
+    }
+
+    .thumb-html .thumb-body {
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .thumb-html .thumb-body .person-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.05rem 0;
+    }
+
+    .thumb-html .thumb-body .person-row .gen {
+      color: #b8a99c;
+    }
+
+    /* ── File List ── */
+
+    .file-list {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.6rem 1.25rem;
+      border-bottom: 1px solid #f0e6d8;
+      font-size: 0.8rem;
+      color: #6b5e55;
+    }
+
+    .file-item:last-child {
+      border-bottom: none;
+    }
+
+    .file-item i {
+      font-size: 0.75rem;
+      color: #b8a99c;
+      width: 1rem;
+      text-align: center;
+    }
+
+    .file-item .file-path {
+      color: #3c3740;
+    }
+
+    .file-item .file-size {
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: #a0938a;
+    }
+
+    /* ── Separator ── */
+
+    .separator {
+      height: 1px;
+      background: #e6ddd0;
+      margin: 1.5rem 0;
+    }
+
+/* ── States ── */
+
+.state-normal,
+.state-empty,
+.state-loading,
+.state-error { display: none; }
+
+.main[data-state="normal"] .state-normal { display: block; }
+.main[data-state="empty"]  .state-empty  { display: block; }
+.main[data-state="loading"] .state-loading { display: block; }
+.main[data-state="error"]  .state-error  { display: block; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+.shimmer-line { height: 1rem; margin-bottom: 0.5rem; width: 80%; }
+.shimmer-line.w40 { width: 40%; }
+.shimmer-line.w60 { width: 60%; }
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: #a0938a;
+}
+
+.empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; }
+.empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
+.empty-state p { font-size: 0.8rem; color: #b8a99c; }
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #fdf0ee;
+  border: 1px solid #dcc0bc;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+
+.error-banner i { font-size: 1rem; color: #b83a30; margin-top: 0.1rem; }
+.error-banner h4 { font-size: 0.85rem; font-weight: 600; color: #b83a30; margin-bottom: 0.15rem; }
+.error-banner p { font-size: 0.78rem; color: #8b5a50; }
+
+.progress-bar {
+  height: 4px;
+  background: #e6ddd0;
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 0.75rem;
+}
+
+.progress-bar .fill {
+  height: 100%;
+  width: 60%;
+  background: #8b2500;
+  border-radius: 2px;
+  animation: progress-indeterminate 2s ease-in-out infinite;
+}
+
+@keyframes progress-indeterminate {
+  0% { width: 0%; margin-left: 0; }
+  50% { width: 60%; }
+  100% { width: 0%; margin-left: 100%; }
+}
+
+    /* ── Mobile ── */
+
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .preview-grid { grid-template-columns: 1fr; }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">
+          <i class="fa-regular fa-compass"></i> 总览
+        </a>
+        <a href="persons.html">
+          <i class="fa-regular fa-users"></i> 族人
+        </a>
+        <a href="family-tree-vis/index.html">
+          <i class="fa-regular fa-tree"></i> 世系图
+        </a>
+        <a href="editor.html">
+          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+        </a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html">
+            <i class="fa-regular fa-circle-check"></i> 校验
+          </a>
+          <a href="generate-output.html" class="active">
+            <i class="fa-regular fa-file-lines"></i> 生成
+          </a>
+          <a href="settings.html">
+            <i class="fa-regular fa-gear"></i> 项目设置
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md">
+          <i class="fa-regular fa-book"></i> 文档
+        </a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+
+      <div class="page-header">
+        <h2>生成输出</h2>
+        <div class="meta">将编纂数据编译为可发布的 HTML 族谱</div>
+      </div>
+
+      <!-- ═══ Normal ═══ -->
+      <div class="state-normal">
+        <div class="section-title">生成配置</div>
+        <div class="config-card">
+          <div class="config-row">
+            <span class="config-label">输出目录</span>
+            <span class="config-value"><i class="fa-regular fa-folder"></i> output/</span>
+            <span class="config-tag">可配置</span>
+          </div>
+          <div class="config-row">
+            <span class="config-label">主题</span>
+            <span class="config-value">
+              <span class="theme-option selected"><i class="fa-regular fa-leaf"></i> 古典</span>
+              <span class="theme-option"><i class="fa-regular fa-window-maximize"></i> 现代</span>
+            </span>
+          </div>
+          <div class="config-row">
+            <span class="config-label">包含内容</span>
+            <span class="config-value">
+              <span class="config-tag active-tag">世系图</span>
+              <span class="config-tag active-tag">族人名录</span>
+              <span class="config-tag active-tag">生平故事</span>
+              <span class="config-tag">附录</span>
+            </span>
+          </div>
+        </div>
+        <div class="gen-actions">
+          <button class="btn-generate"><i class="fa-regular fa-file-lines"></i> 生成输出</button>
+          <button class="btn-secondary" disabled><i class="fa-regular fa-rotate"></i> 重新生成</button>
+        </div>
+        <div class="section-title">输出预览</div>
+        <div class="preview-grid">
+          <div class="preview-card">
+            <div class="card-header"><i class="fa-regular fa-folder-tree"></i><h4>目录结构</h4><span class="count">12 个文件</span></div>
+            <div class="dir-tree">
+              <span class="tree-line"><span class="dir">output/</span></span>
+              <span class="tree-line indent-1"><i class="fa-regular fa-file"></i> index.html</span>
+              <span class="tree-line indent-1"><span class="dir">pages/</span></span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> intro.html</span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> tree.html</span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> roster.html</span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> stories.html</span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> appendix.html</span>
+              <span class="tree-line indent-1"><span class="dir">assets/</span></span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> style.css</span>
+              <span class="tree-line indent-2"><i class="fa-regular fa-file"></i> cover.jpg</span>
+            </div>
+          </div>
+          <div class="preview-card">
+            <div class="card-header"><i class="fa-regular fa-eye"></i><h4>index.html 预览</h4><span class="count">缩略</span></div>
+            <div class="thumb-html">
+              <div class="thumb-title">样例张氏族谱</div>
+              <div class="thumb-meta">续修于丙午年 · 十一世 · 一百二十七人</div>
+              <div class="thumb-body">
+                <div class="person-row"><span>一世 张守荣</span><span class="gen">配王氏·子二</span></div>
+                <div class="person-row"><span>二世 张文昇</span><span class="gen">配李氏·子三</span></div>
+                <div class="person-row"><span>二世 张文起</span><span class="gen">出嗣文昇</span></div>
+                <div class="person-row"><span>三世 张廷璧</span><span class="gen">配赵氏·子二</span></div>
+                <div class="person-row"><span>...</span><span class="gen"></span></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="section-title">输出文件列表</div>
+        <div class="file-list">
+          <div class="file-item"><i class="fa-regular fa-file-lines"></i><span class="file-path">output/index.html</span><span class="file-size">42 KB</span></div>
+          <div class="file-item"><i class="fa-regular fa-file-lines"></i><span class="file-path">output/pages/intro.html</span><span class="file-size">8 KB</span></div>
+          <div class="file-item"><i class="fa-regular fa-file-lines"></i><span class="file-path">output/pages/tree.html</span><span class="file-size">24 KB</span></div>
+          <div class="file-item"><i class="fa-regular fa-file-lines"></i><span class="file-path">output/pages/roster.html</span><span class="file-size">56 KB</span></div>
+          <div class="file-item"><i class="fa-regular fa-file-lines"></i><span class="file-path">output/pages/stories.html</span><span class="file-size">18 KB</span></div>
+          <div class="file-item"><i class="fa-regular fa-file-lines"></i><span class="file-path">output/assets/style.css</span><span class="file-size">6 KB</span></div>
+        </div>
+      </div>
+
+      <!-- ═══ Empty (no generation yet) ═══ -->
+      <div class="state-empty">
+        <div class="empty-state">
+          <i class="fa-regular fa-file-lines"></i>
+          <h3>尚未生成输出</h3>
+          <p>配置完成后点击"生成输出"按钮编译族谱数据。</p>
+        </div>
+      </div>
+
+      <!-- ═══ Loading (generating) ═══ -->
+      <div class="state-loading">
+        <div class="config-card">
+          <div class="shimmer shimmer-line"></div>
+          <div class="shimmer shimmer-line w60"></div>
+        </div>
+        <div class="progress-bar"><div class="fill"></div></div>
+        <div class="empty-state">
+          <p>正在编译数据，请稍候…</p>
+        </div>
+      </div>
+
+      <!-- ═══ Error ═══ -->
+      <div class="state-error">
+        <div class="error-banner">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          <div>
+            <h4>生成失败</h4>
+            <p>数据校验未通过或磁盘空间不足。请先运行校验修复问题，然后重试。</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+</html>

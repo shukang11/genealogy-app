@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>样例 — 族人</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/database-schema" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+
+    .main {
+      flex: 1;
+      padding: 2.5rem 3rem;
+      max-width: 960px;
+    }
+    .page-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+
+    .page-header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .page-header-left h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .page-header-left .meta {
+      font-size: 0.8rem;
+      color: #a0938a;
+      margin-top: 0.2rem;
+    }
+
+    .page-header-left .meta span {
+      margin-right: 1rem;
+    }
+
+    .page-header-left .meta .tag {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      color: #6b5e55;
+      margin-right: 0.5rem;
+    }
+
+    .page-header-left .meta .num-em {
+      font-size: 1.75rem;
+      font-weight: 700;
+      color: #8b2500;
+      font-feature-settings: "tnum";
+      line-height: 1;
+    }
+    /* ── Search ── */
+
+    .search-bar {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 0.6rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      width: 260px;
+    }
+
+    .search-bar i {
+      color: #b8a99c;
+      font-size: 0.85rem;
+    }
+
+    .search-bar input {
+      border: none;
+      background: none;
+      font-family: inherit;
+      font-size: 0.8rem;
+      color: #3c3740;
+      outline: none;
+      flex: 1;
+    }
+
+    .search-bar input::placeholder {
+      color: #cbb7a4;
+    }
+
+
+    .add-btn {
+      padding: 0.5rem 1rem;
+      border: 1px solid #8b2500;
+      color: #8b2500;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .add-btn:hover {
+      background: #8b2500;
+      color: #fff;
+    }
+    /* ── Gen Filter Tabs ── */
+
+    .gen-filter {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 1.25rem;
+      flex-wrap: wrap;
+    }
+
+    .gen-filter .f-label {
+      font-size: 0.75rem;
+      color: #a0938a;
+      margin-right: 0.3rem;
+    }
+
+    .gen-block {
+      padding: 0.3rem 0.7rem;
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      color: #6b5e55;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+      text-decoration: none;
+    }
+
+    .gen-block:hover {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+    }
+
+    .gen-block.active {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+      color: #3c3740;
+      font-weight: 600;
+    }
+
+    /* ── Persons Table ── */
+
+    .person-table {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .person-table th {
+      text-align: left;
+      padding: 0.7rem 1.25rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #a0938a;
+      letter-spacing: 0.05em;
+      border-bottom: 1px solid #e6ddd0;
+    }
+
+    .person-table td {
+      padding: 0.7rem 1.25rem;
+      font-size: 0.8rem;
+      color: #3c3740;
+      border-bottom: 1px solid #f0e6d8;
+    }
+
+    .person-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .person-table tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .person-table tr:hover {
+      background: #fcf8f2;
+    }
+
+    .person-table .name-cell {
+      font-weight: 600;
+      color: #3c3740;
+    }
+
+    .person-table .name-cell .zi {
+      font-weight: 400;
+      color: #a0938a;
+      font-size: 0.75rem;
+      margin-left: 0.4rem;
+    }
+
+    .person-table .gen-badge {
+      display: inline-block;
+      padding: 0.1rem 0.45rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      color: #6b5e55;
+    }
+
+    .person-table .gender-m {
+      color: #3c6b8a;
+    }
+
+    .person-table .gender-f {
+      color: #b85a6a;
+    }
+
+    .person-table .lifespan {
+      font-size: 0.75rem;
+      color: #6b5e55;
+    }
+
+    .person-table .lifespan .year {
+      font-feature-settings: "tnum";
+    }
+
+    .person-table .lifespan .sep {
+      color: #d6c9bc;
+      margin: 0 0.2rem;
+    }
+
+/* ── States ── */
+
+.state-normal,
+.state-empty,
+.state-loading { display: none; }
+
+.main[data-state="normal"] .state-normal { display: block; }
+.main[data-state="empty"]  .state-empty  { display: block; }
+.main[data-state="loading"] .state-loading { display: block; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+.shimmer-row { height: 2.5rem; margin-bottom: 0.25rem; width: 100%; }
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+}
+
+.empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; display:block; }
+.empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
+.empty-state p { font-size: 0.8rem; color: #b8a99c; }
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: #6b5e55;
+}
+
+.pagination .page-btn {
+  padding: 0.25rem 0.6rem;
+  border: 1px solid #e6ddd0;
+  border-radius: 4px;
+  background: #fffcf8;
+  cursor: pointer;
+  color: #6b5e55;
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.pagination .page-btn:hover { background: #f0e6d8; }
+.pagination .page-btn.active { background: #f0e6d8; color: #8b2500; font-weight:600; }
+
+.person-table tbody tr { cursor: pointer; transition: background 0.12s; }
+.person-table tbody tr:hover { background: #fcf8f2; }
+
+    /* ── Separator ── */
+
+    .separator {
+      height: 1px;
+      background: #e6ddd0;
+      margin: 1.5rem 0;
+    }
+
+    /* ── Mobile ── */
+
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+
+      .page-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.75rem;
+      }
+
+      .page-header-right {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+      }
+
+      .search-bar {
+        width: 100%;
+      }
+
+      .page-header-right .add-btn {
+        justify-content: center;
+      }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">
+          <i class="fa-regular fa-compass"></i> 总览
+        </a>
+        <a href="persons.html" class="active">
+          <i class="fa-regular fa-users"></i> 族人
+        </a>
+        <a href="family-tree-vis/index.html">
+          <i class="fa-regular fa-tree"></i> 世系图
+        </a>
+        <a href="editor.html">
+          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+        </a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html">
+            <i class="fa-regular fa-circle-check"></i> 校验
+          </a>
+          <a href="generate-output.html">
+            <i class="fa-regular fa-file-lines"></i> 生成
+          </a>
+          <a href="settings.html">
+            <i class="fa-regular fa-gear"></i> 项目设置
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md">
+          <i class="fa-regular fa-book"></i> 文档
+        </a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+      <div class="page-header">
+        <div class="page-header-left">
+          <h2>族人</h2>
+          <div class="meta">
+            <span>收录 <span class="num-em" id="personCount">127</span> 人 · 凡 <span class="num-em">11</span> 世</span>
+            <span class="tag">张氏</span>
+          </div>
+        </div>
+        <div class="page-header-right">
+          <div class="search-bar">
+            <i class="fa-regular fa-magnifying-glass"></i>
+            <input type="text" id="searchInput" placeholder="按姓名、字号检索…" oninput="filterTable()">
+          </div>
+          <a href="editor.html#add" class="add-btn"><i class="fa-regular fa-plus"></i> 新增族人</a>
+        </div>
+      </div>
+      <div class="gen-filter">
+        <span class="f-label">世代：</span>
+        <a href="#" class="gen-block active" data-gen="all" onclick="return filterGen(this,'all')">全部</a>
+        <a href="#" class="gen-block" data-gen="1" onclick="return filterGen(this,'1')">1 世</a>
+        <a href="#" class="gen-block" data-gen="2" onclick="return filterGen(this,'2')">2 世</a>
+        <a href="#" class="gen-block" data-gen="3" onclick="return filterGen(this,'3')">3 世</a>
+        <a href="#" class="gen-block" data-gen="4" onclick="return filterGen(this,'4')">4 世</a>
+        <a href="#" class="gen-block" data-gen="5" onclick="return filterGen(this,'5')">5 世</a>
+        <a href="#" class="gen-block" data-gen="6" onclick="return filterGen(this,'6')">6 世</a>
+        <a href="#" class="gen-block" data-gen="7" onclick="return filterGen(this,'7')">7 世</a>
+        <a href="#" class="gen-block" data-gen="8" onclick="return filterGen(this,'8')">8 世</a>
+        <a href="#" class="gen-block" data-gen="9" onclick="return filterGen(this,'9')">9 世</a>
+        <a href="#" class="gen-block" data-gen="10" onclick="return filterGen(this,'10')">10 世</a>
+      </div>
+      <div class="state-normal">
+        <table class="person-table">
+          <thead><tr><th>姓名</th><th>世代</th><th>性别</th><th>生卒年</th></tr></thead>
+          <tbody id="personTableBody"></tbody>
+        </table>
+        <div id="pagination" class="pagination"></div>
+      </div>
+      <div class="state-empty">
+        <div class="empty-state">
+          <i class="fa-regular fa-users-slash"></i>
+          <h3>无匹配结果</h3>
+          <p>尝试修改搜索条件或选择其他世代。</p>
+        </div>
+      </div>
+      <div class="state-loading">
+        <div class="shimmer shimmer-row"></div>
+        <div class="shimmer shimmer-row"></div>
+        <div class="shimmer shimmer-row"></div>
+        <div class="shimmer shimmer-row"></div>
+        <div class="shimmer shimmer-row"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  var people = [
+    {name:"张仕权", zi:"字执中", gen:1, gender:"男", birth:1368, death:1432},
+    {name:"张廷璧", zi:"字伯温", gen:2, gender:"男", birth:1392, death:1467},
+    {name:"张应奎", zi:"字文举", gen:3, gender:"男", birth:1418, death:1495},
+    {name:"张宗礼", zi:"字守敬", gen:4, gender:"男", birth:1453, death:1521},
+    {name:"张明远", zi:"字德辉", gen:5, gender:"男", birth:1487, death:1554},
+    {name:"张思贤", zi:"字希圣", gen:6, gender:"男", birth:1522, death:1598},
+    {name:"张玉贞", zi:"字淑和", gen:6, gender:"女", birth:1530, death:1601},
+    {name:"张克勤", zi:"字勉之", gen:7, gender:"男", birth:1558, death:1624},
+    {name:"张世泽", zi:"字润民", gen:8, gender:"男", birth:1590, death:1656},
+    {name:"张维翰", zi:"字藩臣", gen:9, gender:"男", birth:1625, death:1700},
+    {name:"张秉正", zi:"字端甫", gen:10, gender:"男", birth:1658, death:1724},
+  ];
+  var curGen="all", curPage=1, perPage=8;
+  function render(){
+    var q=(document.getElementById("searchInput").value||"").trim().toLowerCase();
+    var f=people.filter(function(p){
+      if(curGen!=="all"&&p.gen!==parseInt(curGen))return false;
+      if(q&&p.name.indexOf(q)===-1&&(p.zi||"").indexOf(q)===-1)return false;
+      return true;
+    });
+    var tp=Math.ceil(f.length/perPage)||1;
+    if(curPage>tp)curPage=tp;
+    var start=(curPage-1)*perPage,page=f.slice(start,start+perPage);
+    var main=document.querySelector(".main");
+    if(page.length===0){main.setAttribute("data-state","empty");return;}
+    main.setAttribute("data-state","normal");
+    var tbody=document.getElementById("personTableBody");
+    tbody.innerHTML="";
+    for(var i=0;i<page.length;i++){
+      var p=page[i];
+      tbody.innerHTML+='<tr onclick="location.href=\'person-detail.html\'">'
+        +'<td class="name-cell">'+p.name+' <span class="zi">'+p.zi+'</span></td>'
+        +'<td><span class="gen-badge">'+p.gen+' 世</span></td>'
+        +'<td class="'+(p.gender==="男"?"gender-m":"gender-f")+'"><i class="fa-regular '+(p.gender==="男"?"fa-mars":"fa-venus")+'"></i> '+p.gender+'</td>'
+        +'<td class="lifespan"><span class="year">'+p.birth+'</span><span class="sep">—</span><span class="year">'+p.death+'</span></td></tr>';
+    }
+    var pagi=document.getElementById("pagination");
+    if(tp<=1){pagi.innerHTML="";return;}
+    var html='<span style="font-size:0.75rem;color:#a0938a;">第 '+curPage+' / '+tp+' 页</span>';
+    for(var j=1;j<=tp;j++){
+      html+='<a href="#" class="page-btn'+(j===curPage?" active":"")+'" onclick="curPage='+j+';render();return false;">'+j+'</a>';
+    }
+    pagi.innerHTML=html;
+    document.getElementById("personCount").textContent=f.length;
+  }
+  function filterGen(el,gen){
+    var tabs=document.querySelectorAll(".gen-filter .gen-block");
+    for(var i=0;i<tabs.length;i++)tabs[i].classList.remove("active");
+    el.classList.add("active");curGen=gen;curPage=1;render();return false;
+  }
+  function filterTable(){curPage=1;render();}
+  render();
+  </script>
+</body>
+</html>

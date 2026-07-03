@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>张守荣 — 族人详情 | 样例</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/database-schema" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+
+    .main {
+      flex: 1;
+      padding: 2.5rem 3rem;
+      max-width: 960px;
+    }
+
+    /* ── Back Link ── */
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: #8b2500;
+      text-decoration: none;
+      margin-bottom: 1rem;
+    }
+
+    .back-link:hover {
+      color: #c63f17;
+    }
+
+    .back-link i {
+      font-size: 0.7rem;
+    }
+
+    /* ── Person Header ── */
+
+    .person-header {
+      margin-bottom: 1.5rem;
+    }
+
+    .person-header .name-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .person-header .name {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .person-header .zi {
+      font-size: 1rem;
+      color: #6b5e55;
+      font-weight: 400;
+    }
+
+    .person-header .life {
+      font-size: 0.85rem;
+      color: #a0938a;
+      margin-top: 0.15rem;
+    }
+
+    .person-header .id-tag {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      color: #6b5e55;
+      font-family: "SF Mono", "Cascadia Code", "Consolas", monospace;
+      margin-top: 0.3rem;
+    }
+
+    /* ── Card ── */
+
+    .card {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 6px;
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .card-title {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #6b5e55;
+      margin-bottom: 0.75rem;
+      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card-title i {
+      color: #b8a99c;
+      font-size: 0.75rem;
+    }
+
+    /* ── Info Grid ── */
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 0.3rem 1.5rem;
+      font-size: 0.85rem;
+    }
+
+    .info-grid .info-label {
+      color: #a0938a;
+      white-space: nowrap;
+    }
+
+    .info-grid .info-value {
+      color: #3c3740;
+    }
+
+    .info-grid .info-value .story {
+      margin-top: 0.3rem;
+      line-height: 1.75;
+      color: #3c3740;
+    }
+
+    /* ── Separator ── */
+
+    .separator {
+      height: 1px;
+      background: #e6ddd0;
+      margin: 0 0 1.5rem;
+    }
+
+    /* ── Relations ── */
+
+    .relation-section {
+      margin-bottom: 1.5rem;
+    }
+
+    .relation-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .relation-section .relation-label {
+      font-size: 0.75rem;
+      color: #8b2500;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .relation-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #f0e6d8;
+      font-size: 0.85rem;
+    }
+
+    .relation-item:last-child {
+      border-bottom: none;
+    }
+
+    .relation-item .rel-name {
+      color: #3c3740;
+      font-weight: 500;
+    }
+
+    .relation-item .rel-name a {
+      color: #8b2500;
+      text-decoration: none;
+    }
+
+    .relation-item .rel-name a:hover {
+      text-decoration: underline;
+    }
+
+    .relation-item .rel-meta {
+      color: #a0938a;
+      font-size: 0.75rem;
+      margin-left: auto;
+    }
+
+    .relation-item .rel-tag {
+      display: inline-block;
+      padding: 0.05rem 0.4rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.65rem;
+      color: #6b5e55;
+    }
+
+    /* ── Two-column detail layout ── */
+
+    .detail-columns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+
+/* ── States ── */
+
+.state-normal,
+.state-empty,
+.state-loading,
+.state-error { display: none; }
+
+.main[data-state="normal"] .state-normal { display: block; }
+.main[data-state="empty"]  .state-empty  { display: block; }
+.main[data-state="loading"].state-loading { display: block; }
+.main[data-state="error"]  .state-error  { display: block; }
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+  border-radius: 4px;
+}
+
+.shimmer-card {
+  height: 200px;
+  margin-bottom: 1.5rem;
+}
+
+.error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #fdf0ee;
+  border: 1px solid #dcc0bc;
+  border-radius: 6px;
+  margin-bottom: 1.5rem;
+}
+
+.error-banner i {
+  font-size: 1rem;
+  color: #b83a30;
+  margin-top: 0.1rem;
+}
+
+.error-banner h4 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #b83a30;
+  margin-bottom: 0.15rem;
+}
+
+.error-banner p {
+  font-size: 0.78rem;
+  color: #8b5a50;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 3rem 1.5rem;
+  color: #a0938a;
+}
+
+.empty-state i {
+  font-size: 2rem;
+  color: #d6c9bc;
+  margin-bottom: 0.75rem;
+}
+
+.empty-state p {
+  font-size: 0.8rem;
+  color: #b8a99c;
+}
+
+    /* ── Mobile ── */
+
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .detail-columns { grid-template-columns: 1fr; }
+      .info-grid { grid-template-columns: 1fr; gap: 0.15rem; }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">
+          <i class="fa-regular fa-compass"></i> 总览
+        </a>
+        <a href="persons.html" class="active">
+          <i class="fa-regular fa-users"></i> 族人
+        </a>
+        <a href="family-tree-vis/index.html">
+          <i class="fa-regular fa-tree"></i> 世系图
+        </a>
+        <a href="editor.html">
+          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+        </a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html">
+            <i class="fa-regular fa-circle-check"></i> 校验
+          </a>
+          <a href="generate-output.html">
+            <i class="fa-regular fa-file-lines"></i> 生成
+          </a>
+          <a href="settings.html">
+            <i class="fa-regular fa-gear"></i> 项目设置
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md">
+          <i class="fa-regular fa-book"></i> 文档
+        </a>
+      </div>
+    </aside>
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+
+      <!-- ═══ Normal ═══ -->
+      <div class="state-normal">
+        <a href="persons.html" class="back-link"><i class="fa-regular fa-arrow-left"></i> 族人列表</a>
+        <div class="person-header">
+          <div class="name-row">
+            <span class="name">张守荣</span>
+            <span class="zi">字华之</span>
+          </div>
+          <div class="life">咸丰五年–民国十五年（1855–1926）</div>
+          <span class="id-tag">gen03_shourong_001</span>
+        </div>
+        <div class="detail-columns">
+          <div class="card">
+            <div class="card-title"><i class="fa-regular fa-address-card"></i> 基本信息</div>
+            <div class="info-grid">
+              <span class="info-label">ID</span><span class="info-value">gen03_shourong_001</span>
+              <span class="info-label">世代</span><span class="info-value">第三世（gen03）</span>
+              <span class="info-label">性别</span><span class="info-value">男</span>
+              <span class="info-label">排行</span><span class="info-value">长子</span>
+              <span class="info-label">字</span><span class="info-value">华之</span>
+              <span class="info-label">生卒</span><span class="info-value">咸丰五年八月初三 · 民国十五年十一月廿一</span>
+              <span class="info-label">生平</span>
+              <span class="info-value"><div class="story">守荣公自幼勤学，年十六入县学，后以塾师为业。同治年间主修族谱三修本，考校世系，补录散佚，族谱始得完备。公性敦厚，邻里称善，晚年设塾于本村，从学者众。殁葬于祖茔之右侧。</div></span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title"><i class="fa-regular fa-people-arrows"></i> 亲属关系</div>
+            <div class="relation-section">
+              <div class="relation-label"><i class="fa-regular fa-arrow-up"></i> 父母</div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">张瑞庭</a></span><span class="rel-tag">父</span><span class="rel-meta">第二世 · 样例张氏</span></div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">李孺人</a></span><span class="rel-tag">母</span><span class="rel-meta">第二世 · 张门李氏</span></div>
+            </div>
+            <div class="separator"></div>
+            <div class="relation-section">
+              <div class="relation-label"><i class="fa-regular fa-ring"></i> 配偶</div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">王孺人</a></span><span class="rel-tag">妻</span><span class="rel-meta">咸丰七年–民国五年（1857–1916）</span></div>
+            </div>
+            <div class="separator"></div>
+            <div class="relation-section">
+              <div class="relation-label"><i class="fa-regular fa-arrow-down"></i> 子女</div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">张世襄</a></span><span class="rel-tag">长子</span><span class="rel-meta">第四世 · 光绪三年生</span></div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">张世宏</a></span><span class="rel-tag">次子</span><span class="rel-meta">第四世 · 光绪五年生</span></div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">张世英</a></span><span class="rel-tag">三子</span><span class="rel-meta">第四世 · 光绪十年生</span></div>
+              <div class="relation-item"><span class="rel-name"><a href="person-detail.html">张世芳</a></span><span class="rel-tag">长女</span><span class="rel-meta">第四世 · 光绪十三年生</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Not Found (empty) ═══ -->
+      <div class="state-empty">
+        <div class="empty-state">
+          <i class="fa-regular fa-user-slash"></i>
+          <p>未找到此人 · 该 ID 不存在或数据已移除。</p>
+          <a href="persons.html" class="back-link" style="justify-content:center;margin-top:1rem;"><i class="fa-regular fa-arrow-left"></i> 返回族人列表</a>
+        </div>
+      </div>
+
+      <!-- ═══ Loading ═══ -->
+      <div class="state-loading">
+        <div class="shimmer shimmer-card"></div>
+        <div class="detail-columns">
+          <div class="shimmer shimmer-card"></div>
+          <div class="shimmer shimmer-card"></div>
+        </div>
+      </div>
+
+      <!-- ═══ Error ═══ -->
+      <div class="state-error">
+        <div class="error-banner">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          <div>
+            <h4>无法加载族人详情</h4>
+            <p>数据文件读取失败。请检查世代目录与 persons.toml 是否完整。</p>
+          </div>
+        </div>
+      </div>
+
+    </main>
+
+</body>
+</html>
