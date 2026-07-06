@@ -45,9 +45,10 @@ bun run ../packages/cli/src/main.tsx validate
 
 # 生成 HTML
 bun run ../packages/cli/src/main.tsx generate
-
 # 启动预览服务器
-bun run ../packages/cli/src/main.tsx web
+
+
+bun run ../packages/cli/src/main.tsx serve
 ```
 
 如果已创建全局链接（推荐）：
@@ -56,7 +57,7 @@ genealogy --help
 genealogy init my_project
 genealogy validate
 genealogy generate
-genealogy web
+genealogy serve
 ```
 
 ## 项目结构
