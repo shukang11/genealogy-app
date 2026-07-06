@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>样例 — 世系图</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/independent-relationship-model" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    /* ── Layout ── */
+    .app {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px;
+      background: #fffcf8;
+      border-right: 1px solid #e6ddd0;
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand {
+      padding: 0 1.5rem 1.5rem;
+      border-bottom: 1px solid #e6ddd0;
+      margin-bottom: 1rem;
+    }
+
+    .sidebar-brand h1 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #8b2500;
+      letter-spacing: 0.08em;
+    }
+
+    .sidebar-brand p {
+      font-size: 0.7rem;
+      color: #a0938a;
+      letter-spacing: 0.1em;
+      margin-top: 0.15rem;
+    }
+
+    .sidebar nav {
+      flex: 1;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar nav a {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: #6b5e55;
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i {
+      width: 1rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #b8a99c;
+    }
+
+    .sidebar nav a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    .sidebar nav a.active {
+      background: #f0e6d8;
+      color: #8b2500;
+      font-weight: 600;
+    }
+
+    .sidebar nav a.active i {
+      color: #8b2500;
+    }
+
+    .sidebar-section {
+      margin-top: 1.5rem;
+      padding: 0 0.75rem;
+    }
+
+    .sidebar-section .label {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: #b8a99c;
+      padding: 0 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer {
+      padding: 0.75rem;
+      margin-top: auto;
+      border-top: 1px solid #e6ddd0;
+    }
+
+    .sidebar-footer a {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.4rem 0.75rem;
+      color: #a0938a;
+      text-decoration: none;
+      font-size: 0.75rem;
+      border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover {
+      background: #efe8df;
+      color: #3c3740;
+    }
+
+    /* ── Main ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* ── Page Header ── */
+    .page-header {
+      padding: 1.25rem 2rem;
+      border-bottom: 1px solid #e6ddd0;
+      background: #f7f3ee;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .page-header h2 {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: #3c3740;
+      letter-spacing: 0.04em;
+    }
+
+    .page-header .meta {
+      font-size: 0.8rem;
+      color: #a0938a;
+    }
+
+    .page-header .meta span {
+      margin-right: 1rem;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .header-right .search-box {
+      position: relative;
+    }
+
+    .header-right .search-box input {
+      background: #fffcf8;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      padding: 0.4rem 0.75rem 0.4rem 2rem;
+      font-size: 0.78rem;
+      color: #3c3740;
+      font-family: inherit;
+      width: 200px;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .header-right .search-box input:focus {
+      border-color: #cbb7a4;
+    }
+
+    .header-right .search-box input::placeholder {
+      color: #b8a99c;
+    }
+
+    .header-right .search-box i {
+      position: absolute;
+      left: 0.6rem;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.7rem;
+      color: #b8a99c;
+    }
+
+    /* ── Toolbar ── */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 2rem;
+      background: #fffcf8;
+      border-bottom: 1px solid #e6ddd0;
+      flex-shrink: 0;
+    }
+
+    .toolbar .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .toolbar .btn-group + .btn-group {
+      margin-left: 0.75rem;
+      padding-left: 0.75rem;
+      border-left: 1px solid #e6ddd0;
+    }
+
+    .toolbar .btn {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.3rem 0.6rem;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      color: #6b5e55;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .toolbar .btn i {
+      font-size: 0.65rem;
+      color: #b8a99c;
+    }
+
+    .toolbar .btn:hover {
+      background: #efe8df;
+      border-color: #e6ddd0;
+    }
+
+    .toolbar .btn:active {
+      background: #e6ddd0;
+    }
+
+    .toolbar .legend-sep {
+      height: 1.2rem;
+      width: 1px;
+      background: #e6ddd0;
+      margin: 0 0.5rem;
+    }
+
+    .toolbar .legend {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-left: auto;
+      font-size: 0.7rem;
+      color: #6b5e55;
+    }
+
+    .toolbar .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .toolbar .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid #d6c9bc;
+    }
+
+    .toolbar .legend-dot.male { background: #d0dae8; border-color: #a0b4cc; }
+    .toolbar .legend-dot.female { background: #f0d8da; border-color: #d4a0a6; }
+    .toolbar .legend-dot.root { background: transparent; border-color: #8b2500; border-width: 2px; }
+    .toolbar .legend-dot.adopted { background: transparent; border-color: #b8a99c; border-style: dashed; }
+
+    /* ── Tree Container ── */
+    .tree-container {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background: #f7f3ee;
+      min-height: 300px;
+    }
+
+    .tree-container svg {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+
+    /* ── D3 Node Cards ── */
+    .node-card {
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .node-card:hover .card-rect {
+      stroke: #8b2500 !important;
+      stroke-width: 1.5;
+    }
+
+    .node-card .card-rect {
+      fill: #fffcf8;
+      stroke: #e6ddd0;
+      stroke-width: 1;
+      rx: 6;
+      ry: 6;
+      transition: stroke 0.12s, stroke-width 0.12s;
+    }
+
+    .node-card .card-rect.male {
+      stroke: #d0dae8;
+    }
+
+    .node-card .card-rect.female {
+      stroke: #f0d8da;
+    }
+
+    .node-card .card-rect.root {
+      stroke: #8b2500;
+      stroke-width: 2;
+    }
+
+    .node-card .card-rect.adopted {
+      stroke-dasharray: 5 3;
+    }
+
+    .node-card .name-text {
+      fill: #3c3740;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+    }
+
+    .node-card .life-text {
+      fill: #a0938a;
+      font-size: 10px;
+      font-family: inherit;
+    }
+
+    .node-card .gender-icon {
+      font-family: "Segoe UI", sans-serif;
+      font-size: 11px;
+    }
+
+    .node-card .order-tag rect {
+      fill: #f0e6d8;
+      rx: 3;
+      ry: 3;
+    }
+
+    .node-card .order-tag text {
+      fill: #6b5e55;
+      font-size: 9px;
+      font-family: inherit;
+    }
+
+    /* ── Tree Links ── */
+    .tree-link {
+      fill: none;
+      stroke: #d6c9bc;
+      stroke-width: 1.5;
+    }
+
+    /* ── Spouse Link ── */
+    .spouse-link {
+      fill: none;
+      stroke: #b8a99c;
+      stroke-width: 1;
+      stroke-dasharray: 3 2;
+    }
+
+    /* ── Node opacity transition (search) ── */
+    .node-group {
+      transition: opacity 0.3s;
+    }
+
+    .node-group.hidden {
+      opacity: 0.12;
+    }
+
+    /* ── Detail Panel ── */
+    .detail-panel {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 320px;
+      height: 100%;
+      background: #fffcf8;
+      border-left: 1px solid #e6ddd0;
+      transform: translateX(100%);
+      transition: transform 0.25s ease;
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .detail-panel.open {
+      transform: translateX(0);
+    }
+
+    .detail-panel .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid #e6ddd0;
+    }
+
+    .detail-panel .panel-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #3c3740;
+    }
+
+    .detail-panel .panel-close {
+      background: none;
+      border: none;
+      font-size: 1rem;
+      color: #b8a99c;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 4px;
+      transition: background 0.12s;
+    }
+
+    .detail-panel .panel-close:hover {
+      background: #efe8df;
+      color: #6b5e55;
+    }
+
+    .detail-panel .panel-body {
+      padding: 1.25rem;
+      flex: 1;
+    }
+
+    .detail-panel .detail-grid {
+      display: grid;
+      grid-template-columns: 80px 1fr;
+      gap: 0.4rem 0.75rem;
+      font-size: 0.8rem;
+    }
+
+    .detail-panel .detail-grid .label {
+      color: #a0938a;
+      font-size: 0.72rem;
+    }
+
+    .detail-panel .detail-grid .value {
+      color: #3c3740;
+    }
+
+    .detail-panel .detail-grid .value .id-tag {
+      font-size: 0.65rem;
+      color: #b8a99c;
+      font-family: monospace;
+    }
+
+    .detail-panel .detail-grid .value .tag {
+      display: inline-block;
+      padding: 0.1rem 0.4rem;
+      background: #f0e6d8;
+      border-radius: 3px;
+      font-size: 0.7rem;
+      color: #6b5e55;
+      margin-right: 0.3rem;
+    }
+
+    .detail-panel .relation-section {
+      margin-top: 1.25rem;
+    }
+
+    .detail-panel .relation-section h4 {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #6b5e55;
+      margin-bottom: 0.5rem;
+      padding-bottom: 0.25rem;
+      border-bottom: 1px solid #f0e6d8;
+    }
+
+    .detail-panel .relation-list {
+      list-style: none;
+    }
+
+    .detail-panel .relation-list li {
+      padding: 0.3rem 0;
+      font-size: 0.78rem;
+      color: #3c3740;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .detail-panel .relation-list li .rel-type {
+      font-size: 0.65rem;
+      color: #a0938a;
+      background: #f7f3ee;
+      padding: 0.05rem 0.35rem;
+      border-radius: 3px;
+    }
+
+    .detail-panel .no-rel {
+      font-size: 0.72rem;
+      color: #d6c9bc;
+      font-style: italic;
+    }
+
+    /* ── States ── */
+    .state-normal,
+    .state-empty,
+    .state-loading,
+    .state-error { display: none; }
+
+    .main[data-state="normal"] .state-normal {
+      display: flex;
+      flex-direction: column;
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+    }
+    .main[data-state="empty"]  .state-empty  { display: flex; }
+    .main[data-state="loading"] .state-loading { display: flex; }
+    .main[data-state="error"]  .state-error  { display: flex; }
+
+    /* Shimmer animation for loading state */
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .shimmer {
+      background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s ease-in-out infinite;
+      border-radius: 4px;
+    }
+
+    .shimmer-line {
+      height: 1rem;
+      margin-bottom: 0.5rem;
+      width: 100%;
+    }
+
+    .shimmer-line.w60 { width: 60%; }
+    .shimmer-line.w40 { width: 40%; }
+    .shimmer-line.w80 { width: 80%; }
+
+    /* ── Tree Loading Skeleton ── */
+    .tree-skeleton {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .tree-skeleton .skeleton-row {
+      display: flex;
+      gap: 2rem;
+      margin: 1rem 0;
+    }
+
+    .tree-skeleton .skeleton-card {
+      width: 120px;
+      height: 80px;
+      border-radius: 6px;
+    }
+
+    /* ── Empty state ── */
+    .empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 3rem 1.5rem;
+      color: #a0938a;
+    }
+
+    .empty-state i {
+      font-size: 2.5rem;
+      color: #d6c9bc;
+      margin-bottom: 0.75rem;
+    }
+
+    .empty-state h3 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #6b5e55;
+      margin-bottom: 0.3rem;
+    }
+
+    .empty-state p {
+      font-size: 0.8rem;
+      color: #b8a99c;
+    }
+
+    /* ── Error state ── */
+    .error-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    .error-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 1rem 1.25rem;
+      background: #fdf0ee;
+      border: 1px solid #dcc0bc;
+      border-radius: 6px;
+      max-width: 480px;
+    }
+
+    .error-banner i {
+      font-size: 1rem;
+      color: #b83a30;
+      margin-top: 0.1rem;
+    }
+
+    .error-banner h4 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #b83a30;
+      margin-bottom: 0.15rem;
+    }
+
+    .error-banner p {
+      font-size: 0.78rem;
+      color: #8b5a50;
+    }
+
+    /* ── Mobile ── */
+    .mobile-header {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { }
+      .page-header { padding: 0.75rem 1rem; flex-wrap: wrap; gap: 0.5rem; }
+      .page-header h2 { font-size: 1rem; }
+      .page-header .meta { font-size: 0.7rem; }
+      .header-right .search-box input { width: 140px; }
+      .toolbar { padding: 0.4rem 0.75rem; flex-wrap: wrap; gap: 0.3rem; }
+      .toolbar .legend { display: none; }
+      .detail-panel { width: 100%; }
+
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        background: #fffcf8;
+        border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button {
+        background: none;
+        border: none;
+        font-size: 1.2rem;
+        cursor: pointer;
+        color: #6b5e55;
+        padding: 0.25rem;
+      }
+
+      .mobile-header span {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #8b2500;
+      }
+    }
+
+    /* ── Loading State ── */
+    .loading-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .loading-state .page-header {
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── Mobile Header ─── -->
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html">
+          <i class="fa-regular fa-compass"></i> 总览
+        </a>
+        <a href="persons.html">
+          <i class="fa-regular fa-users"></i> 族人
+        </a>
+        <a href="family-tree.html" class="active">
+          <i class="fa-regular fa-tree"></i> 世系图
+        </a>
+        <a href="editor.html">
+          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+        </a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html">
+            <i class="fa-regular fa-circle-check"></i> 校验
+          </a>
+          <a href="generate-output.html">
+            <i class="fa-regular fa-file-lines"></i> 生成
+          </a>
+          <a href="generation-mgr.html">
+            <i class="fa-regular fa-layer-group"></i> 世代管理
+          </a>
+          <a href="settings.html">
+            <i class="fa-regular fa-gear"></i> 项目设置
+          </a>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="../README.md">
+          <i class="fa-regular fa-book"></i> 文档
+        </a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="loading">
+
+      <!-- ═══ Normal State ═══ -->
+      <div class="state-normal">
+        <div class="page-header">
+          <div>
+            <h2>世系图</h2>
+            <div class="meta">
+              <span id="stats-summary"></span>
+            </div>
+          </div>
+          <div class="header-right">
+            <div class="search-box">
+              <i class="fa-regular fa-search"></i>
+              <input type="text" id="search-input" placeholder="搜索族人..." autocomplete="off">
+            </div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="btn-group">
+            <button class="btn" id="zoom-in" title="放大"><i class="fa-regular fa-plus"></i> 放大</button>
+            <button class="btn" id="zoom-out" title="缩小"><i class="fa-regular fa-minus"></i> 缩小</button>
+            <button class="btn" id="zoom-fit" title="适合窗口"><i class="fa-regular fa-expand"></i> 适合</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn" id="export-btn" title="导出"><i class="fa-regular fa-download"></i> 导出</button>
+          </div>
+          <div class="legend">
+            <div class="legend-item"><span class="legend-dot male"></span> 男</div>
+            <div class="legend-item"><span class="legend-dot female"></span> 女</div>
+            <span class="legend-sep"></span>
+            <div class="legend-item"><span class="legend-dot root"></span> 始祖</div>
+            <div class="legend-item"><span class="legend-dot adopted"></span> 嗣子</div>
+          </div>
+        </div>
+
+        <div class="tree-container" id="tree-container">
+          <div id="detail-panel" class="detail-panel">
+            <div class="panel-header">
+              <h3 id="panel-name">详情</h3>
+              <button class="panel-close" id="panel-close"><i class="fa-regular fa-xmark"></i></button>
+            </div>
+            <div class="panel-body" id="panel-body">
+              <div class="detail-grid" id="detail-grid"></div>
+              <div id="relations-container"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Empty State ═══ -->
+      <div class="state-empty">
+        <div class="empty-state">
+          <i class="fa-regular fa-tree"></i>
+          <h3>暂无族谱数据</h3>
+          <p>请先添加族谱数据以生成世系图</p>
+        </div>
+      </div>
+
+      <!-- ═══ Loading State ═══ -->
+      <div class="state-loading loading-state">
+        <div class="page-header">
+          <div>
+            <h2>世系图</h2>
+            <div class="meta shimmer"><span class="shimmer-line w40" style="display:inline-block;height:0.8rem;"></span></div>
+          </div>
+        </div>
+        <div class="tree-skeleton">
+          <div class="skeleton-row">
+            <div class="skeleton-card shimmer"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-card shimmer"></div>
+            <div class="skeleton-card shimmer"></div>
+            <div class="skeleton-card shimmer"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-card shimmer"></div>
+            <div class="skeleton-card shimmer"></div>
+            <div class="skeleton-card shimmer"></div>
+          </div>
+          <div class="skeleton-row">
+            <div class="skeleton-card shimmer"></div>
+            <div class="skeleton-card shimmer"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Error State ═══ -->
+      <div class="state-error">
+        <div class="error-state">
+          <div class="error-banner">
+            <i class="fa-regular fa-circle-exclamation"></i>
+            <div>
+              <h4>数据加载错误</h4>
+              <p id="error-message">无法加载族谱数据，请检查数据源后重试。</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    // ─── Sample Data ───
+    window.familyData = {
+      project: { name: "张氏族谱", description: "" },
+      generations: [
+        {
+          number: 1, name: "第一世",
+          persons: [
+            { id: "gen01_zhangsan_001", name: "张三", gender: "male", birth_year: 1900, death_year: 1980, birth_order: 1, birth_order_text: "" },
+            { id: "gen01_wang_001", name: "张门王氏", gender: "female", birth_year: 1905, death_year: 1975 }
+          ]
+        },
+        {
+          number: 2, name: "第二世",
+          persons: [
+            { id: "gen02_wensheng_001", name: "文昇", gender: "male", birth_year: 1925, death_year: 1998, birth_order: 1, birth_order_text: "长子" },
+            { id: "gen02_wenqi_001", name: "文起", gender: "male", birth_year: 1930, death_year: 2005, birth_order: 2, birth_order_text: "次子" },
+            { id: "gen02_wenxiu_001", name: "文秀", gender: "female", birth_year: 1935, death_year: 2010, birth_order: 3, birth_order_text: "长女" }
+          ]
+        },
+        {
+          number: 3, name: "第三世",
+          persons: [
+            { id: "gen03_shourong_001", name: "守荣", gender: "male", birth_year: 1955, courtesy_name: "继先" },
+            { id: "gen03_shouhua_001", name: "守华", gender: "male", birth_year: 1960 },
+            { id: "gen03_shouying_001", name: "守英", gender: "female", birth_year: 1965 }
+          ]
+        },
+        {
+          number: 4, name: "第四世",
+          persons: [
+            { id: "gen04_jizu_001", name: "继祖", gender: "male", birth_year: 1985 },
+            { id: "gen04_jizong_001", name: "继宗", gender: "male", birth_year: 1990 }
+          ]
+        },
+        {
+          number: 5, name: "第五世",
+          persons: [
+            { id: "gen05_chengye_001", name: "承业", gender: "male", birth_year: 2015 }
+          ]
+        }
+      ],
+      allPersons: [],
+      allRelationships: [
+        { type: "spouse", person1: "gen01_zhangsan_001", person2: "gen01_wang_001" },
+        { type: "parent_child", parent: "gen01_zhangsan_001", child: "gen02_wensheng_001" },
+        { type: "parent_child", parent: "gen01_zhangsan_001", child: "gen02_wenqi_001" },
+        { type: "parent_child", parent: "gen01_zhangsan_001", child: "gen02_wenxiu_001" },
+        { type: "parent_child", parent: "gen02_wensheng_001", child: "gen03_shourong_001" },
+        { type: "parent_child", parent: "gen02_wensheng_001", child: "gen03_shouhua_001" },
+        { type: "parent_child", parent: "gen02_wensheng_001", child: "gen03_shouying_001" },
+        { type: "parent_child", parent: "gen03_shourong_001", child: "gen04_jizu_001" },
+        { type: "parent_child", parent: "gen03_shouhua_001", child: "gen04_jizong_001" },
+        { type: "parent_child", parent: "gen04_jizong_001", child: "gen05_chengye_001" }
+      ],
+      totalPersons: 11,
+      totalGenerations: 5,
+      totalRelationships: 10
+    };
+
+    // Flatten all persons
+    (function() {
+      var fd = window.familyData;
+      fd.allPersons = [];
+      fd.generations.forEach(function(gen) {
+        gen.persons.forEach(function(p) {
+          p.generation = gen.number;
+          fd.allPersons.push(p);
+        });
+      });
+    })();
+  </script>
+
+  <script src="assets/js/family-tree.js"></script>
+
+</body>
+</html>

@@ -17,7 +17,6 @@
 | **数据输入** | smol-toml | TOML 解析（用户数据格式） |
 | **Web 服务器** | Hono | 本地预览服务器 |
 | **HTML 模板** | React/JSX + react-dom/server | 服务端渲染生成 HTML |
-| **Markdown** | marked | Markdown 渲染（文档服务器） |
 | **文件监听** | chokidar | 开发模式热重载 |
 
 ## ID 格式规范

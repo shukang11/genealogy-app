@@ -45,11 +45,16 @@ TOML 文件 → smol-toml.parse() → 原始对象 → Zod.safeParse() → Gener
 |---|---|---|
 | **L1** | 项目结构 | genealogy.yaml 存在且可读、generation 目录符合 genNN_* 命名、persons.toml 存在 |
 | **L2** | 数据完整性 | 必填字段（id, name）、年份逻辑（death_year >= birth_year）、ID 格式 |
-| **L3** | 关系一致性 | 关系引用的 ID 必须存在、孤儿记录检测（gen01 豁免） |
+| **L3** | ID 引用与孤儿检测 | 关系引用的 Person ID 必须存在、孤儿记录检测（gen01 豁免） |
+
+> **L3 不等于"关系语义一致性"**。真正的语义级校验（收养链完整性、兄弟姐妹推导）由 Resolver 在验证之后完成。Validitor 的 L3 只做两层检查：(1) 所有关系字段引用的 ID 在 person 表中存在；(2) 非 gen01 的人物至少被一条关系引用。更深入的关系一致性（如收养链无环）当前由使用者保证（参见 [独立关系模型 — 注意事项](./independent-relationship-model.md#51-收养链需保证无环)）。
 
 ```
-ProjectData → L1（文件结构）→ L2（字段完整性）→ L3（关系一致性）→ ValidationResult[]
+ProjectData → L1（文件结构）→ L2（字段完整性）→ L3（ID引用+孤儿检测）→ ValidationResult[]
 ```
+
+关系推导引擎在验证通过后运行，不改变验证结果。
+
 
 ## 4. Resolver Flow: 关系推导
 
@@ -112,7 +117,7 @@ RES --> GEN
 GEN --> OUTPUT
 
 note right of PARSER : parseProject()\n遍历 genNN_* 目录
-note right of VAL : 三层递进验证\nL1: 项目结构\nL2: 字段完整性\nL3: 关系一致性
+note right of VAL : 三层递进验证\nL1: 项目结构\nL2: 字段完整性\nL3: ID 引用+孤儿检测
 note right of RES : 按类型分类\n推导兄弟姐妹\n解析出嗣链
 note right of GEN : prepareTemplateData()\nHtmlOutputPlugin.render()\n复制静态资源
 
@@ -149,7 +154,7 @@ CLI -> V: validate(projectData)
 activate V
 V -> V: L1: project structure check
 V -> V: L2: field integrity check
-V -> V: L3: relationship consistency check
+V -> V: L3: ID reference & orphan check
 V --> CLI: ValidationResult[]
 deactivate V
 
@@ -196,10 +201,9 @@ V -> V: check required fields (id, name)
 V -> V: check death_year >= birth_year
 V -> V: check ID format rule
 note right of V #lightyellow: L2 passes → continue
-
-V -> V: verify referenced IDs exist
+V -> V: verify referenced IDs exist (L3)
 V -> V: detect orphan records (gen01 exempt)
-note right of V #lightpink: L3 passes → all clear
+note right of V #lightpink: L3 (ID 引用+孤儿检测) passes → all clear
 
 V --> CLI: ValidationResult (pass/fail per level)
 deactivate V

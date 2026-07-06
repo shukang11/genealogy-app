@@ -136,7 +136,7 @@ border-right: 1px solid #e6ddd0;
 
 ## 6. 图标规则
 
-- 使用 [Font Awesome 6 Free](https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css)
+- Font Awesome 6 Free — 本地加载：`assets/vendor/fontawesome/css/all.min.css`（离线可用，兼容 `file://`）
 - 侧栏图标：用 `fa-regular`（空心），统一淡化色
 - 操作卡片图标：用 `fa-regular`，置于 `#f0e6d8` 浅底框中
 - **避免用 solid 实心图标**（太跳），除非是状态指示（如校验通过/失败）

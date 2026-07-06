@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>世代管理 — 样例</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture/data-flow" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: #f7f3ee;
+      color: #3c3740;
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    .app { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+
+    .sidebar {
+      width: 220px; background: #fffcf8; border-right: 1px solid #e6ddd0;
+      display: flex; flex-direction: column; padding: 2rem 0; flex-shrink: 0;
+    }
+
+    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid #e6ddd0; margin-bottom: 1rem; }
+
+    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: #8b2500; letter-spacing: 0.08em; }
+
+    .sidebar-brand p { font-size: 0.7rem; color: #a0938a; letter-spacing: 0.1em; margin-top: 0.15rem; }
+
+    .sidebar nav { flex: 1; padding: 0 0.75rem; }
+
+    .sidebar nav a {
+      display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem;
+      color: #6b5e55; text-decoration: none; font-size: 0.85rem;
+      border-radius: 4px; transition: background 0.15s, color 0.15s;
+    }
+
+    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: #b8a99c; }
+
+    .sidebar nav a:hover { background: #efe8df; color: #3c3740; }
+
+    .sidebar nav a.active { background: #f0e6d8; color: #8b2500; font-weight: 600; }
+
+    .sidebar nav a.active i { color: #8b2500; }
+
+    .sidebar-section { margin-top: 1.5rem; padding: 0 0.75rem; }
+
+    .sidebar-section .label {
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: #b8a99c; padding: 0 0.75rem; margin-bottom: 0.4rem;
+    }
+
+    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid #e6ddd0; }
+
+    .sidebar-footer a {
+      display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem;
+      color: #a0938a; text-decoration: none; font-size: 0.75rem; border-radius: 4px;
+    }
+
+    .sidebar-footer a:hover { background: #efe8df; color: #3c3740; }
+
+    /* ── Main ── */
+
+    .main { flex: 1; padding: 2.5rem 3rem; max-width: 960px; }
+
+    .page-header {
+      display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.5rem;
+    }
+
+    .page-header-left h2 { font-size: 1.5rem; font-weight: 700; color: #3c3740; letter-spacing: 0.04em; }
+
+    .page-header-left .meta { font-size: 0.8rem; color: #a0938a; margin-top: 0.2rem; }
+
+    .page-header-left .meta span { margin-right: 1rem; }
+
+    .page-header-left .meta .num-em {
+      font-size: 1.75rem; font-weight: 700; color: #8b2500;
+      font-feature-settings: "tnum"; line-height: 1;
+    }
+
+    /* ── Buttons ── */
+
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.5rem 1rem; font-family: inherit; font-size: 0.8rem;
+      border: 1px solid #e6ddd0; border-radius: 4px;
+      background: #fffcf8; color: #6b5e55; cursor: default; text-decoration: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover { background: #f0e6d8; border-color: #cbb7a4; }
+
+    .btn-primary { background: #8b2500; border-color: #8b2500; color: #fffcf8; }
+
+    .btn-primary:hover { background: #a02e00; border-color: #a02e00; }
+
+    .btn-primary i { color: #fffcf8; }
+
+    .btn i { font-size: 0.75rem; color: #b8a99c; }
+
+    .btn-primary i { color: #fffcf8; }
+
+    .btn-danger { color: #b83a30; border-color: #e6ddd0; }
+
+    .btn-danger:hover { background: #fdf0ee; border-color: #d4a098; }
+
+    /* ── Generation List ── */
+
+    .gen-list { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
+
+    .gen-card {
+      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
+      padding: 1rem 1.25rem; display: flex; align-items: center; gap: 1rem;
+      transition: border-color 0.15s;
+    }
+
+    .gen-card:hover { border-color: #cbb7a4; }
+
+    .gen-card .gen-num {
+      width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #f0e6d8;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.85rem; font-weight: 700; color: #8b2500; flex-shrink: 0;
+    }
+
+    .gen-card .gen-info { flex: 1; min-width: 0; }
+
+    .gen-card .gen-info .gen-name {
+      font-size: 0.9rem; font-weight: 600; color: #3c3740;
+    }
+
+    .gen-card .gen-info .gen-meta {
+      font-size: 0.75rem; color: #a0938a; margin-top: 0.1rem;
+    }
+
+    .gen-card .gen-info .gen-meta span { margin-right: 0.75rem; }
+
+    .gen-card .gen-actions { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    .gen-card .gen-actions .btn-sm {
+      padding: 0.3rem 0.6rem; font-size: 0.7rem;
+    }
+
+    .gen-card .gen-character {
+      display: inline-block; padding: 0.1rem 0.5rem; background: #f0e6d8;
+      border-radius: 3px; font-size: 0.7rem; color: #6b5e55; margin-right: 0.3rem;
+    }
+
+    .gen-arrow { color: #d6c9bc; font-size: 0.7rem; padding: 0 0.2rem; }
+
+    /* ── Add Generation Form ── */
+
+    .add-gen-panel {
+      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
+      padding: 1.25rem 1.5rem; margin-top: 1rem;
+    }
+
+    .add-gen-panel h3 {
+      font-size: 0.85rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.75rem;
+    }
+
+    .add-gen-form { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
+
+    .add-gen-form .form-group { }
+
+    .add-gen-form label {
+      display: block; font-size: 0.72rem; color: #6b5e55; margin-bottom: 0.2rem; font-weight: 500;
+    }
+
+    .add-gen-form input {
+      padding: 0.45rem 0.65rem; font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 0.8rem; color: #3c3740; background: #f7f3ee;
+      border: 1px solid #e6ddd0; border-radius: 4px; outline: none; width: 160px;
+      transition: border-color 0.15s;
+    }
+
+    .add-gen-form input:focus { border-color: #cbb7a4; }
+
+    .add-gen-form input::placeholder { color: #cbb7a4; }
+
+    .add-gen-form input.small { width: 100px; }
+
+    /* ── States ── */
+
+    .state-normal, .state-empty, .state-loading, .state-error { display: none; }
+
+    .main[data-state="normal"]  .state-normal  { display: block; }
+    .main[data-state="empty"]   .state-empty   { display: block; }
+    .main[data-state="loading"] .state-loading { display: block; }
+    .main[data-state="error"]   .state-error   { display: block; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .shimmer {
+      background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 4px;
+    }
+
+    .shimmer-card { height: 4rem; margin-bottom: 0.75rem; }
+
+    .empty-state {
+      text-align: center; padding: 3rem 1.5rem; color: #a0938a;
+    }
+
+    .empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; }
+
+    .empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
+
+    .empty-state p { font-size: 0.8rem; color: #b8a99c; margin-bottom: 1rem; }
+
+    .error-banner {
+      display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.8rem 1rem;
+      background: #fdf0ee; border: 1px solid #dcc0bc; border-radius: 6px; margin-bottom: 1rem;
+    }
+
+    .error-banner i { font-size: 0.9rem; color: #b83a30; margin-top: 0.1rem; }
+
+    .error-banner h4 { font-size: 0.85rem; font-weight: 600; color: #b83a30; margin-bottom: 0.15rem; }
+
+    .error-banner p { font-size: 0.75rem; color: #8b5a50; }
+
+    /* ── Mobile ── */
+
+    .mobile-header { display: none; }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .page-header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+      .gen-card { flex-wrap: wrap; }
+      .gen-card .gen-actions { width: 100%; justify-content: flex-end; }
+      .add-gen-form { flex-direction: column; align-items: stretch; }
+      .add-gen-form input { width: 100%; }
+
+      .mobile-header {
+        display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
+        background: #fffcf8; border-bottom: 1px solid #e6ddd0;
+        font-family: "Noto Serif SC", "Songti SC", serif;
+      }
+
+      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #6b5e55; padding: 0.25rem; }
+
+      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: #8b2500; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+      <nav>
+        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
+        <a href="persons.html"><i class="fa-regular fa-users"></i> 族人</a>
+        <a href="family-tree.html"><i class="fa-regular fa-tree"></i> 世系图</a>
+        <a href="editor.html"><i class="fa-regular fa-pen-to-square"></i> 数据管理</a>
+
+        <div class="sidebar-section">
+          <div class="label">工具</div>
+          <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html"><i class="fa-regular fa-file-lines"></i> 生成</a>
+          <a href="generation-mgr.html" class="active"><i class="fa-regular fa-layer-group"></i> 世代管理</a>
+          <a href="settings.html"><i class="fa-regular fa-gear"></i> 项目设置</a>
+        </div>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="../README.md"><i class="fa-regular fa-book"></i> 文档</a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main" data-state="normal">
+
+      <!-- ═══ Normal State ═══ -->
+      <div class="state-normal">
+
+        <div class="page-header">
+          <div class="page-header-left">
+            <h2>世代管理</h2>
+            <div class="meta">
+              <span>共 <span class="num-em">5</span> 代</span>
+              <span>从第一世 到 第五世</span>
+            </div>
+          </div>
+          <div>
+            <a href="#" class="btn btn-primary" onclick="toggleAddForm()"><i class="fa-regular fa-plus"></i> 添加世代</a>
+          </div>
+        </div>
+
+        <!-- 世代列表 -->
+        <div class="gen-list">
+
+          <!-- Gen 01 -->
+          <div class="gen-card">
+            <div class="gen-num">01</div>
+            <div class="gen-info">
+              <div class="gen-name">第一世</div>
+              <div class="gen-meta">
+                <span class="gen-character">学</span>
+                <span>12 人</span>
+                <span>2 组关系</span>
+              </div>
+            </div>
+            <div class="gen-actions">
+              <a href="editor.html" class="btn btn-sm"><i class="fa-regular fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="btn btn-sm btn-danger"><i class="fa-regular fa-trash-can"></i></a>
+            </div>
+          </div>
+
+          <!-- Gen 02 -->
+          <div class="gen-card">
+            <div class="gen-num">02</div>
+            <div class="gen-info">
+              <div class="gen-name">第二世</div>
+              <div class="gen-meta">
+                <span class="gen-character">文</span>
+                <span>8 人</span>
+                <span>5 组关系</span>
+              </div>
+            </div>
+            <div class="gen-actions">
+              <a href="editor.html" class="btn btn-sm"><i class="fa-regular fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="btn btn-sm btn-danger"><i class="fa-regular fa-trash-can"></i></a>
+            </div>
+          </div>
+
+          <!-- Gen 03 -->
+          <div class="gen-card">
+            <div class="gen-num">03</div>
+            <div class="gen-info">
+              <div class="gen-name">第三世</div>
+              <div class="gen-meta">
+                <span class="gen-character">守</span>
+                <span>15 人</span>
+                <span>8 组关系</span>
+              </div>
+            </div>
+            <div class="gen-actions">
+              <a href="editor.html" class="btn btn-sm"><i class="fa-regular fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="btn btn-sm btn-danger"><i class="fa-regular fa-trash-can"></i></a>
+            </div>
+          </div>
+
+          <!-- Gen 04 -->
+          <div class="gen-card">
+            <div class="gen-num">04</div>
+            <div class="gen-info">
+              <div class="gen-name">第四世</div>
+              <div class="gen-meta">
+                <span class="gen-character">继</span>
+                <span>10 人</span>
+                <span>4 组关系</span>
+              </div>
+            </div>
+            <div class="gen-actions">
+              <a href="editor.html" class="btn btn-sm"><i class="fa-regular fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="btn btn-sm btn-danger"><i class="fa-regular fa-trash-can"></i></a>
+            </div>
+          </div>
+
+          <!-- Gen 05 -->
+          <div class="gen-card">
+            <div class="gen-num">05</div>
+            <div class="gen-info">
+              <div class="gen-name">第五世</div>
+              <div class="gen-meta">
+                <span class="gen-character">承</span>
+                <span>3 人</span>
+                <span>1 组关系</span>
+              </div>
+            </div>
+            <div class="gen-actions">
+              <a href="editor.html" class="btn btn-sm"><i class="fa-regular fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="btn btn-sm btn-danger"><i class="fa-regular fa-trash-can"></i></a>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- 添加新世代（折叠面板，点击按钮展开） -->
+        <div class="add-gen-panel" id="add-gen-panel" style="display: none;">
+          <h3><i class="fa-regular fa-plus" style="color: #b8a99c; margin-right: 0.3rem;"></i> 添加新世代</h3>
+          <div class="add-gen-form">
+            <div class="form-group">
+              <label>世代序号</label>
+              <input type="number" class="small" value="6" placeholder="如 6">
+            </div>
+            <div class="form-group">
+              <label>世代名称</label>
+              <input type="text" value="第六世" placeholder="如 第六世">
+            </div>
+            <div class="form-group">
+              <label>辈分用字</label>
+              <input type="text" class="small" value="光" placeholder="如 光">
+            </div>
+            <div>
+              <a href="editor.html" class="btn btn-primary"><i class="fa-regular fa-plus"></i> 添加</a>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- ═══ Empty State ═══ -->
+      <div class="state-empty">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h2>世代管理</h2>
+            <div class="meta">尚未添加任何世代</div>
+          </div>
+        </div>
+        <div class="empty-state">
+          <i class="fa-regular fa-layer-group"></i>
+          <h3>还没有世代</h3>
+          <p>添加第一个世代开始编纂族谱。</p>
+          <a href="#" class="btn btn-primary"><i class="fa-regular fa-plus"></i> 添加第一世</a>
+        </div>
+      </div>
+
+      <!-- ═══ Loading State ═══ -->
+      <div class="state-loading">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h2>世代管理</h2>
+            <div class="meta">正在加载…</div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+          <div class="shimmer shimmer-card"></div>
+          <div class="shimmer shimmer-card"></div>
+          <div class="shimmer shimmer-card"></div>
+          <div class="shimmer shimmer-card"></div>
+        </div>
+      </div>
+
+      <!-- ═══ Error State ═══ -->
+      <div class="state-error">
+        <div class="page-header">
+          <div class="page-header-left">
+            <h2>世代管理</h2>
+            <div class="meta">加载失败</div>
+          </div>
+        </div>
+        <div class="error-banner">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          <div>
+            <h4>无法读取项目目录</h4>
+            <p><code>genNN_*</code> 目录结构损坏或缺少 genealogy.yaml 配置文件。</p>
+          </div>
+        </div>
+        <a href="validation.html" class="btn"><i class="fa-regular fa-circle-check"></i> 运行诊断</a>
+      </div>
+
+    </main>
+  </div>
+
+  <script>
+    function toggleAddForm() {
+      const panel = document.getElementById('add-gen-panel');
+      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    }
+  </script>
+
+</body>
+</html>
