@@ -1,0 +1,60 @@
+/**
+ * SSR Page Routes — all HTML page routes using Hono JSX components.
+ */
+import type { Hono } from "hono";
+import { project } from "../lib/state";
+import DashboardPage from "../pages/DashboardPage";
+import PersonsPage from "../pages/PersonsPage";
+import PersonDetailPage from "../pages/PersonDetailPage";
+import FamilyTreePage from "../pages/FamilyTreePage";
+import EditorPage from "../pages/EditorPage";
+import ValidationPage from "../pages/ValidationPage";
+import GenerationMgrPage from "../pages/GenerationMgrPage";
+import GenerateOutputPage from "../pages/GenerateOutputPage";
+import SettingsPage from "../pages/SettingsPage";
+import InitPage from "../pages/InitPage";
+
+export function registerPageRoutes(app: Hono): void {
+  app.get("/", (c) => {
+    if (!project) return c.redirect("/init");
+    return c.html(<DashboardPage />);
+  });
+
+  app.get("/persons", (c) => {
+    return c.html(<PersonsPage />);
+  });
+
+  app.get("/person/:id", (c) => {
+    const id = c.req.param("id");
+    return c.html(<PersonDetailPage id={id} />);
+  });
+
+  app.get("/family-tree", (c) => {
+    return c.html(<FamilyTreePage />);
+  });
+
+  app.get("/editor", (c) => {
+    return c.html(<EditorPage />);
+  });
+
+  app.get("/validation", (c) => {
+    return c.html(<ValidationPage />);
+  });
+
+  app.get("/generations", (c) => {
+    return c.html(<GenerationMgrPage />);
+  });
+
+  app.get("/generate", (c) => {
+    return c.html(<GenerateOutputPage />);
+  });
+
+  app.get("/settings", (c) => {
+    return c.html(<SettingsPage />);
+  });
+
+  app.get("/init", (c) => {
+    if (project) return c.redirect("/");
+    return c.html(<InitPage />);
+  });
+}

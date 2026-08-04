@@ -55,10 +55,10 @@ export function createCli(onMatch?: (match: CommandMatch) => void): CAC {
     });
 
   cli
-    .command("serve", "Start the web server")
+    .command("serve [project]", "Start the web server")
     .option("-p, --port <port>", "Port number", { default: "3000" })
-    .action((options: Record<string, unknown>) => {
-      onMatch?.({ command: "serve", args: { ...options } });
+    .action((project: string, options: Record<string, unknown>) => {
+      onMatch?.({ command: "serve", args: { project, ...options } });
     });
 
   cli
@@ -86,9 +86,9 @@ export function createCli(onMatch?: (match: CommandMatch) => void): CAC {
     });
 
   cli
-    .command("dev", "Start live-editing development server")
-    .action(() => {
-      onMatch?.({ command: "dev", args: {} });
+    .command("dev [project]", "Start live-editing development server")
+    .action((project: string, options: Record<string, unknown>) => {
+      onMatch?.({ command: "dev", args: { project, ...options } });
     });
 
   cli.help();

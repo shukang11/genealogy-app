@@ -7,15 +7,15 @@
 import { describe, test, expect } from "bun:test";
 import { app } from "../src/server";
 
-// ─── Static asset serving (templates/assets/ → /assets/*) ────────────────
+// ─── Static asset serving (prototypes/assets/ + web/assets → /assets/*) ──
 
 describe("/assets/* — static file serving", () => {
-  test("serves an existing asset file (200)", async () => {
-    const res = await app.request("/assets/vendor/tailwind.js");
+  test("serves shared.css (200)", async () => {
+    const res = await app.request("/assets/shared.css");
     expect(res.status).toBe(200);
   });
 
-  test("serves an existing CSS asset (200)", async () => {
+  test("serves Font Awesome CSS (200)", async () => {
     const res = await app.request(
       "/assets/vendor/fontawesome/css/all.min.css",
     );

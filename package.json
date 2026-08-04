@@ -4,7 +4,9 @@
   "type": "module",
   "version": "0.1.0",
   "description": "Genealogy CLI tool - generate family tree websites from TOML data",
-  "scripts": {},
+  "scripts": {
+    "serve": "bun --jsx-import-source=hono/jsx run packages/web/src/_entry.ts"
+  },
   "workspaces": ["packages/*"],
   "devDependencies": {
     "@types/node": "^25.9.2",

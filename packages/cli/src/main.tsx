@@ -26,8 +26,9 @@ cli.parse();
 // ── Render with ink (after parse, with top-level await) ─────────────────
 
 if (matchedCommand) {
+  const projectPath = (matchedArgs.project as string) || process.cwd();
   const { waitUntilExit } = render(
-    <App command={matchedCommand} args={matchedArgs} projectPath={process.cwd()} />,
+    <App command={matchedCommand} args={matchedArgs} projectPath={projectPath} />,
   );
   await waitUntilExit();
 }

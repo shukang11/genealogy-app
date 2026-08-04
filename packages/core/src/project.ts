@@ -9,7 +9,7 @@
  * Aligns with genealogy/core/project.py
  */
 
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseProject, createTemplateToml } from "./parser";
 import type { DataSource } from "./datasource";
@@ -107,6 +107,25 @@ export class Project {
       return true;
     } catch (err) {
       console.error("addTomlGeneration failed:", err);
+      return false;
+    }
+  }
+
+  /**
+   * Delete a generation directory from disk.
+   *
+   * Returns false if the generation does not exist.
+   */
+  deleteGeneration(generationNum: number): boolean {
+    if (!this.data) return false;
+    const genData = this.data.generations.find((g) => g.number === generationNum);
+    if (!genData) return false;
+    const genDir = join(this.projectPath, genData.dirName);
+    if (!existsSync(genDir)) return false;
+    try {
+      rmSync(genDir, { recursive: true, force: true });
+      return true;
+    } catch {
       return false;
     }
   }

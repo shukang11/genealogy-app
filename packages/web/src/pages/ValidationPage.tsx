@@ -1,0 +1,87 @@
+/**
+ * Validation Page — run validation and display results.
+ *
+ * Client-side: POST /api/validate on click, renders results table.
+ */
+
+import { html } from "hono/html";
+import { Layout } from "../components/Layout";
+import { project } from "../lib/state";
+
+export default function ValidationPage() {
+  if (!project) {
+    return (
+      <Layout title="校验" currentPage="validation">
+        <div class="empty-state"><i class="fa-regular fa-circle-check"></i><p>请加载项目后查看</p></div>
+      </Layout>
+    );
+  }
+
+  return (
+    <Layout title="校验" currentPage="validation">
+      <div class="page-header">
+        <h1>校验</h1>
+      </div>
+      <div id="validation-root">
+        <div class="card" style="margin-bottom: var(--space-md);">
+          <p style="color: var(--text-secondary);">项目已加载。点击"运行校验"以检查数据完整性。</p>
+          <p style="font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-sm);">
+            族人: {project.getPersonCount()} · 世代: {project.getGenerationCount()} · 关系: {project.getRelationshipCount()}
+          </p>
+        </div>
+        <button class="btn btn-primary" onclick="runValidation()">
+          <i class="fa-regular fa-play"></i> 运行校验
+        </button>
+        <div id="validation-results" style="margin-top: var(--space-md);"></div>
+      </div>
+
+      {html`
+<script>
+async function runValidation() {
+  const btn = document.querySelector('#validation-root .btn');
+  const results = document.getElementById('validation-results');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fa-regular fa-spinner fa-spin"></i> 校验中...';
+  try {
+    const res = await fetch('/api/validate', { method: 'POST' });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    let html = '<div class="card" style="margin-top: var(--space-md);">';
+    if (data.results && data.results.length > 0) {
+      const errors = data.results.filter(function(r) { return r.level === 'L1' || r.level === 'error'; }).length;
+      const warnings = data.results.filter(function(r) { return r.level === 'L2' || r.level === 'warning'; }).length;
+      const infos = data.results.filter(function(r) { return r.level === 'L3' || r.level === 'info'; }).length;
+      const allClear = errors === 0 && warnings === 0;
+      if (allClear) {
+        html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-regular fa-check-circle"></i> 校验通过，未发现问题</p>';
+      } else {
+        html += '<div style="margin-bottom: var(--space-sm);">';
+        if (errors > 0) html += '<span class="tag tag-primary" style="margin-right: var(--space-2xs); background: var(--error-bg); color: var(--error); border-color: var(--error-border);">错误: ' + errors + '</span> ';
+        if (warnings > 0) html += '<span class="tag" style="background: #fff8e1; border-color: #f0d78a; color: #92400e;">警告: ' + warnings + '</span> ';
+        if (infos > 0) html += '<span class="tag">提示: ' + infos + '</span>';
+        html += '</div>';
+      }
+      html += '<table class="data-table" style="margin-top: var(--space-sm);"><thead><tr><th>级别</th><th>消息</th><th>路径</th></tr></thead><tbody>';
+      data.results.forEach(function(r) {
+        const icon = r.level === 'L1' || r.level === 'error' ? '\u274C' : r.level === 'L2' || r.level === 'warning' ? '\u26A0\uFE0F' : '\u2139\uFE0F';
+        html += '<tr><td>' + icon + '</td><td>' + esc(r.message) + '</td><td style="font-size: var(--text-sm); color: var(--text-muted);">' + (r.path ? esc(r.path) : '\u2014') + '</td></tr>';
+      });
+      html += '</tbody></table>';
+    } else {
+      html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-regular fa-check-circle"></i> 校验通过，未发现问题</p>';
+    }
+    html += '</div>';
+    results.innerHTML = html;
+  } catch (err) {
+    results.innerHTML = '<div class="error-banner"><i class="fa-regular fa-circle-exclamation"></i> 校验失败: ' + esc(err.message) + '</div>';
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-regular fa-play"></i> 运行校验';
+  }
+}
+function esc(s) { if (!s) return ''; return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+</script>
+      `}
+    </Layout>
+  );
+}

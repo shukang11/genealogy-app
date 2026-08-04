@@ -410,6 +410,40 @@ export class Validator {
           path: person.id,
         });
       }
+
+      // 6. Birth / death month & day logic
+      if (person.birth_month !== undefined && (person.birth_month < 1 || person.birth_month > 12)) {
+        results.push({
+          level: 2,
+          type: "error",
+          message: `出生月份无效: ${person.name} (${person.birth_month})`,
+          path: person.id,
+        });
+      }
+      if (person.birth_day !== undefined && (person.birth_day < 1 || person.birth_day > 31)) {
+        results.push({
+          level: 2,
+          type: "error",
+          message: `出生日期无效: ${person.name} (${person.birth_day})`,
+          path: person.id,
+        });
+      }
+      if (person.death_month !== undefined && (person.death_month < 1 || person.death_month > 12)) {
+        results.push({
+          level: 2,
+          type: "error",
+          message: `去世月份无效: ${person.name} (${person.death_month})`,
+          path: person.id,
+        });
+      }
+      if (person.death_day !== undefined && (person.death_day < 1 || person.death_day > 31)) {
+        results.push({
+          level: 2,
+          type: "error",
+          message: `去世日期无效: ${person.name} (${person.death_day})`,
+          path: person.id,
+        });
+      }
     }
 
     return results;

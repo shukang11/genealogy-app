@@ -4,7 +4,8 @@
   "type": "module",
   "main": "./src/index.ts",
   "scripts": {
-    "test": "bun test"
+    "test": "bun test",
+    "serve": "bun --jsx-import-source=hono/jsx run src/_entry.ts"
   },
   "dependencies": {
     "@genealogy/core": "workspace:*",

@@ -13,7 +13,13 @@ export const PersonSchema = z
       })
       .optional(),
     birth_year: z.number().int().min(1).max(9999).optional(),
+    birth_month: z.number().int().min(1).max(12).optional(),
+    birth_day: z.number().int().min(1).max(31).optional(),
+    birth_text: z.string().optional(),
     death_year: z.number().int().min(1).max(9999).optional(),
+    death_month: z.number().int().min(1).max(12).optional(),
+    death_day: z.number().int().min(1).max(31).optional(),
+    death_text: z.string().optional(),
     story: z.string().optional(),
     photos: z.array(z.string()).optional(),
     courtesy_name: z.string().optional(),
@@ -32,7 +38,23 @@ export const PersonSchema = z
         path: ["death_year"],
       });
     }
-  });
+    // Month/day range: if month is present, day must be ≤ 31 (already enforced by schema)
+    // but additional logic: day without month is meaningless
+    if (data.birth_day !== undefined && data.birth_month === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "有出生日则必须有出生月",
+        path: ["birth_day"],
+      });
+    }
+    if (data.death_day !== undefined && data.death_month === undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "有去世日则必须有去世月",
+        path: ["death_day"],
+      });
+    }
+  })
 
 export type Person = z.infer<typeof PersonSchema>;
 
