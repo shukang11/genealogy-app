@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Dashboard Page — project overview with stats and quick actions.
  *
@@ -6,12 +7,26 @@
  */
 
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
+import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
 
 export default function DashboardPage() {
-  if (!project) return null;
+  const projectPath = getProjectPath();
+  if (!projectPath) return null;
 
+  const { project, error } = loadProject();
+  if (!project) {
+    return (
+      <Layout title="总览" currentPage="dashboard">
+        <div class="error-banner" style="margin: var(--space-md);">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          项目数据校验失败，无法加载总览。
+          {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
+        </div>
+      </Layout>
+    );
+  }
   const meta = project.getMetadata();
   const persons = project.getPersonCount();
   const generationsCount = project.getGenerationCount();

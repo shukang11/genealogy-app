@@ -114,11 +114,16 @@ describe("CLI command registration", () => {
     expect(cmd.options.map((o) => o.name)).toContain("init");
   });
 
-  test("validate, stats, dev: no args or options", () => {
-    for (const name of ["validate", "stats", "dev"]) {
+  test("validate, stats: no args or options", () => {
+    for (const name of ["validate", "stats"]) {
       const cmd = commands.find((c) => c.name === name)!;
       expect(cmd.args).toHaveLength(0);
     }
+  });
+
+  test("dev command: optional project positional arg", () => {
+    const cmd = commands.find((c) => c.name === "dev")!;
+    expect(cmd.args.length).toBeLessThanOrEqual(1);
   });
 });
 

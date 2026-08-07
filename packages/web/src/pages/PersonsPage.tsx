@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Persons Page — searchable, filterable person list with pagination.
  *
@@ -6,14 +7,28 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
+import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
 
 export default function PersonsPage() {
-  if (!project) {
+  const projectPath = getProjectPath();
+  if (!projectPath) {
     return (
       <Layout title="族人" currentPage="persons">
         <div class="empty-state"><i class="fa-regular fa-users"></i><p>请加载项目后查看</p></div>
+      </Layout>
+    );
+  }
+  const { project, error } = loadProject();
+  if (!project) {
+    return (
+      <Layout title="族人" currentPage="persons">
+        <div class="error-banner" style="margin: var(--space-md);">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          项目数据校验失败，无法加载族人列表。
+          {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
+        </div>
       </Layout>
     );
   }

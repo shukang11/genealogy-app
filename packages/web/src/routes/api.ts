@@ -1,19 +1,41 @@
 /**
- * API Routes — all /api/* endpoints for project CRUD, persons, generations,
- * validation, editor, and generation output.
+ * API Routes — thin relay to @genealogy/core.
+ *
+ * The web package never reads/writes source data or images directly. Every
+ * write goes through core (Project / TomlDataSource / ResourceManager), so
+ * there are no readFileSync/writeFileSync/cpSync/rmSync calls here.
  */
 import type { Hono } from "hono";
-import { Generator, HtmlOutputPlugin } from "@genealogy/core";
+import {
+  Project,
+  Generator,
+  HtmlOutputPlugin,
+  TomlDataSource,
+  Validator,
+  ResourceManager,
+} from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
-import { join } from "node:path";
-import { existsSync, readFileSync, writeFileSync, readdirSync, type Dirent } from "node:fs";
-import { project, projectData, projectPath, setProject, clearProject } from "../lib/state";
-import { Project } from "@genealogy/core";
+import { join, resolve, sep } from "node:path";
+import { getProjectPath, setProjectPath } from "../lib/state";
+
+/** Get the active project path or throw (→ onError 500). */
+function projectPath(): string {
+  const p = getProjectPath();
+  if (!p) throw new Error("No project loaded");
+  return p;
+}
+
+/** Load a fresh Project instance (parses + validates from disk). */
+function currentProject(): Project {
+  const project = new Project(projectPath());
+  project.load();
+  return project;
+}
 
 export function registerApiRoutes(app: Hono): void {
   // ─── GET /api/project ─────────────────────────────────────────────────────
   app.get("/api/project", (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
+    const project = currentProject();
     const meta = project.getMetadata();
     return c.json({
       name: meta.name,
@@ -27,53 +49,33 @@ export function registerApiRoutes(app: Hono): void {
 
   // ─── PUT /api/project ─────────────────────────────────────────────────────
   app.put("/api/project", async (c) => {
-    if (!project || !projectPath) return c.json({ error: "No project loaded" }, 500);
-    try {
-      const body = await c.req.json<{ name?: string; description?: string }>();
-      const { name, description } = body;
-      if (!name || typeof name !== "string") {
-        return c.json({ error: "Project name is required" }, 400);
-      }
-      const yamlPath = join(projectPath, "genealogy.yaml");
-      let yaml = readFileSync(yamlPath, "utf-8");
-      const lines = yaml.split("\n");
-      const newLines = lines.map((line: string) => {
-        if (line.trimStart().startsWith("name:") && line.trimStart() !== "name:") {
-          return line.replace(/name:.*/, `  name: "${name.replace(/"/g, '\\"')}"`);
-        }
-        if (description !== undefined && line.trimStart().startsWith("description:")) {
-          return description
-            ? line.replace(/description:.*/, `  description: "${description.replace(/"/g, '\\"')}"`)
-            : `  # description: ""`;
-        }
-        return line;
-      });
-      writeFileSync(yamlPath, newLines.join("\n"), "utf-8");
-      return c.json({ success: true });
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Failed to update project" }, 500);
+    const p = projectPath();
+    const body = await c.req.json<{ name?: string; description?: string }>();
+    const { name, description } = body;
+    if (!name || typeof name !== "string") {
+      return c.json({ error: "Project name is required" }, 400);
     }
+    const ok = new Project(p).updateMetadata(name, description ?? "");
+    if (!ok) return c.json({ error: "Failed to update project" }, 500);
+    return c.json({ success: true });
   });
 
   // ─── DELETE /api/project ──────────────────────────────────────────────────
   app.delete("/api/project", async (c) => {
-    if (!project || !projectPath) return c.json({ error: "No project loaded" }, 500);
-    const confirmHeader = c.req.header("X-Confirm-Delete");
-    if (confirmHeader !== "true") return c.json({ error: "Confirmation header required" }, 400);
-    try {
-      const { rmSync } = await import("node:fs");
-      rmSync(projectPath, { recursive: true, force: true });
-      clearProject();
-      return c.json({ success: true });
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Failed to delete project" }, 500);
+    const p = projectPath();
+    if (c.req.header("X-Confirm-Delete") !== "true") {
+      return c.json({ error: "Confirmation header required" }, 400);
     }
+    const ok = new Project(p).deleteProject();
+    if (!ok) return c.json({ error: "Failed to delete project" }, 500);
+    setProjectPath(null);
+    return c.json({ success: true });
   });
 
   // ─── GET /api/generations ─────────────────────────────────────────────────
   app.get("/api/generations", (c) => {
-    if (!project || !projectData) return c.json({ error: "No project loaded" }, 500);
-    const generations = projectData.generations.map((gen) => ({
+    const project = currentProject();
+    const generations = project.getGenerations().map((gen) => ({
       number: gen.number,
       name: gen.generationName,
       character: gen.character ?? "",
@@ -85,9 +87,8 @@ export function registerApiRoutes(app: Hono): void {
 
   // ─── GET /api/generations/detail ──────────────────────────────────────────
   app.get("/api/generations/detail", (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
-    const generations = project.getGenerations();
-    const details = generations.map((g) => ({
+    const project = currentProject();
+    const details = project.getGenerations().map((g) => ({
       number: g.number,
       dirName: g.dirName,
       generationName: g.generationName,
@@ -99,42 +100,39 @@ export function registerApiRoutes(app: Hono): void {
   });
 
   // ─── DELETE /api/generations/:number ──────────────────────────────────────
-  app.delete("/api/generations/:number", async (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
-    const numStr = c.req.param("number");
-    const num = parseInt(numStr, 10);
+  app.delete("/api/generations/:number", (c) => {
+    const project = currentProject();
+    const num = parseInt(c.req.param("number"), 10);
     if (isNaN(num)) return c.json({ error: "Invalid generation number" }, 400);
-    const generations = project.getGenerations();
-    const genData = generations.find((g) => g.number === num);
+    const genData = project.getGenerations().find((g) => g.number === num);
     if (!genData) return c.json({ error: `Generation ${num} not found` }, 404);
     if (genData.persons.length > 0) {
       return c.json({ error: "Generation has persons and cannot be deleted" }, 400);
     }
-    const deleted = project.deleteGeneration(num);
-    if (!deleted) return c.json({ error: "Failed to delete generation" }, 500);
+    if (!project.deleteGeneration(num)) {
+      return c.json({ error: "Failed to delete generation" }, 500);
+    }
     return c.json({ success: true });
   });
 
   // ─── POST /api/generations ────────────────────────────────────────────────
   app.post("/api/generations", async (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
-    try {
-      const body = await c.req.json<{ number: string; name?: string; character?: string }>();
-      const num = parseInt(body.number, 10);
-      if (isNaN(num)) return c.json({ error: "Invalid number" }, 400);
-      const name = body.name || `第${num}世`;
-      const character = body.character || "";
-      const added = project.addTomlGeneration(num, name, character);
-      if (!added) return c.json({ error: "Generation already exists or could not be created" }, 400);
-      return c.json({ success: true });
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Invalid request" }, 400);
+    const p = projectPath();
+    const body = await c.req.json<{ number: string; name?: string; character?: string }>();
+    const num = parseInt(body.number, 10);
+    if (isNaN(num)) return c.json({ error: "Invalid number" }, 400);
+    const name = body.name || `第${num}世`;
+    const character = body.character || "";
+    const added = new Project(p).addTomlGeneration(num, name, character);
+    if (!added) {
+      return c.json({ error: "Generation already exists or could not be created" }, 400);
     }
+    return c.json({ success: true });
   });
 
   // ─── GET /api/persons ─────────────────────────────────────────────────────
   app.get("/api/persons", (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
+    const project = currentProject();
     const genFilter = c.req.query("generation");
     let persons = project.getAllPersons();
     if (genFilter) {
@@ -151,7 +149,7 @@ export function registerApiRoutes(app: Hono): void {
 
   // ─── GET /api/persons/:id ─────────────────────────────────────────────────
   app.get("/api/persons/:id", (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
+    const project = currentProject();
     const id = c.req.param("id");
     const allPersons = project.getAllPersons();
     const person = allPersons.find((p) => p.id === id);
@@ -178,25 +176,25 @@ export function registerApiRoutes(app: Hono): void {
 
   // ─── GET /api/relationships ───────────────────────────────────────────────
   app.get("/api/relationships", (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
+    const project = currentProject();
     return c.json(project.getAllRelationships());
   });
 
   // ─── POST /api/validate ───────────────────────────────────────────────────
   app.post("/api/validate", async (c) => {
-    if (!project) return c.json({ error: "No project loaded" }, 500);
-    if (!projectPath) return c.json({ error: "No project path" }, 500);
+    const p = projectPath();
     try {
-      const fresh = new Project(projectPath);
-      const data = fresh.load();
-      setProject(fresh, data, projectPath);
+      const data = new Project(p).load();
+      const results = new Validator(data).validateProject();
+      const persons = data.generations.reduce((s, g) => s + g.persons.length, 0);
+      const relationships = data.generations.reduce((s, g) => s + g.relationships.length, 0);
       return c.json({
-        valid: true,
-        results: [],
+        valid: results.filter((r) => r.type === "error").length === 0,
+        results,
         summary: {
-          persons: fresh.getPersonCount(),
-          generations: fresh.getGenerationCount(),
-          relationships: fresh.getRelationshipCount(),
+          persons,
+          generations: data.generations.length,
+          relationships,
         },
       });
     } catch (err) {
@@ -215,98 +213,191 @@ export function registerApiRoutes(app: Hono): void {
 
   // ─── POST /api/project/init ───────────────────────────────────────────────
   app.post("/api/project/init", async (c) => {
-    if (project) return c.json({ error: "Project already loaded" }, 400);
-    try {
-      const body = await c.req.json<{ name: string; description?: string }>();
-      const { name, description } = body;
-      if (!name || typeof name !== "string") {
-        return c.json({ error: "Project name is required" }, 400);
-      }
-      const projectsDir = c.req.query("dir") || join(process.cwd(), "projects");
-      const projectDir = join(projectsDir, name.replace(/[^a-zA-Z0-9\u4e00-\u9fff_-]/g, "_"));
-      const newProject = new Project(projectDir);
-      const created = newProject.createProject(name, description || "");
-      if (!created) {
-        return c.json({ error: "Project directory already exists or could not be created" }, 400);
-      }
-      setProject(newProject, newProject.load(), projectDir);
-      return c.json({ success: true, path: projectDir });
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Failed to create project" }, 500);
+    if (getProjectPath()) return c.json({ error: "Project already loaded" }, 400);
+    const body = await c.req.json<{ name: string; description?: string }>();
+    const { name, description } = body;
+    if (!name || typeof name !== "string") {
+      return c.json({ error: "Project name is required" }, 400);
     }
+    const projectsRoot = join(process.cwd(), "projects");
+    const requestedDir = c.req.query("dir");
+    const projectsDir = requestedDir
+      ? resolve(requestedDir)
+      : projectsRoot;
+    if (!projectsDir.startsWith(resolve(projectsRoot) + sep)) {
+      return c.json({ error: "Invalid directory" }, 400);
+    }
+    const projectDir = join(projectsDir, name.replace(/[^a-zA-Z0-9\u4e00-\u9fff_-]/g, "_"));
+    const newProject = new Project(projectDir);
+    const created = newProject.createProject(name, description || "");
+    if (!created) {
+      return c.json({ error: "Project directory already exists or could not be created" }, 400);
+    }
+    setProjectPath(projectDir);
+    return c.json({ success: true, path: projectDir });
   });
 
+  // ─── POST /api/generate ───────────────────────────────────────────────────
   app.post("/api/generate", async (c) => {
-    if (!projectData || !projectPath) return c.json({ error: "No project loaded" }, 500);
-    const [{ Generator, HtmlOutputPlugin }, { reactRenderer }] = await Promise.all([
-      import("@genealogy/core"),
-      import("@genealogy/renderer"),
-    ]);
-    const outputDir = join(projectPath, "output");
-    const generator = new Generator(projectData);
-    generator.registerPlugin(new HtmlOutputPlugin(reactRenderer));
-    try {
-      await generator.generateAll(outputDir);
-      return c.json({
-        success: true,
-        outputDir,
-        message: "HTML generated successfully.",
-      });
-    } catch (err) {
-      return c.json(
-        { success: false, error: err instanceof Error ? err.message : "Unknown error" },
-        500,
-      );
-    }
+    const p = projectPath();
+    const project = new Project(p);
+    const data = project.load();
+    const body: { template?: string } = await c.req
+      .json<{ template?: string }>()
+      .catch(() => ({}));
+    const template = body.template ?? "default";
+    const outputDir = join(p, "output");
+    const generator = new Generator(data);
+    generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, p));
+    await generator.generateAll(outputDir);
+    return c.json({ success: true, outputDir, message: "HTML generated successfully." });
   });
 
   // ─── GET /api/editor/list ─────────────────────────────────────────────────
   app.get("/api/editor/list", (c) => {
-    if (!projectPath) return c.json({ error: "No project loaded" }, 500);
-    try {
-      const dirs = readdirSync(projectPath, { withFileTypes: true })
-        .filter((d: Dirent) => d.isDirectory() && /^gen\d{2}_.+$/.test(d.name))
-        .map((d: Dirent) => {
-          const personsFile = join(projectPath, d.name, "persons.toml");
-          return {
-            name: d.name,
-            path: `${d.name}/persons.toml`,
-            exists: existsSync(personsFile),
-          };
-        });
-      return c.json(dirs);
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Failed to list files" }, 500);
-    }
+    const project = currentProject();
+    const dirs = project.getGenerations().map((gen) => ({
+      number: gen.number,
+      name: gen.dirName,
+      path: `${gen.dirName}/persons.toml`,
+      personCount: gen.persons.length,
+    }));
+    return c.json(dirs);
   });
 
-  // ─── GET /api/editor/file ─────────────────────────────────────────────────
-  app.get("/api/editor/file", (c) => {
-    if (!projectPath) return c.json({ error: "No project loaded" }, 500);
-    const path = c.req.query("path");
-    if (!path) return c.json({ error: "Missing path query parameter" }, 400);
-    const filePath = join(projectPath, path);
-    if (!existsSync(filePath)) return c.json({ error: "File not found" }, 404);
-    try {
-      const content = readFileSync(filePath, "utf-8");
-      return c.json({ content });
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Failed to read file" }, 500);
-    }
+  // ─── GET /api/editor/file?gen=n ───────────────────────────────────────────
+  app.get("/api/editor/file", async (c) => {
+    const p = projectPath();
+    const genStr = c.req.query("gen");
+    const genNum = genStr ? parseInt(genStr, 10) : NaN;
+    if (isNaN(genNum)) return c.json({ error: "Missing or invalid gen query parameter" }, 400);
+    const generation = await new TomlDataSource(p).loadGeneration(genNum);
+    return c.json({ number: genNum, generation });
   });
 
   // ─── POST /api/editor/save ────────────────────────────────────────────────
   app.post("/api/editor/save", async (c) => {
-    if (!projectPath) return c.json({ error: "No project loaded" }, 500);
-    try {
-      const body = await c.req.json<{ path: string; content: string }>();
-      const { path, content } = body;
-      if (!path || content === undefined) return c.json({ error: "Missing path or content" }, 400);
-      const filePath = join(projectPath, path);
-      writeFileSync(filePath, content, "utf-8");
-      return c.json({ success: true });
-    } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "Failed to save file" }, 500);
+    const p = projectPath();
+    const body = await c.req.json<{ number: number; generation: unknown }>();
+    const { number, generation } = body;
+    if (!number || !generation) {
+      return c.json({ error: "Missing generation number or data" }, 400);
     }
+    await new TomlDataSource(p).saveGeneration(number, generation as never);
+    return c.json({ success: true });
+  });
+
+  // ─── POST /api/editor/add ─────────────────────────────────────────────────
+  app.post("/api/editor/add", async (c) => {
+    const p = projectPath();
+    const body = await c.req.json<{
+      generation: number;
+      name: string;
+      courtesy_name?: string;
+      gender?: string;
+      birth_year?: number;
+      death_year?: number;
+    }>();
+    const generation = await new TomlDataSource(p).loadGeneration(body.generation);
+    const genStr = String(generation.number).padStart(2, "0");
+    const cleanName = (body.name || "person").replace(/[^a-zA-Z\u4e00-\u9fff]/g, "") || "person";
+    let maxSuffix = 0;
+    for (const pp of generation.persons) {
+      const m = pp.id.match(new RegExp(`^gen${genStr}_${cleanName}_(\\d+)$`));
+      if (m) maxSuffix = Math.max(maxSuffix, parseInt(m[1], 10));
+    }
+    const personId = `gen${genStr}_${cleanName}_${String(maxSuffix + 1).padStart(3, "0")}`;
+    generation.persons.push({
+      id: personId,
+      name: body.name,
+      gender: body.gender === "男" || body.gender === "male" ? "male" : body.gender === "女" || body.gender === "female" ? "female" : undefined,
+      courtesy_name: body.courtesy_name,
+      birth_year: body.birth_year,
+      death_year: body.death_year,
+    });
+    await new TomlDataSource(p).saveGeneration(body.generation, generation);
+    return c.json({ success: true, id: personId });
+  });
+
+  // ─── POST /api/editor/relation ────────────────────────────────────────────
+  app.post("/api/editor/relation", async (c) => {
+    const p = projectPath();
+    const body = await c.req.json<{ type: string; person1: string; person2: string }>();
+    const genNum = (() => {
+      const m = (body.person1 || "").match(/^gen(\d{2})_/);
+      return m ? parseInt(m[1], 10) : NaN;
+    })();
+    if (isNaN(genNum)) return c.json({ error: "Invalid person1 ID" }, 400);
+    // Map generic person1/person2 onto the schema-specific relationship fields
+    // so the saved TOML validates on the next load.
+    let relation: Record<string, unknown>;
+    switch (body.type) {
+      case "parent_child":
+        relation = { type: "parent_child", parent: body.person1, child: body.person2 };
+        break;
+      case "spouse":
+        relation = { type: "spouse", person1: body.person1, person2: body.person2 };
+        break;
+      case "sibling":
+        relation = { type: "sibling", person1: body.person1, person2: body.person2 };
+        break;
+      default:
+        return c.json({ error: "Unsupported relationship type" }, 400);
+    }
+    const generation = await new TomlDataSource(p).loadGeneration(genNum);
+    generation.relationships.push(relation as never);
+    await new TomlDataSource(p).saveGeneration(genNum, generation);
+    return c.json({ success: true });
+  });
+
+  // ─── POST /api/resources ──────────────────────────────────────────────────
+  app.post("/api/resources", async (c) => {
+    const p = projectPath();
+    const form = await c.req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return c.json({ error: "Missing multipart 'file'" }, 400);
+    const MAX_SIZE = 10 * 1024 * 1024; // 10 MiB
+    if (file.size > MAX_SIZE) {
+      return c.json({ error: "File too large (max 10MB)" }, 413);
+    }
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    const path = await new ResourceManager(p).addResource({
+      buffer,
+      filename: file.name,
+    });
+    return c.json({ path });
+  });
+
+  // ─── GET /api/resources ───────────────────────────────────────────────────
+  app.get("/api/resources", (c) => {
+    const p = projectPath();
+    return c.json(new ResourceManager(p).listResources());
+  });
+
+  // ─── GET /api/resources/references?name= ──────────────────────────────────
+  app.get("/api/resources/references", (c) => {
+    const p = projectPath();
+    const name = c.req.query("name");
+    if (!name) return c.json({ error: "Missing name query parameter" }, 400);
+    const data = new Project(p).load();
+    const count = new ResourceManager(p).countReferences(data, name);
+    return c.json({ count });
+  });
+
+  // ─── DELETE /api/resources/:name ──────────────────────────────────────────
+  app.delete("/api/resources/:name", (c) => {
+    const p = projectPath();
+    const name = c.req.param("name");
+    if (!name || name.includes("/") || name.includes("\\") || name.includes("..")) {
+      return c.json({ error: "Invalid resource name" }, 400);
+    }
+    const data = new Project(p).load();
+    const references = new ResourceManager(p).countReferences(data, name);
+    if (references > 0) {
+      return c.json({ error: "Resource is still referenced", references }, 409);
+    }
+    const removed = new ResourceManager(p).removeResource(name);
+    if (!removed) return c.json({ error: "Resource not found" }, 404);
+    return c.json({ success: true });
   });
 }

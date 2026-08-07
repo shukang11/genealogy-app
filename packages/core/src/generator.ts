@@ -74,7 +74,14 @@ export class Generator {
     // Deduplicate persons by ID
     const uniquePersons = Array.from(
       new Map(allPersons.map((p) => [p.id, p])).values(),
-    );
+    ).map((p) => ({
+      ...p,
+      // Translate project-level photos to output-relative paths so they
+      // resolve to output/resources/<name> (copied by HtmlOutputPlugin).
+      photos: (p.photos ?? []).map((f) =>
+        f.startsWith("resources/") ? "./" + f : f,
+      ),
+    }));
 
     // Deduplicate relationships using id-based comparison
     const seen = new Set<string>();

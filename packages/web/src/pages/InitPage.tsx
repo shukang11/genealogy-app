@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Init Page — project creation form (no sidebar, full-screen card).
  *

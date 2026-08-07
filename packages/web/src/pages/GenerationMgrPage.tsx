@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Generation Manager Page — manage TOML generations (add/view/delete).
  *
@@ -6,10 +7,10 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
 
 export default function GenerationMgrPage() {
-  if (!project) {
+  if (!getProjectPath()) {
     return (
       <Layout title="世代管理" currentPage="generations">
         <div class="empty-state"><i class="fa-regular fa-layer-group"></i><p>请加载项目后查看</p></div>

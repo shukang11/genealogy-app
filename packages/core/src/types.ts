@@ -82,6 +82,8 @@ export interface ValidationResult {
   level: number;
   /** Severity category. */
   type: "error" | "warning" | "info";
+  /** Optional classification (e.g. "resources") for grouped reporting. */
+  category?: string;
   /** Human-readable validation message. */
   message: string;
   /** Optional file or directory path related to this result. */

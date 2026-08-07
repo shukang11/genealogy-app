@@ -180,19 +180,44 @@ describe("E2E: generate", () => {
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe("E2E: serve", () => {
-  test("starts on OS-assigned port (--port 0) without crashing", async () => {
+  test("serves /api/project on an OS-assigned port (--port 0)", async () => {
     const fixturePath = fixturesDir();
 
-    // Serve uses Bun.serve() which blocks forever.
+    // Serve uses Bun.serve() which blocks forever; read stdout until the
+    // server URL appears, then hit /api/project and kill the process.
     const proc = Bun.spawn(
       ["bun", "run", CLI_ENTRY, "--", "serve", "--port", "0"],
-      { cwd: fixturePath, signal: AbortSignal.timeout(8_000) },
+      { cwd: fixturePath, stdout: "pipe", stderr: "pipe" },
     );
-    await proc.exited.catch(() => {});
 
-    // null exitCode = killed by signal (server was running).
-    // A numeric exitCode = process crashed before signal fired.
-    expect(proc.exitCode).toBeNull();
+    let buf = "";
+    const readUrl = (async () => {
+      for await (const chunk of proc.stdout) {
+        buf += new TextDecoder().decode(chunk);
+        const m = buf.match(/http:\/\/localhost:\d+/);
+        if (m) return m[0];
+      }
+      return "";
+    })();
+    // Integration test: bound the stream read in case the server emits no URL.
+    // Deterministic fake timers can't drive a blocking child-process stream,
+    // so a real deadline is required here.
+    const timeout = new Promise<string>((resolve) => {
+      const t = setTimeout(() => resolve(""), 15000);
+      t.unref?.();
+    });
+    const url = await Promise.race([readUrl, timeout]);
+
+    try {
+      expect(url).not.toBe("");
+      const res = await fetch(`${url}/api/project`);
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toHaveProperty("name");
+    } finally {
+      proc.kill();
+      await proc.exited.catch(() => {});
+    }
   }, { timeout: 30000 });
 });
 

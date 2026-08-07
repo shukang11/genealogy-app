@@ -1,8 +1,9 @@
+/** @jsxImportSource hono/jsx */
 /**
- * Editor Page — TOML file editor with three-tab interface.
+ * Editor Page — structured generation editor with three tabs.
  *
- * Tabs: 浏览 (TOML file tree + content), 新增族人 (form), 登记关系 (form).
- * Uses textarea for TOML content editing (consistent with prototype).
+ * Tabs: 浏览 (generation → per-person edit form incl. photos), 新增族人, 登记关系.
+ * All writes go through core-backed endpoints (/api/editor/*, /api/resources).
  */
 
 import { html } from "hono/html";
@@ -18,11 +19,17 @@ export default function EditorPage() {
   .editor-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
   .editor-pane { display: none; }
   .editor-pane.active { display: block; }
-  #editor-content { width: 100%; min-height: 400px; font-family: var(--font-mono, 'Courier New', monospace); font-size: 13px; padding: var(--space-sm); border: 1px solid var(--border-mid); border-radius: var(--radius-sm); resize: vertical; }
   .file-list { list-style: none; padding: 0; margin: 0; }
   .file-list li { padding: var(--space-2xs) var(--space-sm); cursor: pointer; border-radius: var(--radius-sm); }
   .file-list li:hover { background: var(--hover-bg); }
   .file-list li.active { background: var(--accent-bg); color: var(--accent); }
+  .person-card { border: 1px solid var(--border-mid); border-radius: var(--radius-sm); padding: var(--space-sm); margin-bottom: var(--space-sm); }
+  .person-card h4 { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text); }
+  .person-card .row { display: flex; gap: var(--space-sm); flex-wrap: wrap; margin-bottom: var(--space-sm); }
+  .person-card .field { flex: 1; min-width: 140px; margin-bottom: 0; }
+  .photo-thumb { width: 64px; height: 64px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-mid); }
+  .photo-item { display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-2xs); margin-right: var(--space-sm); }
+  .photo-item button { font-size: var(--text-xs); }
   .form-section { margin-bottom: var(--space-md); }
 </style>
     `}>
@@ -38,15 +45,18 @@ export default function EditorPage() {
             <div class="card" style="padding: var(--space-sm);">
               <h3 style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">世代文件</h3>
               <ul class="file-list" id="file-list">
-                <li onclick="loadFile('')"><i class="fa-regular fa-spinner fa-spin"></i> 加载中…</li>
+                <li><i class="fa-regular fa-spinner fa-spin"></i> 加载中…</li>
               </ul>
             </div>
             <div>
-              <div id="editor-toolbar" style="display: flex; gap: var(--space-2xs); margin-bottom: var(--space-sm);">
-                <button class="btn btn-sm btn-primary" onclick="saveFile()"><i class="fa-regular fa-floppy-disk"></i> 保存</button>
-                <span id="save-status" style="color: var(--text-muted); font-size: var(--text-sm); align-self: center;"></span>
+              <div id="editor-toolbar" style="display: none; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
+                <h3 id="gen-title" style="margin: 0; font-size: var(--text-base);"></h3>
+                <div style="display: flex; gap: var(--space-2xs); align-items: center;">
+                  <span id="save-status" style="color: var(--text-muted); font-size: var(--text-sm);"></span>
+                  <button class="btn btn-sm btn-primary" onclick="saveGeneration()"><i class="fa-regular fa-floppy-disk"></i> 保存</button>
+                </div>
               </div>
-              <textarea id="editor-content" placeholder="选择一个文件进行编辑"></textarea>
+              <div id="editor-form"><div class="empty-state"><p>从左侧选择一个世代进行编辑</p></div></div>
             </div>
           </div>
         </div>
@@ -120,8 +130,16 @@ export default function EditorPage() {
 
       {html`
 <script>
-let currentFilePath = '';
-let currentContent = '';
+let currentGenNumber = null;
+let generationData = null;
+// Resources queued for physical deletion once the generation is saved
+// (the on-disk reference must be gone before DELETE /api/resources succeeds).
+let pendingDeletes = [];
+
+function stripResourcePrefix(f) {
+  if (f.indexOf('resources/') === 0) return f.slice('resources/'.length);
+  return f;
+}
 
 async function loadFileList() {
   try {
@@ -129,51 +147,175 @@ async function loadFileList() {
     const files = await res.json();
     const list = document.getElementById('file-list');
     if (files.length === 0) {
-      list.innerHTML = '<li style="color: var(--text-muted);">暂无文件</li>';
+      list.innerHTML = '<li style="color: var(--text-muted);">暂无世代</li>';
       return;
     }
     list.innerHTML = files.map(function(f) {
-      return '<li onclick="loadFile(' + JSON.stringify(f.path) + ')" data-path="' + f.path + '"><i class="fa-regular fa-file-lines"></i> ' + f.name + '</li>';
+      return '<li onclick="loadGeneration(' + f.number + ')" data-gen="' + f.number + '"><i class="fa-regular fa-file-lines"></i> ' + f.name + ' <span style="color:var(--text-muted);font-size:var(--text-xs);">(' + f.personCount + '人)</span></li>';
     }).join('');
   } catch (err) {
     document.getElementById('file-list').innerHTML = '<li style="color: var(--error);">加载失败: ' + err.message + '</li>';
   }
 }
 
-async function loadFile(path) {
-  if (!path) return;
+async function loadGeneration(num) {
   document.querySelectorAll('#file-list li').forEach(function(li) { li.classList.remove('active'); });
-  var li = document.querySelector('#file-list li[data-path="' + path.replace(/"/g, '&quot;') + '"]');
+  var li = document.querySelector('#file-list li[data-gen="' + num + '"]');
   if (li) li.classList.add('active');
 
-  currentFilePath = path;
   try {
-    const res = await fetch('/api/editor/file?path=' + encodeURIComponent(path));
+    const res = await fetch('/api/editor/file?gen=' + num);
     const data = await res.json();
     if (data.error) throw new Error(data.error);
-    currentContent = data.content;
-    document.getElementById('editor-content').value = data.content;
-    document.getElementById('save-status').textContent = '';
+    currentGenNumber = data.number;
+    generationData = data.generation;
+    document.getElementById('editor-toolbar').style.display = 'flex';
+    document.getElementById('gen-title').textContent = generationData.generationName + ' (第' + generationData.number + '世)';
+    renderPersonForm();
   } catch (err) {
-    document.getElementById('editor-content').value = '// 加载失败: ' + err.message;
+    document.getElementById('editor-form').innerHTML = '<div class="error-banner">加载失败: ' + err.message + '</div>';
   }
 }
 
-async function saveFile() {
-  if (!currentFilePath) return;
-  const content = document.getElementById('editor-content').value;
+function esc(s) { if (s == null) return ''; return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+
+function renderPersonForm() {
+  const persons = generationData.persons || [];
+  let htmlStr = '';
+  if (persons.length === 0) {
+    htmlStr = '<div class="empty-state"><p>该世代暂无族人</p></div>';
+  } else {
+    htmlStr = persons.map(function(p, i) {
+      const genderOpts = '<option value="">—</option>' +
+        '<option value="male"' + (p.gender === 'male' ? ' selected' : '') + '>男</option>' +
+        '<option value="female"' + (p.gender === 'female' ? ' selected' : '') + '>女</option>';
+      return '<div class="person-card" id="person-card-' + i + '">' +
+        '<h4>' + esc(p.id) + '</h4>' +
+        '<div class="row">' +
+        '<div class="field"><label>姓名</label><input type="text" class="field" data-field="name" value="' + esc(p.name) + '"></div>' +
+        '<div class="field"><label>字</label><input type="text" class="field" data-field="courtesy_name" value="' + esc(p.courtesy_name || '') + '"></div>' +
+        '<div class="field"><label>性别</label><select class="field" data-field="gender">' + genderOpts + '</select></div>' +
+        '<div class="field"><label>出生年</label><input type="number" class="field" data-field="birth_year" value="' + esc(p.birth_year ?? '') + '"></div>' +
+        '<div class="field"><label>逝世年</label><input type="number" class="field" data-field="death_year" value="' + esc(p.death_year ?? '') + '"></div>' +
+        '</div>' +
+        '<div class="field" style="margin-bottom:var(--space-sm);"><label>生平</label><textarea class="field" data-field="story" rows="2">' + esc(p.story || '') + '</textarea></div>' +
+        '<div class="field"><label>照片</label>' +
+        '<div id="photos-' + i + '"></div>' +
+        '<input type="file" accept="image/*" onchange="uploadPhoto(' + i + ', this)">' +
+        '</div>' +
+        '</div>';
+    }).join('');
+  }
+  document.getElementById('editor-form').innerHTML = htmlStr;
+  persons.forEach(function(_, i) { renderPhotos(i); });
+}
+
+function renderPhotos(i) {
+  const person = generationData.persons[i];
+  const photos = person.photos || [];
+  const container = document.getElementById('photos-' + i);
+  if (!container) return;
+  if (photos.length === 0) {
+    container.innerHTML = '<span style="color:var(--text-muted);font-size:var(--text-sm);">未配置照片</span>';
+    return;
+  }
+  container.innerHTML = photos.map(function(ph) {
+    var name = stripResourcePrefix(ph);
+    // JSON.stringify embeds the name as a JS string literal, safe for onclick.
+    var arg = JSON.stringify(name);
+    return '<span class="photo-item"><img class="photo-thumb" src="/project-resources/' + encodeURIComponent(name) + '" alt="照片">' +
+      '<button class="btn btn-xs btn-ghost" onclick="removePhoto(' + i + ',' + arg + ')"><i class="fa-regular fa-trash-can"></i> 移除</button></span>';
+  }).join('');
+}
+
+async function uploadPhoto(idx, input) {
+  const file = input.files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  try {
+    const res = await fetch('/api/resources', { method: 'POST', body: fd });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const person = generationData.persons[idx];
+    if (!person.photos) person.photos = [];
+    person.photos.push(data.path);
+    renderPhotos(idx);
+    input.value = '';
+  } catch (err) {
+    alert('上传失败: ' + err.message);
+  }
+}
+
+async function removePhoto(idx, name) {
+  try {
+    const refRes = await fetch('/api/resources/references?name=' + encodeURIComponent(name));
+    const refData = await refRes.json();
+    const refs = refData.count || 0;
+    if (refs > 0 && !confirm('该图片被 ' + refs + ' 处引用，删除引用后图片文件将被永久移除。确定删除？')) return;
+    const person = generationData.persons[idx];
+    person.photos = (person.photos || []).filter(function(p) {
+      return stripResourcePrefix(p) !== name;
+    });
+    if (refs > 0) {
+      // The reference still exists on disk until save; queue the physical
+      // delete to run after saveGeneration persists the removal.
+      pendingDeletes.push(name);
+    } else {
+      // No on-disk reference — the file is already orphaned; delete now.
+      const delRes = await fetch('/api/resources/' + encodeURIComponent(name), { method: 'DELETE' });
+      if (delRes.status !== 200 && delRes.status !== 404) {
+        throw new Error('删除文件失败 (' + delRes.status + ')');
+      }
+    }
+    renderPhotos(idx);
+  } catch (err) {
+    alert('移除失败: ' + err.message);
+  }
+}
+
+async function saveGeneration() {
+  if (!generationData) return;
+  const persons = generationData.persons || [];
+  document.querySelectorAll('#editor-form .person-card').forEach(function(card) {
+    const idx = parseInt(card.id.replace('person-card-', ''), 10);
+    const p = persons[idx];
+    if (!p) return;
+    card.querySelectorAll('[data-field]').forEach(function(el) {
+      const field = el.getAttribute('data-field');
+      if (el.tagName === 'SELECT') {
+        p[field] = el.value || undefined;
+      } else if (el.tagName === 'TEXTAREA') {
+        p[field] = el.value || undefined;
+      } else if (el.type === 'number') {
+        p[field] = el.value !== '' ? Number(el.value) : undefined;
+      } else {
+        p[field] = el.value || undefined;
+      }
+    });
+  });
   const status = document.getElementById('save-status');
   status.textContent = '保存中...';
   try {
     const res = await fetch('/api/editor/save', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: currentFilePath, content: content }),
+      body: JSON.stringify({ number: currentGenNumber, generation: generationData }),
     });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     status.textContent = '✅ 已保存';
-    currentContent = content;
+    if (pendingDeletes.length > 0) {
+      const outcomes = await Promise.all(pendingDeletes.map(async function(name) {
+        const r = await fetch('/api/resources/' + encodeURIComponent(name), { method: 'DELETE' });
+        return { name: name, status: r.status };
+      }));
+      pendingDeletes = [];
+      const failed = outcomes.filter(function(o) { return o.status >= 400; });
+      if (failed.length > 0) {
+        status.textContent = '✅ 已保存，但 ' + failed.length + ' 张图片仍被其他世代引用，未删除';
+      }
+    }
   } catch (err) {
     status.textContent = '❌ 保存失败: ' + err.message;
   }
@@ -191,9 +333,9 @@ async function loadGenerationsForForm() {
   try {
     const res = await fetch('/api/generations');
     const gens = await res.json();
-    var html = '<option value="">选择世代</option>';
-    gens.forEach(function(g) { html += '<option value="' + g.number + '">' + g.name + '</option>'; });
-    document.getElementById('add-gen').innerHTML = html;
+    var htmlOpts = '<option value="">选择世代</option>';
+    gens.forEach(function(g) { htmlOpts += '<option value="' + g.number + '">' + g.name + '</option>'; });
+    document.getElementById('add-gen').innerHTML = htmlOpts;
   } catch {}
 }
 
@@ -211,11 +353,20 @@ async function addPerson() {
     const res = await fetch('/api/editor/add', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ generation: parseInt(gen), name: name, courtesy_name: zi || undefined, gender: gender || undefined, birth_year: birth || undefined, death_year: death || undefined }),
+      body: JSON.stringify({
+        generation: parseInt(gen, 10), name: name, courtesy_name: zi || undefined,
+        gender: gender || undefined,
+        birth_year: birth !== '' ? Number(birth) : undefined,
+        death_year: death !== '' ? Number(death) : undefined,
+      }),
     });
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || '添加失败');
     alert('添加成功');
+    document.getElementById('add-name').value = '';
+    document.getElementById('add-zi').value = '';
+    document.getElementById('add-birth').value = '';
+    document.getElementById('add-death').value = '';
     loadFileList();
   } catch (err) {
     errEl.style.display = 'block';

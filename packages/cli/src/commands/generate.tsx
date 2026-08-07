@@ -50,7 +50,7 @@ const Generate: React.FC<GenerateProps> = ({ args, projectPath }) => {
       setPhase("generating");
       const resolvedOutput = resolve(projectPath, outputArg);
       const generator = new Generator(projectData);
-      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template));
+      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, projectPath));
       generator.generateAll(resolvedOutput).then(() => {
         setOutputPath(join(resolvedOutput, "index.html"));
         setPhase("done");

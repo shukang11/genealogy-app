@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Family Tree Page — D3.js interactive tree visualization.
  *
@@ -7,10 +8,11 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
+import { loadProject } from "../lib/project";
 
 export default function FamilyTreePage() {
-  if (!project) {
+  if (!getProjectPath()) {
     return (
       <Layout title="世系图" currentPage="family-tree">
         <div class="empty-state"><i class="fa-regular fa-sitemap"></i><p>请加载项目后查看</p></div>
@@ -18,11 +20,17 @@ export default function FamilyTreePage() {
     );
   }
 
+  // Counts are best-effort: on a failing project we still render the tree
+  // container and let the client-side /api/persons surface the load error.
+  const { project } = loadProject();
+  const personCount = project ? project.getPersonCount() : 0;
+  const generationCount = project ? project.getGenerationCount() : 0;
+
   return (
     <Layout title="世系图" currentPage="family-tree">
       <div class="page-header">
         <h1>世系图</h1>
-        <span style="color: var(--text-muted); font-size: var(--text-sm);">{project.getPersonCount()} 位族人 · {project.getGenerationCount()} 个世代</span>
+        <span style="color: var(--text-muted); font-size: var(--text-sm);">{personCount} 位族人 · {generationCount} 个世代</span>
       </div>
       <div class="card" style="padding: 0; overflow: hidden; min-height: 500px;">
         <div id="family-tree-container" style="width: 100%; min-height: 500px; position: relative;">

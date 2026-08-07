@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Sidebar Component — navigation sidebar for all SSR pages (Hono JSX).
  */

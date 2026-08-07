@@ -1,8 +1,9 @@
+/** @jsxImportSource hono/jsx */
 /**
  * SSR Page Routes — all HTML page routes using Hono JSX components.
  */
 import type { Hono } from "hono";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
 import DashboardPage from "../pages/DashboardPage";
 import PersonsPage from "../pages/PersonsPage";
 import PersonDetailPage from "../pages/PersonDetailPage";
@@ -16,7 +17,7 @@ import InitPage from "../pages/InitPage";
 
 export function registerPageRoutes(app: Hono): void {
   app.get("/", (c) => {
-    if (!project) return c.redirect("/init");
+    if (!getProjectPath()) return c.redirect("/init");
     return c.html(<DashboardPage />);
   });
 
@@ -54,7 +55,7 @@ export function registerPageRoutes(app: Hono): void {
   });
 
   app.get("/init", (c) => {
-    if (project) return c.redirect("/");
+    if (getProjectPath()) return c.redirect("/");
     return c.html(<InitPage />);
   });
 }

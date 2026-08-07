@@ -231,4 +231,59 @@ describe("Project", () => {
     // verify the injected default is a TomlDataSource
     expect((project as Record<string, unknown>).dataSource).toBeInstanceOf(TomlDataSource);
   });
+
+  // ── updateMetadata ────────────────────────────────────────────────────
+
+  test("updateMetadata rewrites name and description", () => {
+    const projPath = join(TMP, "update_meta");
+    const project = new Project(projPath);
+    project.createProject("旧名", "旧描述");
+
+    const result = project.updateMetadata("新名", "新描述");
+    expect(result).toBe(true);
+
+    const yaml = readFileSync(join(projPath, "genealogy.yaml"), "utf-8");
+    expect(yaml).toContain('name: "新名"');
+    expect(yaml).toContain('description: "新描述"');
+  });
+
+  test("updateMetadata preserves the output section", () => {
+    const projPath = join(TMP, "update_meta_out");
+    const project = new Project(projPath);
+    project.createProject("名");
+    // customize the output section, then update only metadata
+    const yamlPath = join(projPath, "genealogy.yaml");
+    const custom = readFileSync(yamlPath, "utf-8").replace(
+      'template: "modern"',
+      'template: "generation"',
+    );
+    writeFileSync(yamlPath, custom, "utf-8");
+
+    project.updateMetadata("新名");
+    const yaml = readFileSync(yamlPath, "utf-8");
+    expect(yaml).toContain('template: "generation"');
+    expect(yaml).toContain('name: "新名"');
+  });
+
+  test("updateMetadata returns false when project does not exist", () => {
+    const project = new Project(join(TMP, "no_such_project_dir"));
+    expect(project.updateMetadata("x")).toBe(false);
+  });
+
+  // ── deleteProject ─────────────────────────────────────────────────────
+
+  test("deleteProject removes the project directory", () => {
+    const projPath = join(TMP, "del_proj");
+    const project = new Project(projPath);
+    project.createProject("要删除");
+
+    expect(project.deleteProject()).toBe(true);
+    expect(existsSync(projPath)).toBe(false);
+    expect(project.exists()).toBe(false);
+  });
+
+  test("deleteProject returns false when project does not exist", () => {
+    const project = new Project(join(TMP, "no_such_project_del"));
+    expect(project.deleteProject()).toBe(false);
+  });
 });

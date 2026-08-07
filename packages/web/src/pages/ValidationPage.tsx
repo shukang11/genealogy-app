@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Validation Page — run validation and display results.
  *
@@ -6,16 +7,24 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
+import { loadProject } from "../lib/project";
 
 export default function ValidationPage() {
-  if (!project) {
+  const projectPath = getProjectPath();
+  if (!projectPath) {
     return (
       <Layout title="校验" currentPage="validation">
         <div class="empty-state"><i class="fa-regular fa-circle-check"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
+  // The validation page must stay usable even when the project fails to load —
+  // that's precisely when you need to run validation. Stats are best-effort.
+  const { project } = loadProject();
+  const counts = project
+    ? `族人: ${project.getPersonCount()} · 世代: ${project.getGenerationCount()} · 关系: ${project.getRelationshipCount()}`
+    : "族人: 无法统计（项目校验失败）";
 
   return (
     <Layout title="校验" currentPage="validation">
@@ -24,9 +33,9 @@ export default function ValidationPage() {
       </div>
       <div id="validation-root">
         <div class="card" style="margin-bottom: var(--space-md);">
-          <p style="color: var(--text-secondary);">项目已加载。点击"运行校验"以检查数据完整性。</p>
+          <p style="color: var(--text-secondary);">点击"运行校验"以检查数据完整性。</p>
           <p style="font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-sm);">
-            族人: {project.getPersonCount()} · 世代: {project.getGenerationCount()} · 关系: {project.getRelationshipCount()}
+            {counts}
           </p>
         </div>
         <button class="btn btn-primary" onclick="runValidation()">
@@ -48,9 +57,11 @@ async function runValidation() {
     if (data.error) throw new Error(data.error);
     let html = '<div class="card" style="margin-top: var(--space-md);">';
     if (data.results && data.results.length > 0) {
-      const errors = data.results.filter(function(r) { return r.level === 'L1' || r.level === 'error'; }).length;
-      const warnings = data.results.filter(function(r) { return r.level === 'L2' || r.level === 'warning'; }).length;
-      const infos = data.results.filter(function(r) { return r.level === 'L3' || r.level === 'info'; }).length;
+      // ValidationResult.type is 'error' | 'warning' | 'info' (level is a
+      // numeric 1/2/3 and must not be compared against strings).
+      const errors = data.results.filter(function(r) { return r.type === 'error'; }).length;
+      const warnings = data.results.filter(function(r) { return r.type === 'warning'; }).length;
+      const infos = data.results.filter(function(r) { return r.type === 'info'; }).length;
       const allClear = errors === 0 && warnings === 0;
       if (allClear) {
         html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-regular fa-check-circle"></i> 校验通过，未发现问题</p>';
@@ -63,7 +74,7 @@ async function runValidation() {
       }
       html += '<table class="data-table" style="margin-top: var(--space-sm);"><thead><tr><th>级别</th><th>消息</th><th>路径</th></tr></thead><tbody>';
       data.results.forEach(function(r) {
-        const icon = r.level === 'L1' || r.level === 'error' ? '\u274C' : r.level === 'L2' || r.level === 'warning' ? '\u26A0\uFE0F' : '\u2139\uFE0F';
+        const icon = r.type === 'error' ? '\u274C' : r.type === 'warning' ? '\u26A0\uFE0F' : '\u2139\uFE0F';
         html += '<tr><td>' + icon + '</td><td>' + esc(r.message) + '</td><td style="font-size: var(--text-sm); color: var(--text-muted);">' + (r.path ? esc(r.path) : '\u2014') + '</td></tr>';
       });
       html += '</tbody></table>';

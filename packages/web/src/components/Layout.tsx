@@ -1,10 +1,12 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Layout Component — full HTML shell with sidebar for SSR pages (Hono JSX).
  */
 
 import { html } from "hono/html";
+import { Project } from "@genealogy/core";
 import { Sidebar } from "./Sidebar";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
 
 export interface LayoutProps {
   title: string;
@@ -15,7 +17,17 @@ export interface LayoutProps {
 }
 
 export function Layout({ title, currentPage, activePage = "", extraHead, children }: LayoutProps) {
-  const projectName = project?.getMetadata().name ?? "";
+  const projectLoaded = getProjectPath() != null;
+  let projectName = "";
+  if (projectLoaded) {
+    try {
+      const project = new Project(getProjectPath() as string);
+      project.load();
+      projectName = project.getMetadata().name ?? "";
+    } catch {
+      projectName = "";
+    }
+  }
   const titleSuffix = projectName ? `${projectName} — 样例` : "样例";
 
   return (
@@ -33,7 +45,7 @@ export function Layout({ title, currentPage, activePage = "", extraHead, childre
         </head>
         <body>
           <div class="app">
-            {project ? <Sidebar currentPage={currentPage} activePage={activePage} /> : null}
+            {projectLoaded ? <Sidebar currentPage={currentPage} activePage={activePage} /> : null}
             <main class="main" data-state="normal">
               {children}
             </main>

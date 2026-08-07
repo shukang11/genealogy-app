@@ -6,7 +6,7 @@
  */
 
 import { existsSync, mkdirSync, writeFileSync, cpSync, rmSync } from "node:fs";
-import { join, dirname } from "node:path";
+import { join, resolve } from "node:path";
 import type { OutputPlugin, OutputFile, TemplateData, TemplateRenderer } from "../types";
 
 export class HtmlOutputPlugin implements OutputPlugin {
@@ -15,10 +15,15 @@ export class HtmlOutputPlugin implements OutputPlugin {
 
   private renderer: TemplateRenderer;
   private templateName: string;
+  private assetRoot: string;
+  private projectPath?: string;
 
-  constructor(renderer: TemplateRenderer, templateName = "default") {
+  constructor(renderer: TemplateRenderer, templateName = "default", projectPath?: string) {
     this.renderer = renderer;
     this.templateName = templateName;
+    // Renderer-bundled static assets. core src/output/ → up 3 = packages/, then renderer/assets.
+    this.assetRoot = resolve(import.meta.dir, "..", "..", "..", "renderer", "assets");
+    this.projectPath = projectPath;
   }
 
   async generate(
@@ -40,32 +45,41 @@ export class HtmlOutputPlugin implements OutputPlugin {
     // 4. Copy static assets
     this._copyAssets(outputDir);
 
+    // 5. Copy user images (photos) from the project resources dir
+    this._copyUserAssets(outputDir);
+
     return {
       files: [{ path: outputPath, content: htmlContent }],
     };
   }
 
   /**
-   * Copy static assets from templates/assets/ to outputDir/assets/.
+   * Copy renderer-bundled static assets (d3/tailwind/fontawesome/app.js/style.css)
+   * to outputDir/assets/. Skips silently if the asset root is absent.
    */
   private _copyAssets(outputDir: string): void {
-    // Search for assets in multiple possible locations
-    const possibleAssetDirs = [
-      // Repo-level templates/assets (packages/core/src/output/ → ../../../../templates)
-      join(import.meta.dir, "..", "..", "..", "..", "templates", "assets"),
-      // Repo-level templates/assets (packages/core/src/ → ../../../templates)
-      join(import.meta.dir, "..", "..", "..", "templates", "assets"),
-    ];
+    if (!existsSync(this.assetRoot)) return;
 
-    for (const assetsSrc of possibleAssetDirs) {
-      if (existsSync(assetsSrc)) {
-        const assetsDst = join(outputDir, "assets");
-        if (existsSync(assetsDst)) {
-          rmSync(assetsDst, { recursive: true });
-        }
-        cpSync(assetsSrc, assetsDst, { recursive: true });
-        return;
-      }
+    const assetsDst = join(outputDir, "assets");
+    if (existsSync(assetsDst)) {
+      rmSync(assetsDst, { recursive: true });
     }
+    cpSync(this.assetRoot, assetsDst, { recursive: true });
+  }
+
+  /**
+   * Copy user image resources (<projectPath>/resources/) to outputDir/resources/.
+   * Only runs when a projectPath is provided and the resources dir exists.
+   */
+  private _copyUserAssets(outputDir: string): void {
+    if (!this.projectPath) return;
+    const resourcesDir = join(this.projectPath, "resources");
+    if (!existsSync(resourcesDir)) return;
+
+    const resourcesDst = join(outputDir, "resources");
+    if (existsSync(resourcesDst)) {
+      rmSync(resourcesDst, { recursive: true });
+    }
+    cpSync(resourcesDir, resourcesDst, { recursive: true });
   }
 }

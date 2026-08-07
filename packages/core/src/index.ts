@@ -33,6 +33,9 @@ export { RelationshipResolver } from "./relationship-resolver";
 export { TomlDataSource } from "./datasource";
 export type { DataSource } from "./datasource";
 
+// Resource exports
+export { ResourceManager } from "./resources";
+
 // Generator exports
 export { Generator } from "./generator";
 export type { FamilyTreeData } from "./generator";

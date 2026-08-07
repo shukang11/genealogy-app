@@ -4,12 +4,13 @@
  * Assembles routes, middleware, and static file serving,
  * then exports `startServer()` and `app` (for testing).
  */
+import type { Server } from "bun";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { serveStatic } from "hono/bun";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { Project } from "@genealogy/core";
-import { setProject } from "./lib/state";
+import { setProjectPath, projectPath } from "./lib/state";
 import { registerApiRoutes } from "./routes/api";
 import { registerPageRoutes } from "./routes/pages";
 
@@ -17,6 +18,16 @@ const app = new Hono();
 
 // CORS for development
 app.use("*", cors());
+
+/**
+ * Resolve a URL-decoded relative path against root, rejecting anything that
+ * escapes the root (path traversal). Returns null when unsafe.
+ */
+function safeJoin(root: string, relPath: string): string | null {
+  const rootResolved = resolve(root);
+  const candidate = resolve(rootResolved, relPath);
+  return candidate.startsWith(rootResolved + sep) ? candidate : null;
+}
 
 // ─── Static files ─────────────────────────────────────────────────────────
 
@@ -33,12 +44,32 @@ app.get("/assets/shared.css", async (_c) => {
   });
 });
 
+// ─── Project resources (uploaded images) ──────────────────────────────────
+app.get("/project-resources/*", async (c) => {
+  if (!projectPath) return c.notFound();
+  const relPath = c.req.path.slice("/project-resources/".length);
+  const filePath = safeJoin(join(projectPath, "resources"), relPath);
+  if (!filePath) return c.notFound();
+  try {
+    const file = Bun.file(filePath);
+    // nosniff stops MIME-sniffing uploaded files (e.g. an SVG) as scripts.
+    if (await file.exists()) {
+      return new Response(file, {
+        headers: { "X-Content-Type-Options": "nosniff" },
+      });
+    }
+  } catch {
+    // 404
+  }
+  return c.notFound();
+});
+
 // ─── Output files ─────────────────────────────────────────────────────────
 app.get("/output/*", async (c) => {
-  const state = await import("./lib/state");
-  if (!state.projectPath) return c.notFound();
+  if (!projectPath) return c.notFound();
   const relPath = c.req.path.slice("/output/".length);
-  const filePath = join(state.projectPath, "output", relPath);
+  const filePath = safeJoin(join(projectPath, "output"), relPath);
+  if (!filePath) return c.notFound();
   try {
     const file = Bun.file(filePath);
     if (await file.exists()) return new Response(file);
@@ -97,24 +128,48 @@ app.onError((err, c) => {
 });
 
 // ─── Server lifecycle ─────────────────────────────────────────────────────
-export function startServer(projPath: string, port = 3000): void {
-  const project = new Project(projPath);
-  const data = project.load();
-  setProject(project, data, projPath);
+/**
+ * Start the web server. Returns the actual bound port (auto-incremented by up
+ * to 10 if the requested port is occupied).
+ */
+export function startServer(projPath: string, port = 3000): number {
+  setProjectPath(projPath);
 
-  const meta = project.getMetadata();
-  console.log(`🔍 Genealogy server starting...`);
-  console.log(`   Project : ${meta.name}`);
-  console.log(
-    `   Stats   : ${project.getPersonCount()} persons · ${project.getGenerationCount()} generations · ${project.getRelationshipCount()} relationships`,
-  );
+  // Load for the startup banner only — a broken project still serves so that
+  // request-time failures surface through onError as 500s.
+  try {
+    const project = new Project(projPath);
+    project.load();
+    const meta = project.getMetadata();
+    console.log(`🔍 Genealogy server starting...`);
+    console.log(`   Project : ${meta.name}`);
+    console.log(
+      `   Stats   : ${project.getPersonCount()} persons · ${project.getGenerationCount()} generations · ${project.getRelationshipCount()} relationships`,
+    );
+  } catch (err) {
+    console.warn(
+      `⚠ Project load failed (${err instanceof Error ? err.message : err}) — serving anyway.`,
+    );
+  }
 
-  Bun.serve({
-    fetch: app.fetch,
-    port,
-  });
+  let server: Server;
+  let actualPort = port;
+  for (let attempt = 0; ; attempt++) {
+    try {
+      server = Bun.serve({ fetch: app.fetch, port: actualPort });
+      break;
+    } catch {
+      if (attempt >= 10) {
+        throw new Error(`Unable to bind any port from ${port} through ${port + 10}`);
+      }
+      actualPort = port + attempt + 1;
+    }
+  }
 
-  console.log(`🚀 Server running at http://localhost:${port}`);
+  // server.port is the actual bound port (OS-assigned when port was 0).
+  const boundPort = server!.port;
+  console.log(`🚀 Server running at http://localhost:${boundPort}`);
+  return boundPort;
 }
 
 export { app };

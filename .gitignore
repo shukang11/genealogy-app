@@ -252,3 +252,8 @@ manual-text-family/output/
 # Docs - superpowers drafts
 docs/superpowers/
 spec-anchor.local/
+
+# The generic lib/ ignore above matches packages/web/src/lib/ by accident.
+# That directory holds tracked shell state (state.ts, util.ts).
+!packages/web/src/lib/
+!packages/web/src/lib/**

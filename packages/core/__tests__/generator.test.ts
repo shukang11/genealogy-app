@@ -278,3 +278,25 @@ describe("setRenderer()", () => {
     ).not.toThrow();
   });
 });
+
+// ─── prepareTemplateData() — photos projection ──────────────────────────
+
+describe("prepareTemplateData() — photos projection", () => {
+  test("translates project-level photos to output-relative ./resources/ paths", () => {
+    const p1 = makePerson("gen01_a_001", "甲", {
+      photos: ["resources/abc.png", "plain.jpg"],
+    });
+    const gen1 = makeGen({ persons: [p1] });
+    const generator = new Generator(makeProject([gen1]));
+    const data = generator.prepareTemplateData();
+    expect(data.allPersons[0].photos).toEqual(["./resources/abc.png", "plain.jpg"]);
+  });
+
+  test("leaves persons without photos as an empty list", () => {
+    const p1 = makePerson("gen01_a_001", "甲");
+    const gen1 = makeGen({ persons: [p1] });
+    const generator = new Generator(makeProject([gen1]));
+    const data = generator.prepareTemplateData();
+    expect(data.allPersons[0].photos).toEqual([]);
+  });
+});

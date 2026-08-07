@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Settings Page — edit project metadata and manage project.
  *
@@ -7,10 +8,10 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
 
 export default function SettingsPage() {
-  if (!project) {
+  if (!getProjectPath()) {
     return (
       <Layout title="设置" currentPage="settings">
         <div class="empty-state"><i class="fa-regular fa-gear"></i><p>请加载项目后查看</p></div>

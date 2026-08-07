@@ -5,6 +5,7 @@
  * Matches the structure of genealogy/templates/html/generation.html.
  */
 
+/** @jsxImportSource react */
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TemplateData } from "@genealogy/core";
 

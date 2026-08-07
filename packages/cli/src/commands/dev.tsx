@@ -34,14 +34,19 @@ const WEB_PORT = 3000;
 // treating <script> / </script> inside template literals as JSX tags.
 const WS_SCRIPT_OPEN = "<scr" + "ipt>";
 const WS_SCRIPT_CLOSE = "</scr" + "ipt>";
-const WS_CLIENT_SCRIPT =
-  WS_SCRIPT_OPEN +
-  "\n  const ws = new WebSocket('ws://localhost:" +
-  WS_PORT +
-  "');" +
-  "\n  ws.onmessage = (e) => { if (JSON.parse(e.data).event === 'reload') location.reload(); };" +
-  "\n" +
-  WS_SCRIPT_CLOSE;
+
+/** Client auto-reload script targeting the given WebSocket port. */
+function wsClientScript(port: number): string {
+  return (
+    WS_SCRIPT_OPEN +
+    "\n  const ws = new WebSocket('ws://localhost:" +
+    port +
+    "');" +
+    "\n  ws.onmessage = (e) => { if (JSON.parse(e.data).event === 'reload') location.reload(); };" +
+    "\n" +
+    WS_SCRIPT_CLOSE
+  );
+}
 
 // ── Component ──────────────────────────────────────────────────────────────
 
@@ -63,6 +68,9 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
   // Refs for cross-render access (debounce timer, promise queue, mounted flag)
   const mountedRef = useRef(true);
   const wsRef = useRef<WsServerHandle | null>(null);
+  // Actual WS port — set from the real web port so a web-port shift doesn't
+  // collide with the fixed 3001 default.
+  const wsPortRef = useRef(WS_PORT);
   const watcherRef = useRef<ReturnType<typeof watch> | null>(null);
   const pendingRef = useRef<Promise<void> | null>(null);
   const queuedRef = useRef(false);
@@ -80,7 +88,7 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
     }
     if (html.includes("ws://localhost:")) return; // already injected
     const bodyClose = "</bod" + "y>";
-    html = html.replace(bodyClose, WS_CLIENT_SCRIPT + "\n" + bodyClose);
+    html = html.replace(bodyClose, wsClientScript(wsPortRef.current) + "\n" + bodyClose);
     writeFileSync(htmlPath, html, "utf-8");
   }
 
@@ -174,11 +182,14 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
         injectWsScript();
       });
 
-      // 4. Start the Hono web server (also loads project for its API routes)
-      startServer(projectPath, WEB_PORT);
+      // 4. Start the Hono web server (also loads project for its API routes).
+      //    startServer may auto-increment the port if WEB_PORT is busy.
+      const actualWebPort = startServer(projectPath, WEB_PORT);
 
-      // 5. Start the WebSocket server for hot-reload broadcasting
-      const ws = createWsServer(WS_PORT);
+      // 5. Start the WebSocket server for hot-reload broadcasting on web+1,
+      //    so a web-port shift doesn't collide with the fixed 3001 default.
+      wsPortRef.current = actualWebPort + 1;
+      const ws = createWsServer(wsPortRef.current);
       wsRef.current = ws;
 
       // 6. File watcher — chokidar on **/persons.toml

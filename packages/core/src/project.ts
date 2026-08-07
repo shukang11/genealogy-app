@@ -9,7 +9,7 @@
  * Aligns with genealogy/core/project.py
  */
 
-import { existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseProject, createTemplateToml } from "./parser";
 import type { DataSource } from "./datasource";
@@ -107,6 +107,56 @@ export class Project {
       return true;
     } catch (err) {
       console.error("addTomlGeneration failed:", err);
+      return false;
+    }
+  }
+
+  /**
+   * Update the project name/description in genealogy.yaml, preserving the
+   * existing `output:` section and version. Returns false on write failure.
+   */
+  updateMetadata(name: string, description = ""): boolean {
+    const yamlPath = join(this.projectPath, "genealogy.yaml");
+    if (!existsSync(yamlPath)) return false;
+    try {
+      const lines = readFileSync(yamlPath, "utf-8").split("\n");
+      let sawName = false;
+      const result = lines.map((line) => {
+        const trimmed = line.trimStart();
+        if (trimmed.startsWith("name:")) {
+          sawName = true;
+          return line.replace(/name:.*/, `name: "${name}"`);
+        }
+        if (trimmed.startsWith("description:")) {
+          return description
+            ? line.replace(/description:.*/, `description: "${description}"`)
+            : `  # description: ""`;
+        }
+        return line;
+      });
+      if (!sawName) {
+        const idx = result.findIndex((l) => l.trimStart().startsWith("project:"));
+        result.splice(idx + 1, 0, `  name: "${name}"`);
+      }
+      writeFileSync(yamlPath, result.join("\n"), "utf-8");
+      return true;
+    } catch (err) {
+      console.error("updateMetadata failed:", err);
+      return false;
+    }
+  }
+
+  /**
+   * Delete the entire project directory. Destructive — the web layer must
+   * confirm with the user first. Returns false if the project does not exist.
+   */
+  deleteProject(): boolean {
+    if (!this.exists()) return false;
+    try {
+      rmSync(this.projectPath, { recursive: true, force: true });
+      return true;
+    } catch (err) {
+      console.error("deleteProject failed:", err);
       return false;
     }
   }

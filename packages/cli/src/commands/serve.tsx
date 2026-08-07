@@ -19,12 +19,15 @@ const Serve: React.FC<ServeProps> = ({ args, projectPath }) => {
   const [errorMsg, setErrorMsg] = useState("");
   const [url, setUrl] = useState("");
 
-  const port = Number(args.port) || 3000;
+  const requestedPort = args.port !== undefined && args.port !== null
+    ? Number(args.port)
+    : 3000;
+  const port = Number.isNaN(requestedPort) ? 3000 : requestedPort;
 
   useEffect(() => {
     try {
-      startServer(projectPath, port);
-      setUrl(`http://localhost:${port}`);
+      const actualPort = startServer(projectPath, port);
+      setUrl(`http://localhost:${actualPort}`);
       setPhase("running");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));

@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Generate Output Page — compile genealogy data to publishable HTML.
  *
@@ -6,10 +7,10 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
 
 export default function GenerateOutputPage() {
-  if (!project) {
+  if (!getProjectPath()) {
     return (
       <Layout title="生成输出" currentPage="generate">
         <div class="empty-state"><i class="fa-regular fa-file-export"></i><p>请加载项目后查看</p></div>

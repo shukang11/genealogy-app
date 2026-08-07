@@ -1,3 +1,4 @@
+/** @jsxImportSource hono/jsx */
 /**
  * Person Detail Page — individual person profile with info grid and relatives.
  *
@@ -7,7 +8,8 @@
 import { Layout } from "../components/Layout";
 import type { Person, Relationship } from "@genealogy/core";
 import { escapeHtml, genderIcon, lifeSpan } from "../lib/util";
-import { project } from "../lib/state";
+import { getProjectPath } from "../lib/state";
+import { loadProject } from "../lib/project";
 
 export interface PersonDetailData {
   person: Person;
@@ -23,13 +25,28 @@ interface RelativeItem {
 }
 
 export default function PersonDetailPage({ id }: { id: string }) {
-  if (!project) {
+  const projectPath = getProjectPath();
+  if (!projectPath) {
     return (
       <Layout title="族人详情" currentPage="person-detail" activePage="persons">
         <div class="empty-state"><i class="fa-regular fa-user-slash"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
+
+  const { project, error } = loadProject();
+  if (!project) {
+    return (
+      <Layout title="族人详情" currentPage="person-detail" activePage="persons">
+        <div class="error-banner" style="margin: var(--space-md);">
+          <i class="fa-regular fa-circle-exclamation"></i>
+          项目数据校验失败，无法加载族人详情。
+          {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
+        </div>
+      </Layout>
+    );
+  }
+  const allPersons = project.getAllPersons();
 
   const person = allPersons.find((p: Person) => p.id === id);
 
@@ -48,6 +65,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
   // Resolve relationships
   const allRelationships = project.getAllRelationships();
   const personMap = new Map(allPersons.map((p: Person) => [p.id, p]));
+  const parents: RelativeItem[] = [];
   const spouses: RelativeItem[] = [];
   const children: RelativeItem[] = [];
   const siblings: RelativeItem[] = [];
