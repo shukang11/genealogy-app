@@ -72,15 +72,15 @@ export default function PersonsPage() {
               const genId = p.id?.match(/^gen(\d{2})_/)?.[1] ?? "";
               const nameDisplay = escapeHtml(p.name) + (p.courtesy_name ? "（" + escapeHtml(p.courtesy_name) + "）" : "");
               const genIcon = p.gender === "male"
-                ? '<i class="fa-solid fa-mars" style="color: #4a90d9;"></i>'
+                ? <i class="fa-solid fa-mars" style="color: #4a90d9;"></i>
                 : p.gender === "female"
-                  ? '<i class="fa-solid fa-venus" style="color: #d94a7a;"></i>'
+                  ? <i class="fa-solid fa-venus" style="color: #d94a7a;"></i>
                   : "—";
               const lifeYears = [p.birth_year, p.death_year].filter((y) => y != null).join(" — ");
               return (
                 <tr data-name={escapeHtml(p.name).toLowerCase()} data-gen={genId}>
                   <td><a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--accent); text-decoration: none;">{nameDisplay}</a></td>
-                  <td>{html`${genIcon}`}</td>
+                  <td>{genIcon}</td>
                   <td>{lifeYears || "—"}</td>
                   <td class="col-actions"><a href={`/person/${escapeHtml(p.id)}`} class="btn btn-sm btn-ghost">详情</a></td>
                 </tr>
