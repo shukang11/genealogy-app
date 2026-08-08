@@ -29,7 +29,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
   if (!projectPath) {
     return (
       <Layout title="族人详情" currentPage="person-detail" activePage="persons">
-        <div class="empty-state"><i class="fa-regular fa-user-slash"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-user-slash"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -39,7 +39,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
     return (
       <Layout title="族人详情" currentPage="person-detail" activePage="persons">
         <div class="error-banner" style="margin: var(--space-md);">
-          <i class="fa-regular fa-circle-exclamation"></i>
+          <i class="fa-solid fa-circle-exclamation"></i>
           项目数据校验失败，无法加载族人详情。
           {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
         </div>
@@ -54,9 +54,9 @@ export default function PersonDetailPage({ id }: { id: string }) {
     return (
       <Layout title="未找到族人" currentPage="person-detail" activePage="persons">
         <div class="empty-state">
-          <i class="fa-regular fa-user-slash"></i>
+          <i class="fa-solid fa-user-slash"></i>
           <p>未找到该族人 · ID {escapeHtml(id)} 不存在</p>
-          <a href="/persons" class="back-link" style="justify-content:center;margin-top:var(--space-md);"><i class="fa-regular fa-arrow-left"></i> 返回族人列表</a>
+          <a href="/persons" class="back-link" style="justify-content:center;margin-top:var(--space-md);"><i class="fa-solid fa-arrow-left"></i> 返回族人列表</a>
         </div>
       </Layout>
     );
@@ -128,14 +128,14 @@ export default function PersonDetailPage({ id }: { id: string }) {
   return (
     <Layout title="族人详情" currentPage="person-detail" activePage="persons">
       <div class="page-header">
-        <a href="/persons" class="back-link"><i class="fa-regular fa-arrow-left"></i> 返回</a>
+        <a href="/persons" class="back-link"><i class="fa-solid fa-arrow-left"></i> 返回</a>
       </div>
 
       <div class="person-detail">
         <div class="card" style="margin-bottom: var(--space-md);">
           <div style="display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
             <div style="width: 48px; height: 48px; border-radius: var(--radius-full, 50%); background: var(--accent-bg, #e3f2fd); display: flex; align-items: center; justify-content: center; font-size: var(--text-lg, 1.25rem); color: var(--accent, #1565c0);">
-              <i class="fa-regular fa-user"></i>
+              <i class="fa-solid fa-user"></i>
             </div>
             <div>
               <h2 style="margin: 0;">{genderIcon(person.gender)}{escapeHtml(person.name)}</h2>
@@ -165,10 +165,10 @@ export default function PersonDetailPage({ id }: { id: string }) {
           </div>
         </div>
 
-        {relativeCard("父母", "fa-regular fa-people-arrows", parents)}
-        {relativeCard("配偶", "fa-regular fa-ring", spouses)}
-        {relativeCard("子女", "fa-regular fa-child", children)}
-        {relativeCard("兄弟姐妹", "fa-regular fa-people-group", siblings)}
+        {relativeCard("父母", "fa-solid fa-people-arrows", parents)}
+        {relativeCard("配偶", "fa-solid fa-ring", spouses)}
+        {relativeCard("子女", "fa-solid fa-child", children)}
+        {relativeCard("兄弟姐妹", "fa-solid fa-people-group", siblings)}
       </div>
     </Layout>
   );

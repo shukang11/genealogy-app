@@ -28,7 +28,7 @@ export default function InitPage() {
             <div class="card" style="max-width: 440px; width: 100%; padding: var(--space-xl);">
               <div style="text-align: center; margin-bottom: var(--space-lg);">
                 <h1 style="font-size: var(--text-xl); margin: 0;">
-                  <i class="fa-regular fa-pen-to-square" style="color: var(--accent);"></i>
+                  <i class="fa-solid fa-pen-to-square" style="color: var(--accent);"></i>
                   样例
                 </h1>
                 <p style="color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2xs);">家谱管理系统</p>
@@ -44,11 +44,11 @@ export default function InitPage() {
                   <textarea id="init-desc" rows={2} placeholder="可选的项目描述" style="font-family: var(--font);"></textarea>
                 </div>
                 <div id="init-error" class="error-banner" style="display: none; margin-bottom: var(--space-md);">
-                  <i class="fa-regular fa-circle-exclamation"></i> <span id="init-error-msg"></span>
+                  <i class="fa-solid fa-circle-exclamation"></i> <span id="init-error-msg"></span>
                 </div>
                 <div style="display: flex; gap: var(--space-sm);">
                   <button class="btn btn-primary" onclick="createProject()" style="flex: 1;">
-                    <i class="fa-regular fa-plus"></i> 创建项目
+                    <i class="fa-solid fa-plus"></i> 创建项目
                   </button>
                 </div>
               </div>

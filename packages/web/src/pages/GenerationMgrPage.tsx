@@ -13,7 +13,7 @@ export default function GenerationMgrPage() {
   if (!getProjectPath()) {
     return (
       <Layout title="世代管理" currentPage="generations">
-        <div class="empty-state"><i class="fa-regular fa-layer-group"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-layer-group"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -48,7 +48,7 @@ export default function GenerationMgrPage() {
             </div>
             <div style="display: flex; align-items: flex-end;">
               <button class="btn btn-primary" onclick="addGeneration()">
-                <i class="fa-regular fa-plus"></i> 添加
+                <i class="fa-solid fa-plus"></i> 添加
               </button>
             </div>
           </div>
@@ -66,7 +66,7 @@ async function loadGenerations() {
     const list = document.getElementById('gen-list');
     list.style.display = 'block';
     if (gens.length === 0) {
-      list.innerHTML = '<div class="empty-state"><i class="fa-regular fa-layer-group"></i><p>暂无世代</p></div>';
+      list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-layer-group"></i><p>暂无世代</p></div>';
       return;
     }
     list.innerHTML = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-sm);">' +
@@ -82,12 +82,12 @@ async function loadGenerations() {
           '<span class="tag">族人: ' + g.personCount + '</span>' +
           '<span class="tag">关系: ' + g.relationshipCount + '</span>' +
           '</div>' +
-          (canDelete ? '<button class="btn btn-sm btn-ghost" style="position: absolute; top: var(--space-sm); right: var(--space-sm); color: var(--error);" onclick="deleteGen(' + g.number + ')"><i class="fa-regular fa-trash-can"></i></button>' : '') +
+          (canDelete ? '<button class="btn btn-sm btn-ghost" style="position: absolute; top: var(--space-sm); right: var(--space-sm); color: var(--error);" onclick="deleteGen(' + g.number + ')"><i class="fa-solid fa-trash-can"></i></button>' : '') +
           '</div>';
       }).join('') +
       '</div>';
   } catch (err) {
-    document.getElementById('gen-loading').innerHTML = '<div class="error-banner"><i class="fa-regular fa-circle-exclamation"></i> 加载失败: ' + esc(err.message) + '</div>';
+    document.getElementById('gen-loading').innerHTML = '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> 加载失败: ' + esc(err.message) + '</div>';
   }
 }
 

@@ -503,39 +503,39 @@
 
       <nav>
         <a href="dashboard.html">
-          <i class="fa-regular fa-compass"></i> 总览
+          <i class="fa-solid fa-compass"></i> 总览
         </a>
         <a href="persons.html" class="active">
-          <i class="fa-regular fa-users"></i> 族人
+          <i class="fa-solid fa-users"></i> 族人
         </a>
         <a href="family-tree.html">
-          <i class="fa-regular fa-tree"></i> 世系图
+          <i class="fa-solid fa-tree"></i> 世系图
         </a>
         <a href="editor.html">
-          <i class="fa-regular fa-pen-to-square"></i> 数据管理
+          <i class="fa-solid fa-pen-to-square"></i> 数据管理
         </a>
 
         <div class="sidebar-section">
           <div class="label">工具</div>
           <a href="validation.html">
-            <i class="fa-regular fa-circle-check"></i> 校验
+            <i class="fa-solid fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-regular fa-file-lines"></i> 生成
+            <i class="fa-solid fa-file-lines"></i> 生成
           </a>
           <a href="generation-mgr.html">
-            <i class="fa-regular fa-layer-group"></i> 世代管理
+            <i class="fa-solid fa-layer-group"></i> 世代管理
           </a>
 
           <a href="settings.html">
-            <i class="fa-regular fa-gear"></i> 项目设置
+            <i class="fa-solid fa-gear"></i> 项目设置
           </a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
         <a href="../README.md">
-          <i class="fa-regular fa-book"></i> 文档
+          <i class="fa-solid fa-book"></i> 文档
         </a>
       </div>
     </aside>
@@ -552,10 +552,10 @@
         </div>
         <div class="page-header-right">
           <div class="search-bar">
-            <i class="fa-regular fa-magnifying-glass"></i>
+            <i class="fa-solid fa-magnifying-glass"></i>
             <input type="text" id="searchInput" placeholder="按姓名、字号检索…" oninput="filterTable()">
           </div>
-          <a href="editor.html#add" class="add-btn"><i class="fa-regular fa-plus"></i> 新增族人</a>
+          <a href="editor.html#add" class="add-btn"><i class="fa-solid fa-plus"></i> 新增族人</a>
         </div>
       </div>
       <div class="gen-filter">
@@ -581,7 +581,7 @@
       </div>
       <div class="state-empty">
         <div class="empty-state">
-          <i class="fa-regular fa-users-slash"></i>
+          <i class="fa-solid fa-users-slash"></i>
           <h3>无匹配结果</h3>
           <p>尝试修改搜索条件或选择其他世代。</p>
         </div>
@@ -631,7 +631,7 @@
       tbody.innerHTML+='<tr onclick="location.href=\'person-detail.html\'">'
         +'<td class="name-cell">'+p.name+' <span class="zi">'+p.zi+'</span></td>'
         +'<td><span class="gen-badge">'+p.gen+' 世</span></td>'
-        +'<td class="'+(p.gender==="男"?"gender-m":"gender-f")+'"><i class="fa-regular '+(p.gender==="男"?"fa-mars":"fa-venus")+'"></i> '+p.gender+'</td>'
+        +'<td class="'+(p.gender==="男"?"gender-m":"gender-f")+'"><i class="fa-solid '+(p.gender==="男"?"fa-mars":"fa-venus")+'"></i> '+p.gender+'</td>'
         +'<td class="lifespan"><span class="year">'+p.birth+'</span><span class="sep">—</span><span class="year">'+p.death+'</span></td></tr>';
     }
     var pagi=document.getElementById("pagination");

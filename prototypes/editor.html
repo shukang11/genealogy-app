@@ -691,22 +691,22 @@
       </div>
 
       <nav>
-        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
-        <a href="persons.html"><i class="fa-regular fa-users"></i> 族人</a>
-        <a href="family-tree.html"><i class="fa-regular fa-tree"></i> 世系图</a>
-        <a href="editor.html" class="active"><i class="fa-regular fa-pen-to-square"></i> 数据管理</a>
+        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
+        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="family-tree.html"><i class="fa-solid fa-tree"></i> 世系图</a>
+        <a href="editor.html" class="active"><i class="fa-solid fa-pen-to-square"></i> 数据管理</a>
         <div class="sidebar-section">
           <div class="label">工具</div>
-          <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
-          <a href="generate-output.html"><i class="fa-regular fa-file-lines"></i> 生成</a>
-          <a href="generation-mgr.html"><i class="fa-regular fa-layer-group"></i> 世代管理</a>
+          <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html"><i class="fa-solid fa-file-lines"></i> 生成</a>
+          <a href="generation-mgr.html"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
 
-          <a href="settings.html"><i class="fa-regular fa-gear"></i> 项目设置</a>
+          <a href="settings.html"><i class="fa-solid fa-gear"></i> 项目设置</a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <a href="../README.md"><i class="fa-regular fa-book"></i> 文档</a>
+        <a href="../README.md"><i class="fa-solid fa-book"></i> 文档</a>
       </div>
     </aside>
 
@@ -725,17 +725,17 @@
       <div class="state-browse">
         <div class="editor-layout">
           <div class="file-tree-panel">
-            <div class="panel-header"><i class="fa-regular fa-folder-open"></i> 世代文件</div>
+            <div class="panel-header"><i class="fa-solid fa-folder-open"></i> 世代文件</div>
             <div class="file-tree" id="fileTree"></div>
           </div>
           <div class="editor-panel">
             <div class="editor-toolbar">
-              <i class="fa-regular fa-file-lines" style="color:#b8a99c;font-size:0.75rem;"></i>
+              <i class="fa-solid fa-file-lines" style="color:#b8a99c;font-size:0.75rem;"></i>
               <span class="file-name" id="fileName">persons.toml</span>
               <span class="file-path" id="filePath">— gen01_第一世 /</span>
               <span class="spacer"></span>
               <button class="save-btn" onclick="this.classList.toggle('enabled');this.disabled=!this.disabled;">
-                <i class="fa-regular fa-floppy-disk"></i> 保存
+                <i class="fa-solid fa-floppy-disk"></i> 保存
               </button>
             </div>
             <div class="editor-textarea">
@@ -849,8 +849,8 @@ bio = "元德公长子，继父业，务农兼商。"
             <textarea id="ap-story" rows="3" placeholder="输入族人生平简介"></textarea>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary" disabled title="原型阶段 — 暂不可用"><i class="fa-regular fa-floppy-disk"></i> 保存</button>
-            <button class="btn" disabled><i class="fa-regular fa-rotate-left"></i> 重置</button>
+            <button class="btn btn-primary" disabled title="原型阶段 — 暂不可用"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
+            <button class="btn" disabled><i class="fa-solid fa-rotate-left"></i> 重置</button>
           </div>
         </div>
       </div>
@@ -920,8 +920,8 @@ bio = "元德公长子，继父业，务农兼商。"
             <div class="form-hint">选择过继给对方的子女</div>
           </div>
           <div class="btn-row">
-            <button class="btn btn-primary" disabled title="原型阶段 — 暂不可用"><i class="fa-regular fa-floppy-disk"></i> 保存</button>
-            <button class="btn" disabled><i class="fa-regular fa-rotate-left"></i> 重置</button>
+            <button class="btn btn-primary" disabled title="原型阶段 — 暂不可用"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
+            <button class="btn" disabled><i class="fa-solid fa-rotate-left"></i> 重置</button>
           </div>
         </div>
       </div>
@@ -933,7 +933,7 @@ bio = "元德公长子，继父业，务农兼商。"
       <!-- ═══ Empty ═══ -->
       <div class="state-empty">
         <div class="empty-state">
-          <i class="fa-regular fa-folder-open"></i>
+          <i class="fa-solid fa-folder-open"></i>
           <h3 id="emptyTitle">尚未创建世代目录</h3>
           <p id="emptyDesc">在项目目录中创建 <code>gen01_xxx/</code> 结构以开始录入数据。</p>
         </div>
@@ -966,11 +966,11 @@ bio = "元德公长子，继父业，务农兼商。"
       var h="";
       for(var g=0;g<files.length;g++){
         var grp=files[g],exp=g<3;
-        h+='<div class="file-group"><div class="group-label" onclick="return toggleGroup(this)"><i class="fa-regular fa-caret-'+(exp?"down":"right")+'"></i> '+grp.label+'</div>';
+        h+='<div class="file-group"><div class="group-label" onclick="return toggleGroup(this)"><i class="fa-solid fa-caret-'+(exp?"down":"right")+'"></i> '+grp.label+'</div>';
         h+='<div class="group-children"'+(exp?"":" style='display:none'")+'>';
         for(var f=0;f<grp.files.length;f++){
           var fl=grp.files[f],act=(fl===curFile)?" active":"";
-          h+='<div class="file-item'+act+'" onclick="return openFile(this,'+g+','+f+')"><i class="fa-regular fa-file-lines"></i> '+fl.name+'</div>';
+          h+='<div class="file-item'+act+'" onclick="return openFile(this,'+g+','+f+')"><i class="fa-solid fa-file-lines"></i> '+fl.name+'</div>';
         }
         h+='</div></div>';
       }
@@ -978,8 +978,8 @@ bio = "元德公长子，继父业，务农兼商。"
     }
     function toggleGroup(el){
       var ch=el.parentNode.querySelector(".group-children"),ic=el.querySelector("i");
-      if(ch.style.display==="none"){ch.style.display="";ic.className="fa-regular fa-caret-down";}
-      else{ch.style.display="none";ic.className="fa-regular fa-caret-right";}
+      if(ch.style.display==="none"){ch.style.display="";ic.className="fa-solid fa-caret-down";}
+      else{ch.style.display="none";ic.className="fa-solid fa-caret-right";}
       return false;
     }
     function openFile(el,gi,fi){

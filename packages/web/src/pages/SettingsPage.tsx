@@ -14,7 +14,7 @@ export default function SettingsPage() {
   if (!getProjectPath()) {
     return (
       <Layout title="设置" currentPage="settings">
-        <div class="empty-state"><i class="fa-regular fa-gear"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-gear"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -38,7 +38,7 @@ export default function SettingsPage() {
         <div id="settings-error" class="error-banner" style="display: none; margin-bottom: var(--space-sm);"></div>
         <div id="settings-success" class="success-banner" style="display: none; margin-bottom: var(--space-sm);"></div>
         <button class="btn btn-primary" onclick="saveSettings()">
-          <i class="fa-regular fa-floppy-disk"></i> 保存设置
+          <i class="fa-solid fa-floppy-disk"></i> 保存设置
         </button>
       </div>
 
@@ -48,7 +48,7 @@ export default function SettingsPage() {
           删除项目将永久移除所有数据，此操作不可撤销。
         </p>
         <button class="btn btn-ghost" style="color: var(--error); border-color: var(--error);" onclick="deleteProject()">
-          <i class="fa-regular fa-trash-can"></i> 删除项目
+          <i class="fa-solid fa-trash-can"></i> 删除项目
         </button>
       </div>
 

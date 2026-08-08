@@ -20,7 +20,7 @@ export default function DashboardPage() {
     return (
       <Layout title="总览" currentPage="dashboard">
         <div class="error-banner" style="margin: var(--space-md);">
-          <i class="fa-regular fa-circle-exclamation"></i>
+          <i class="fa-solid fa-circle-exclamation"></i>
           项目数据校验失败，无法加载总览。
           {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
         </div>
@@ -42,17 +42,17 @@ export default function DashboardPage() {
 
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-icon"><i class="fa-regular fa-user"></i></div>
+          <div class="stat-icon"><i class="fa-solid fa-user"></i></div>
           <div class="stat-number">{persons}</div>
           <div class="stat-label">族人总数</div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon"><i class="fa-regular fa-layer-group"></i></div>
+          <div class="stat-icon"><i class="fa-solid fa-layer-group"></i></div>
           <div class="stat-number">{generationsCount}</div>
           <div class="stat-label">世代</div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon"><i class="fa-regular fa-link"></i></div>
+          <div class="stat-icon"><i class="fa-solid fa-link"></i></div>
           <div class="stat-number">{relationships}</div>
           <div class="stat-label">关系</div>
         </div>
@@ -72,19 +72,19 @@ export default function DashboardPage() {
       <h2>快捷操作</h2>
       <div class="actions-grid">
         <a href="/editor" class="action-card">
-          <i class="fa-regular fa-user-plus"></i>
+          <i class="fa-solid fa-user-plus"></i>
           新增族人
         </a>
         <a href="/validation" class="action-card">
-          <i class="fa-regular fa-circle-check"></i>
+          <i class="fa-solid fa-circle-check"></i>
           运行校验
         </a>
         <a href="/generate" class="action-card">
-          <i class="fa-regular fa-file-export"></i>
+          <i class="fa-solid fa-file-export"></i>
           生成输出
         </a>
         <a href="/generations" class="action-card">
-          <i class="fa-regular fa-layer-group"></i>
+          <i class="fa-solid fa-layer-group"></i>
           世代管理
         </a>
       </div>

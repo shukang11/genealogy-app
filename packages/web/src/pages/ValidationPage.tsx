@@ -15,7 +15,7 @@ export default function ValidationPage() {
   if (!projectPath) {
     return (
       <Layout title="校验" currentPage="validation">
-        <div class="empty-state"><i class="fa-regular fa-circle-check"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-circle-check"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -39,7 +39,7 @@ export default function ValidationPage() {
           </p>
         </div>
         <button class="btn btn-primary" onclick="runValidation()">
-          <i class="fa-regular fa-play"></i> 运行校验
+          <i class="fa-solid fa-play"></i> 运行校验
         </button>
         <div id="validation-results" style="margin-top: var(--space-md);"></div>
       </div>
@@ -50,7 +50,7 @@ async function runValidation() {
   const btn = document.querySelector('#validation-root .btn');
   const results = document.getElementById('validation-results');
   btn.disabled = true;
-  btn.innerHTML = '<i class="fa-regular fa-spinner fa-spin"></i> 校验中...';
+  btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 校验中...';
   try {
     const res = await fetch('/api/validate', { method: 'POST' });
     const data = await res.json();
@@ -64,7 +64,7 @@ async function runValidation() {
       const infos = data.results.filter(function(r) { return r.type === 'info'; }).length;
       const allClear = errors === 0 && warnings === 0;
       if (allClear) {
-        html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-regular fa-check-circle"></i> 校验通过，未发现问题</p>';
+        html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-solid fa-check-circle"></i> 校验通过，未发现问题</p>';
       } else {
         html += '<div style="margin-bottom: var(--space-sm);">';
         if (errors > 0) html += '<span class="tag tag-primary" style="margin-right: var(--space-2xs); background: var(--error-bg); color: var(--error); border-color: var(--error-border);">错误: ' + errors + '</span> ';
@@ -79,15 +79,15 @@ async function runValidation() {
       });
       html += '</tbody></table>';
     } else {
-      html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-regular fa-check-circle"></i> 校验通过，未发现问题</p>';
+      html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-solid fa-check-circle"></i> 校验通过，未发现问题</p>';
     }
     html += '</div>';
     results.innerHTML = html;
   } catch (err) {
-    results.innerHTML = '<div class="error-banner"><i class="fa-regular fa-circle-exclamation"></i> 校验失败: ' + esc(err.message) + '</div>';
+    results.innerHTML = '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> 校验失败: ' + esc(err.message) + '</div>';
   } finally {
     btn.disabled = false;
-    btn.innerHTML = '<i class="fa-regular fa-play"></i> 运行校验';
+    btn.innerHTML = '<i class="fa-solid fa-play"></i> 运行校验';
   }
 }
 function esc(s) { if (!s) return ''; return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }

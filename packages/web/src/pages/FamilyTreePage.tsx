@@ -15,7 +15,7 @@ export default function FamilyTreePage() {
   if (!getProjectPath()) {
     return (
       <Layout title="世系图" currentPage="family-tree">
-        <div class="empty-state"><i class="fa-regular fa-sitemap"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-sitemap"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -58,7 +58,7 @@ async function loadFamilyTree() {
     loading.style.display = 'none';
 
     if (persons.length === 0) {
-      container.innerHTML = '<div class="empty-state" style="padding: var(--space-2xl);"><i class="fa-regular fa-users"></i><p>暂无族人数据</p></div>';
+      container.innerHTML = '<div class="empty-state" style="padding: var(--space-2xl);"><i class="fa-solid fa-users"></i><p>暂无族人数据</p></div>';
       return;
     }
 
@@ -154,7 +154,7 @@ async function loadFamilyTree() {
 
   } catch (err) {
     loading.style.display = 'none';
-    container.innerHTML = '<div class="error-banner" style="margin: var(--space-md);"><i class="fa-regular fa-circle-exclamation"></i> 加载失败: ' + err.message + '</div>';
+    container.innerHTML = '<div class="error-banner" style="margin: var(--space-md);"><i class="fa-solid fa-circle-exclamation"></i> 加载失败: ' + err.message + '</div>';
   }
 }
 

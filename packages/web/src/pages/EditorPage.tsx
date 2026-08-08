@@ -45,7 +45,7 @@ export default function EditorPage() {
             <div class="card" style="padding: var(--space-sm);">
               <h3 style="font-size: var(--text-sm); margin-bottom: var(--space-sm);">世代文件</h3>
               <ul class="file-list" id="file-list">
-                <li><i class="fa-regular fa-spinner fa-spin"></i> 加载中…</li>
+                <li><i class="fa-solid fa-spinner fa-spin"></i> 加载中…</li>
               </ul>
             </div>
             <div>
@@ -53,7 +53,7 @@ export default function EditorPage() {
                 <h3 id="gen-title" style="margin: 0; font-size: var(--text-base);"></h3>
                 <div style="display: flex; gap: var(--space-2xs); align-items: center;">
                   <span id="save-status" style="color: var(--text-muted); font-size: var(--text-sm);"></span>
-                  <button class="btn btn-sm btn-primary" onclick="saveGeneration()"><i class="fa-regular fa-floppy-disk"></i> 保存</button>
+                  <button class="btn btn-sm btn-primary" onclick="saveGeneration()"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
                 </div>
               </div>
               <div id="editor-form"><div class="empty-state"><p>从左侧选择一个世代进行编辑</p></div></div>
@@ -95,7 +95,7 @@ export default function EditorPage() {
                 <input type="text" id="add-death" class="field" style="margin-bottom: var(--space-sm);" />
               </div>
               <div id="add-error" class="error-banner" style="display: none; margin-bottom: var(--space-sm);"></div>
-              <button class="btn btn-primary" onclick="addPerson()"><i class="fa-regular fa-user-plus"></i> 添加</button>
+              <button class="btn btn-primary" onclick="addPerson()"><i class="fa-solid fa-user-plus"></i> 添加</button>
             </div>
           </div>
         </div>
@@ -122,7 +122,7 @@ export default function EditorPage() {
                 <input type="text" id="rel-b" class="field" placeholder="输入 ID" style="margin-bottom: var(--space-sm);" />
               </div>
               <div id="rel-error" class="error-banner" style="display: none; margin-bottom: var(--space-sm);"></div>
-              <button class="btn btn-primary" onclick="addRelation()"><i class="fa-regular fa-link"></i> 添加关系</button>
+              <button class="btn btn-primary" onclick="addRelation()"><i class="fa-solid fa-link"></i> 添加关系</button>
             </div>
           </div>
         </div>
@@ -151,7 +151,7 @@ async function loadFileList() {
       return;
     }
     list.innerHTML = files.map(function(f) {
-      return '<li onclick="loadGeneration(' + f.number + ')" data-gen="' + f.number + '"><i class="fa-regular fa-file-lines"></i> ' + f.name + ' <span style="color:var(--text-muted);font-size:var(--text-xs);">(' + f.personCount + '人)</span></li>';
+      return '<li onclick="loadGeneration(' + f.number + ')" data-gen="' + f.number + '"><i class="fa-solid fa-file-lines"></i> ' + f.name + ' <span style="color:var(--text-muted);font-size:var(--text-xs);">(' + f.personCount + '人)</span></li>';
     }).join('');
   } catch (err) {
     document.getElementById('file-list').innerHTML = '<li style="color: var(--error);">加载失败: ' + err.message + '</li>';
@@ -224,7 +224,7 @@ function renderPhotos(i) {
     // JSON.stringify embeds the name as a JS string literal, safe for onclick.
     var arg = JSON.stringify(name);
     return '<span class="photo-item"><img class="photo-thumb" src="/project-resources/' + encodeURIComponent(name) + '" alt="照片">' +
-      '<button class="btn btn-xs btn-ghost" onclick="removePhoto(' + i + ',' + arg + ')"><i class="fa-regular fa-trash-can"></i> 移除</button></span>';
+      '<button class="btn btn-xs btn-ghost" onclick="removePhoto(' + i + ',' + arg + ')"><i class="fa-solid fa-trash-can"></i> 移除</button></span>';
   }).join('');
 }
 

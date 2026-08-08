@@ -13,7 +13,7 @@ export default function GenerateOutputPage() {
   if (!getProjectPath()) {
     return (
       <Layout title="生成输出" currentPage="generate">
-        <div class="empty-state"><i class="fa-regular fa-file-export"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-file-export"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -38,16 +38,16 @@ export default function GenerateOutputPage() {
         </div>
 
         <button class="btn btn-primary" onclick="generateOutput()">
-          <i class="fa-regular fa-file-export"></i> 生成输出
+          <i class="fa-solid fa-file-export"></i> 生成输出
         </button>
 
         <div id="generate-status" style="margin-top: var(--space-sm);"></div>
         <div id="generate-result" style="display: none; margin-top: var(--space-md);">
           <div class="success-banner">
-            <i class="fa-regular fa-check-circle"></i> HTML 生成成功
+            <i class="fa-solid fa-check-circle"></i> HTML 生成成功
           </div>
           <div style="margin-top: var(--space-sm);">
-            <a id="output-link" class="btn" href="#" target="_blank"><i class="fa-regular fa-eye"></i> 预览输出</a>
+            <a id="output-link" class="btn" href="#" target="_blank"><i class="fa-solid fa-eye"></i> 预览输出</a>
           </div>
         </div>
       </div>
@@ -70,7 +70,7 @@ async function generateOutput() {
     result.style.display = 'block';
     link.href = '/output/index.html';
   } catch (err) {
-    status.innerHTML = '<div class="error-banner"><i class="fa-regular fa-circle-exclamation"></i> 生成失败: ' + err.message + '</div>';
+    status.innerHTML = '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> 生成失败: ' + err.message + '</div>';
   } finally {
     btn.disabled = false;
   }

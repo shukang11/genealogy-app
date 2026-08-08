@@ -16,7 +16,7 @@ export default function PersonsPage() {
   if (!projectPath) {
     return (
       <Layout title="族人" currentPage="persons">
-        <div class="empty-state"><i class="fa-regular fa-users"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-solid fa-users"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -25,7 +25,7 @@ export default function PersonsPage() {
     return (
       <Layout title="族人" currentPage="persons">
         <div class="error-banner" style="margin: var(--space-md);">
-          <i class="fa-regular fa-circle-exclamation"></i>
+          <i class="fa-solid fa-circle-exclamation"></i>
           项目数据校验失败，无法加载族人列表。
           {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
         </div>
@@ -72,9 +72,9 @@ export default function PersonsPage() {
               const genId = p.id?.match(/^gen(\d{2})_/)?.[1] ?? "";
               const nameDisplay = escapeHtml(p.name) + (p.courtesy_name ? "（" + escapeHtml(p.courtesy_name) + "）" : "");
               const genIcon = p.gender === "male"
-                ? '<i class="fa-regular fa-mars" style="color: #4a90d9;"></i>'
+                ? '<i class="fa-solid fa-mars" style="color: #4a90d9;"></i>'
                 : p.gender === "female"
-                  ? '<i class="fa-regular fa-venus" style="color: #d94a7a;"></i>'
+                  ? '<i class="fa-solid fa-venus" style="color: #d94a7a;"></i>'
                   : "—";
               const lifeYears = [p.birth_year, p.death_year].filter((y) => y != null).join(" — ");
               return (
@@ -92,11 +92,11 @@ export default function PersonsPage() {
 
       <div class="pagination" id="pagination">
         <button class="btn btn-sm" id="prev-page" onclick="changePage(-1)" disabled>
-          <i class="fa-regular fa-chevron-left"></i> 上一页
+          <i class="fa-solid fa-chevron-left"></i> 上一页
         </button>
         <span class="page-info" id="page-info">1 / 1</span>
         <button class="btn btn-sm" id="next-page" onclick="changePage(1)" disabled>
-          下一页 <i class="fa-regular fa-chevron-right"></i>
+          下一页 <i class="fa-solid fa-chevron-right"></i>
         </button>
       </div>
 
