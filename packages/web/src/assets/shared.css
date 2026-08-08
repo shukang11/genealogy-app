@@ -922,6 +922,299 @@ table.data-table .col-actions {
   justify-content: flex-end;
 }
 
+/* ── Family Tree ────────────────────────────────────────────────── */
+.tree-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  padding: var(--space-xs) var(--space-sm);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.tree-toolbar .btn-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4xs);
+}
+
+.tree-toolbar .btn-group + .btn-group {
+  margin-left: var(--space-xs);
+  padding-left: var(--space-xs);
+  border-left: 1px solid var(--border);
+}
+
+.tree-toolbar .btn i {
+  font-size: var(--text-xs);
+  color: var(--text-light);
+}
+
+.tree-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0 var(--space-xs);
+  margin-left: var(--space-sm);
+  min-width: 180px;
+}
+
+.tree-search i {
+  font-size: var(--text-sm);
+  color: var(--text-light);
+}
+
+.tree-search input {
+  flex: 1;
+  min-height: 30px;
+  border: none;
+  background: transparent;
+  font-family: var(--font);
+  font-size: var(--text-base);
+  color: var(--text);
+  outline: none;
+}
+
+.tree-toolbar .legend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-left: auto;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.tree-toolbar .legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+}
+
+.tree-toolbar .legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid var(--border-mid);
+}
+
+.tree-toolbar .legend-dot.male { background: #d0dae8; border-color: #a0b4cc; }
+.tree-toolbar .legend-dot.female { background: #f0d8da; border-color: #d4a0a6; }
+.tree-toolbar .legend-dot.root { background: transparent; border-color: var(--accent); border-width: 2px; }
+.tree-toolbar .legend-dot.adopted { background: transparent; border-color: var(--text-light); border-style: dashed; }
+
+.tree-toolbar .legend-sep {
+  height: 1.2rem;
+  width: 1px;
+  background: var(--border);
+  margin: 0 var(--space-2xs);
+}
+
+.tree-container {
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  height: calc(100vh - 300px);
+  min-height: 480px;
+}
+
+.tree-container svg {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── D3 Node Cards ── */
+.node-card {
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+
+.node-card:hover .card-rect {
+  stroke: var(--accent) !important;
+  stroke-width: 1.5;
+}
+
+.node-card .card-rect {
+  fill: var(--surface);
+  stroke: var(--border);
+  stroke-width: 1;
+  transition: stroke 0.12s, stroke-width 0.12s;
+}
+
+.node-card .card-rect.male { stroke: #d0dae8; }
+.node-card .card-rect.female { stroke: #f0d8da; }
+.node-card .card-rect.root { stroke: var(--accent); stroke-width: 2; }
+.node-card .card-rect.adopted { stroke-dasharray: 5 3; }
+
+.node-card .name-text {
+  fill: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.node-card .life-text {
+  fill: var(--text-muted);
+  font-size: 10px;
+  font-family: inherit;
+}
+
+.node-card .gender-icon {
+  font-family: "Segoe UI", sans-serif;
+  font-size: 11px;
+}
+
+.node-card .order-tag rect {
+  fill: var(--border-light);
+}
+
+.node-card .order-tag text {
+  fill: var(--text-secondary);
+  font-size: 9px;
+  font-family: inherit;
+}
+
+/* ── Tree Links ── */
+.tree-link {
+  fill: none;
+  stroke: var(--border-mid);
+  stroke-width: 1.5;
+}
+
+/* ── Node opacity transition (search) ── */
+.node-group {
+  transition: opacity 0.3s;
+}
+
+.node-group.hidden {
+  opacity: 0.12;
+}
+
+/* ── Detail Panel ── */
+.detail-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 320px;
+  height: 100%;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  transform: translateX(100%);
+  transition: transform 0.25s ease;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.detail-panel.open {
+  transform: translateX(0);
+}
+
+.detail-panel .panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border);
+}
+
+.detail-panel .panel-header h3 {
+  margin: 0;
+  font-size: var(--text-body);
+  font-weight: 700;
+  color: var(--text);
+}
+
+.detail-panel .panel-close {
+  background: none;
+  border: none;
+  font-size: var(--text-body);
+  color: var(--text-light);
+  cursor: pointer;
+  padding: var(--space-2xs);
+  border-radius: var(--radius-sm);
+  transition: background 0.12s;
+}
+
+.detail-panel .panel-close:hover {
+  background: var(--border-light);
+  color: var(--text-secondary);
+}
+
+.detail-panel .panel-body {
+  padding: var(--space-lg);
+  flex: 1;
+}
+
+.detail-panel .detail-grid {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: var(--space-2xs) var(--space-sm);
+  font-size: var(--text-base);
+}
+
+.detail-panel .detail-grid .label {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.detail-panel .detail-grid .value {
+  color: var(--text);
+}
+
+.detail-panel .detail-grid .value .id-tag {
+  font-size: var(--text-sm);
+  color: var(--text-light);
+  font-family: monospace;
+}
+
+.detail-panel .relation-section {
+  margin-top: var(--space-lg);
+}
+
+.detail-panel .relation-section h4 {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin: 0 0 var(--space-xs);
+  padding-bottom: var(--space-2xs);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.detail-panel .relation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.detail-panel .relation-list li {
+  padding: var(--space-2xs) 0;
+  font-size: var(--text-base);
+  color: var(--text);
+}
+
+.detail-panel .no-rel {
+  font-size: var(--text-sm);
+  color: var(--text-light);
+  font-style: italic;
+}
+
 /* ── Responsive ────────────────────────────────────────────────── */
 @media (max-width: 720px) {
   .sidebar { display: none; }
