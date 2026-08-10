@@ -297,6 +297,12 @@ export function registerApiRoutes(app: Hono): void {
       gender?: string;
       birth_year?: number;
       death_year?: number;
+      birth_month?: number;
+      birth_day?: number;
+      death_month?: number;
+      death_day?: number;
+      birth_order?: number;
+      birth_order_text?: string;
     }>();
     const generation = await new TomlDataSource(p).loadGeneration(body.generation);
     const genStr = String(generation.number).padStart(2, "0");
@@ -314,6 +320,12 @@ export function registerApiRoutes(app: Hono): void {
       courtesy_name: body.courtesy_name,
       birth_year: body.birth_year,
       death_year: body.death_year,
+      birth_month: body.birth_month,
+      birth_day: body.birth_day,
+      death_month: body.death_month,
+      death_day: body.death_day,
+      birth_order: body.birth_order,
+      birth_order_text: body.birth_order_text,
     });
     await new TomlDataSource(p).saveGeneration(body.generation, generation);
     return c.json({ success: true, id: personId });
@@ -322,7 +334,7 @@ export function registerApiRoutes(app: Hono): void {
   // ─── POST /api/editor/relation ────────────────────────────────────────────
   app.post("/api/editor/relation", async (c) => {
     const p = projectPath();
-    const body = await c.req.json<{ type: string; person1: string; person2: string }>();
+    const body = await c.req.json<{ type: string; person1: string; person2: string; notes?: string }>();
     const genNum = (() => {
       const m = (body.person1 || "").match(/^gen(\d{2})_/);
       return m ? parseInt(m[1], 10) : NaN;
@@ -344,6 +356,7 @@ export function registerApiRoutes(app: Hono): void {
       default:
         return c.json({ error: "Unsupported relationship type" }, 400);
     }
+    if (body.notes) relation.notes = body.notes;
     const generation = await new TomlDataSource(p).loadGeneration(genNum);
     generation.relationships.push(relation as never);
     await new TomlDataSource(p).saveGeneration(genNum, generation);
