@@ -34,7 +34,6 @@ export default function PersonsPage() {
   }
 
   const persons = project.getAllPersons();
-  const generations = project.getGenerations();
 
   return (
     <Layout title="族人" currentPage="persons">
@@ -47,14 +46,6 @@ export default function PersonsPage() {
         <div class="field" style="margin-bottom: 0; flex: 1; min-width: 160px;">
           <input type="text" id="search-input" placeholder="搜索姓名…" style="font-family: var(--font);" />
         </div>
-        <select id="gen-filter" class="field" style="margin-bottom: 0; flex: 0 0 auto; min-width: 120px;">
-          <option value="">所有世代</option>
-          {generations.map((g) => {
-            const num = g.number ?? "";
-            const label = g.generationName || `第${num}世`;
-            return <option value={`gen${String(num).padStart(2, "0")}`}>{escapeHtml(label)}</option>;
-          })}
-        </select>
       </div>
 
       <div class="table-wrap">
@@ -69,7 +60,6 @@ export default function PersonsPage() {
           </thead>
           <tbody id="persons-tbody">
             {persons.map((p) => {
-              const genId = p.id?.match(/^gen(\d{2})_/)?.[1] ?? "";
               const nameDisplay = escapeHtml(p.name) + (p.courtesy_name ? "（" + escapeHtml(p.courtesy_name) + "）" : "");
               const genIcon = p.gender === "male"
                 ? <i class="fa-solid fa-mars" style="color: #4a90d9;"></i>
@@ -78,7 +68,7 @@ export default function PersonsPage() {
                   : "—";
               const lifeYears = [p.birth_year, p.death_year].filter((y) => y != null).join(" — ");
               return (
-                <tr data-name={escapeHtml(p.name).toLowerCase()} data-gen={genId}>
+                <tr data-name={escapeHtml(p.name).toLowerCase()}>
                   <td><a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--accent); text-decoration: none;">{nameDisplay}</a></td>
                   <td>{genIcon}</td>
                   <td>{lifeYears || "—"}</td>
@@ -108,11 +98,8 @@ export default function PersonsPage() {
 
   function getFilteredRows() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
-    const genFilter = document.getElementById('gen-filter').value;
     return allRows.filter(function(row) {
-      const nameMatch = !query || row.getAttribute('data-name').includes(query);
-      const genMatch = !genFilter || row.getAttribute('data-gen') === genFilter;
-      return nameMatch && genMatch;
+      return !query || row.getAttribute('data-name').includes(query);
     });
   }
 
@@ -146,10 +133,6 @@ export default function PersonsPage() {
   }
 
   document.getElementById('search-input').addEventListener('input', function() {
-    currentPage = 0;
-    renderPage();
-  });
-  document.getElementById('gen-filter').addEventListener('change', function() {
     currentPage = 0;
     renderPage();
   });
