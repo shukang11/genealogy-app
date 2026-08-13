@@ -42,6 +42,7 @@ export type { FamilyTreeData } from "./generator";
 
 // Output plugin exports
 export { HtmlOutputPlugin } from "./output/html-plugin";
+export { PdfOutputPlugin } from "./output/pdf-plugin";
 
 // Project export
 export { Project } from "./project";

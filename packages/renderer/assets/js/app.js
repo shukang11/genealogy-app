@@ -593,6 +593,159 @@
     if (panel) panel.classList.add('open');
   }
 
+  /* ─── Generation View ─── */
+
+  /** personId → Person object */
+  function genPersonMap() {
+    var map = {};
+    (fd.allPersons || []).forEach(function (p) { map[p.id] = p; });
+    return map;
+  }
+
+  /** personId → spouse personId (bidirectional, first spouse only) */
+  function genSpouseMap() {
+    var map = {};
+    (fd.allRelationships || []).forEach(function (r) {
+      if (r.type !== 'spouse') return;
+      if (!map[r.person1]) map[r.person1] = r.person2;
+      if (!map[r.person2]) map[r.person2] = r.person1;
+    });
+    return map;
+  }
+
+  /** child personId → parent personId (first parent_child relation wins) */
+  function genParentMap() {
+    var map = {};
+    (fd.allRelationships || []).forEach(function (r) {
+      if (r.type === 'parent_child' && r.child && !map[r.child]) map[r.child] = r.parent;
+    });
+    return map;
+  }
+
+  /** Build one .person-card block (classes match generation.css). */
+  function genPersonCardHtml(p, spouse) {
+    var gender = p.gender === 'male' ? 'male' : 'female';
+    var life = '';
+    if (p.birth_year) life += p.birth_year;
+    if (p.birth_year && p.death_year) life += ' - ';
+    if (p.death_year) life += p.death_year;
+    if (!life) life = p.birth_order_text || '';
+
+    var h = '<div class="person-card" data-gender="' + gender + '">' +
+      '<div class="card-main">' +
+      '<div class="person-avatar">' + (p.gender === 'male' ? '\u2642' : '\u2640') + '</div>' +
+      '<div class="person-info">' +
+      '<div class="person-name">' + escapeHtml(p.name || '') + '</div>' +
+      '<div class="person-detail">' + escapeHtml(life) + '</div>' +
+      '</div></div>';
+    if (spouse) {
+      h += '<div class="card-spouses"><div class="spouse-row">' +
+        '<span class="spouse-label">' + (spouse.gender === 'male' ? '夫' : '妻') + '</span>' +
+        '<span class="spouse-name">' + escapeHtml(spouse.name || '') + '</span>' +
+        '</div></div>';
+    }
+    h += '</div>';
+    return h;
+  }
+
+  /** Render per-generation rows (gen-row / gen-label / gen-members) into #gen-main-container. */
+  function renderGenerationView() {
+    var container = document.getElementById('gen-main-container');
+    if (!container) return;
+
+    var persons = genPersonMap();
+    var spouses = genSpouseMap();
+    var parents = genParentMap();
+
+    var gens = (fd.generations || []).slice().sort(function (a, b) {
+      return a.number - b.number;
+    });
+
+    container.innerHTML = '';
+
+    function sortPersons(list) {
+      list.sort(function (a, b) {
+        var oa = a.birth_order || (a.birth_year || 9999);
+        var ob = b.birth_order || (b.birth_year || 9999);
+        return oa - ob;
+      });
+    }
+
+    function appendGroup(groupDiv, list) {
+      sortPersons(list);
+      list.forEach(function (p) {
+        var unit = document.createElement('div');
+        unit.className = 'family-unit';
+        unit.dataset.id = p.id;
+        var spouseId = spouses[p.id];
+        unit.innerHTML = genPersonCardHtml(p, spouseId ? persons[spouseId] : null);
+        unit.addEventListener('click', function () {
+          openDetailPanel(p.id);
+        });
+        groupDiv.appendChild(unit);
+      });
+    }
+
+    gens.forEach(function (gen) {
+      var row = document.createElement('div');
+      row.className = 'gen-row';
+
+      var label = document.createElement('div');
+      label.className = 'gen-label';
+      var num = document.createElement('span');
+      num.className = 'gen-number';
+      num.textContent = String(gen.number);
+      var name = document.createElement('span');
+      name.className = 'gen-name';
+      name.textContent = gen.name || '世代';
+      label.appendChild(num);
+      label.appendChild(name);
+      row.appendChild(label);
+
+      var members = document.createElement('div');
+      members.className = 'gen-members';
+
+      // Group siblings by their parent; parentless persons form one root group.
+      var groups = {};
+      var rootList = [];
+      (gen.persons || []).forEach(function (p) {
+        var pid = parents[p.id];
+        if (!pid) { rootList.push(p); return; }
+        (groups[pid] = groups[pid] || []).push(p);
+      });
+
+      function makeSiblingGroup(pid, list) {
+        var groupDiv = document.createElement('div');
+        groupDiv.className = 'sibling-group';
+        if (pid) groupDiv.dataset.parent = pid;
+        appendGroup(groupDiv, list);
+        return groupDiv;
+      }
+
+      if (rootList.length) members.appendChild(makeSiblingGroup(null, rootList));
+      Object.keys(groups).sort().forEach(function (pid) {
+        members.appendChild(makeSiblingGroup(pid, groups[pid]));
+      });
+
+      row.appendChild(members);
+      container.appendChild(row);
+    });
+
+    // ── Search (filter family units by name) ──
+    var searchInput = document.getElementById('search-input');
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        var q = this.value.trim().toLowerCase();
+        var units = container.querySelectorAll('.family-unit');
+        for (var i = 0; i < units.length; i++) {
+          var u = units[i];
+          if (!q) { u.style.display = ''; continue; }
+          u.style.display = (u.textContent || '').toLowerCase().indexOf(q) !== -1 ? '' : 'none';
+        }
+      });
+    }
+  }
+
   /* ─── Boot ─── */
   // Expose for debugging
   window.initTree = initTree;
@@ -604,10 +757,15 @@
 
   // Start: show loading, then transition
   setTimeout(function () {
+    if (!mainEl) return;
     if (fd && fd.allPersons && fd.allPersons.length > 0) {
       mainEl.setAttribute('data-state', 'normal');
       try {
-        initTree();
+        if ((window.templateName || 'modern') === 'generation') {
+          renderGenerationView();
+        } else {
+          initTree();
+        }
       } catch (e) {
         mainEl.setAttribute('data-state', 'error');
         var em = document.getElementById('error-message');

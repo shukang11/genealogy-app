@@ -10,6 +10,7 @@ import {
   Project,
   Generator,
   HtmlOutputPlugin,
+  PdfOutputPlugin,
   TomlDataSource,
   Validator,
   ResourceManager,
@@ -242,13 +243,16 @@ export function registerApiRoutes(app: Hono): void {
     const p = projectPath();
     const project = new Project(p);
     const data = project.load();
-    const body: { template?: string } = await c.req
-      .json<{ template?: string }>()
+    const body: { template?: string; pdf?: boolean } = await c.req
+      .json<{ template?: string; pdf?: boolean }>()
       .catch(() => ({}));
     const template = body.template ?? "default";
     const outputDir = join(p, "output");
     const generator = new Generator(data);
     generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, p));
+    if (body.pdf) {
+      generator.registerPlugin(new PdfOutputPlugin(reactRenderer));
+    }
     await generator.generateAll(outputDir);
     return c.json({ success: true, outputDir, message: "HTML generated successfully." });
   });

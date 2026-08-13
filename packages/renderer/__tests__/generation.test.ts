@@ -170,4 +170,15 @@ describe("renderGenerationTemplate — structure integrity", () => {
     expect(html).toContain('id="detail-panel"');
     expect(html).toContain('id="detail-panel-content"');
   });
+
+  test("provides app.js DOM hooks (panel + main state container)", () => {
+    const html = renderGenerationTemplate(makeTemplateData());
+    expect(html).toContain('id="gen-main-container"');
+    expect(html).toContain('id="panel-name"');
+    expect(html).toContain('id="panel-close"');
+    expect(html).toContain('id="detail-grid"');
+    expect(html).toContain('id="relations-container"');
+    expect(html).toContain('class="main');
+    expect(html).toContain('data-state="loading"');
+  });
 });

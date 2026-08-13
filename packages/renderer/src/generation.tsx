@@ -38,7 +38,8 @@ function GenerationTemplate({ project, familyData }: GenerationTemplateProps) {
         <link rel="stylesheet" href="./assets/css/generation.css" />
       </head>
 
-      <body className="bg-slate-50 relative h-screen w-screen overflow-hidden">
+      <body className="bg-slate-50">
+      <main className="main relative h-screen w-screen overflow-hidden" data-state="loading">
         {/* Top Bar */}
         <div className="absolute top-0 left-0 right-0 z-10 p-4 pointer-events-none flex justify-between items-start">
           <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-lg pointer-events-auto border border-white/20 top-bar-bg">
@@ -80,22 +81,30 @@ function GenerationTemplate({ project, familyData }: GenerationTemplateProps) {
         >
           <div className="h-full flex flex-col">
             <div className="p-4 border-b flex justify-between items-center bg-white/50">
-              <h3 className="font-bold text-gray-700">详细信息</h3>
+              <h3 id="panel-name" className="font-bold text-gray-700">详细信息</h3>
               <button
+                id="panel-close"
+                aria-label="关闭"
                 className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
-                dangerouslySetInnerHTML={{
-                  __html: 'onclick="closeDetails()"',
-                }}
-              ></button>
+              >
+                <i className="fa-solid fa-xmark"></i>
+              </button>
             </div>
             <div
               id="detail-panel-content"
               className="flex-1 overflow-y-auto p-6"
             >
-              {/* Content injected via JS */}
+              <div id="detail-grid">
+                <div className="text-center text-gray-400 mt-20">
+                  <i className="fas fa-mouse-pointer mb-2 text-2xl"></i>
+                  <p>点击节点查看详情</p>
+                </div>
+              </div>
+              <div id="relations-container"></div>
             </div>
           </div>
         </div>
+      </main>
 
         {/* Data Injection */}
         <script

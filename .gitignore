@@ -248,6 +248,10 @@ packages/core/__tests__/__temp_*/
 # Generated output
 **/output/
 manual-text-family/output/
+# Core plugin sources live under src/output/ (false positive of **/output/).
+!packages/core/src/output/
+!packages/core/src/output/**
+
 
 # Docs - superpowers drafts
 docs/superpowers/

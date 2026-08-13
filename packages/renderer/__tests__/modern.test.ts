@@ -196,3 +196,29 @@ describe("renderModernTemplate — adversarial: special characters", () => {
     expect(html).not.toContain("&lt;");
   });
 });
+
+// ─── app.js DOM hooks ─────────────────────────────────────────────────────────
+
+describe("renderModernTemplate — app.js DOM hooks", () => {
+  test("provides every element id the shipped app.js queries", () => {
+    const html = render(minimalData);
+    expect(html).toContain('id="tree-container"');
+    expect(html).toContain('id="search-input"');
+    expect(html).toContain('id="zoom-in"');
+    expect(html).toContain('id="zoom-out"');
+    expect(html).toContain('id="zoom-fit"');
+    expect(html).toContain('id="detail-panel"');
+    expect(html).toContain('id="panel-name"');
+    expect(html).toContain('id="panel-close"');
+    expect(html).toContain('id="detail-grid"');
+    expect(html).toContain('id="relations-container"');
+  });
+
+  test("wraps content in the .main state container app.js drives", () => {
+    const html = render(minimalData);
+    expect(html).toContain('class="main');
+    expect(html).toContain('data-state="loading"');
+    expect(html).toContain("<main");
+    expect(html).toContain("</main>");
+  });
+});

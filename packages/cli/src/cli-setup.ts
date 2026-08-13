@@ -50,6 +50,7 @@ export function createCli(onMatch?: (match: CommandMatch) => void): CAC {
     .command("generate", "Generate HTML output from project data")
     .option("-t, --template <template>", "Template name")
     .option("-o, --output <output>", "Output directory")
+    .option("-p, --pdf", "Also generate a PDF (cover + roster)")
     .action((options: Record<string, unknown>) => {
       onMatch?.({ command: "generate", args: { ...options } });
     });

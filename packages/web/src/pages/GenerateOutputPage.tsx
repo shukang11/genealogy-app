@@ -37,6 +37,11 @@ export default function GenerateOutputPage() {
           </select>
         </div>
 
+        <label style="display: flex; align-items: center; gap: var(--space-2xs); margin-bottom: var(--space-md); cursor: pointer;">
+          <input type="checkbox" id="pdf-check" />
+          <span style="font-size: var(--text-sm);">同时生成 PDF（封面 + 族人名录）</span>
+        </label>
+
         <button class="btn btn-primary" onclick="generateOutput()">
           <i class="fa-solid fa-file-export"></i> 生成输出
         </button>
@@ -48,6 +53,7 @@ export default function GenerateOutputPage() {
           </div>
           <div style="margin-top: var(--space-sm);">
             <a id="output-link" class="btn" href="#" target="_blank"><i class="fa-solid fa-eye"></i> 预览输出</a>
+            <a id="pdf-link" class="btn" href="#" target="_blank" style="display: none; margin-left: var(--space-2xs);"><i class="fa-solid fa-file-pdf"></i> 下载 PDF</a>
           </div>
         </div>
       </div>
@@ -59,16 +65,28 @@ async function generateOutput() {
   const status = document.getElementById('generate-status');
   const result = document.getElementById('generate-result');
   const link = document.getElementById('output-link');
+  const pdfLink = document.getElementById('pdf-link');
   btn.disabled = true;
   status.innerHTML = '<div class="loading-state" style="padding: var(--space-sm);"><div class="spinner"></div><p>正在生成…</p></div>';
   result.style.display = 'none';
+  pdfLink.style.display = 'none';
   try {
-    const res = await fetch('/api/generate', { method: 'POST' });
+    const template = document.getElementById('template-select').value;
+    const pdf = document.getElementById('pdf-check').checked;
+    const res = await fetch('/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ template, pdf }),
+    });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     status.innerHTML = '';
     result.style.display = 'block';
     link.href = '/output/index.html';
+    if (pdf) {
+      pdfLink.style.display = '';
+      pdfLink.href = '/output/genealogy.pdf';
+    }
   } catch (err) {
     status.innerHTML = '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> 生成失败: ' + err.message + '</div>';
   } finally {

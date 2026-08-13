@@ -11,6 +11,7 @@ import { resolve, join } from "node:path";
 import { Project } from "@genealogy/core";
 import { Generator } from "@genealogy/core";
 import { HtmlOutputPlugin } from "@genealogy/core";
+import { PdfOutputPlugin } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 
 interface GenerateProps {
@@ -51,6 +52,9 @@ const Generate: React.FC<GenerateProps> = ({ args, projectPath }) => {
       const resolvedOutput = resolve(projectPath, outputArg);
       const generator = new Generator(projectData);
       generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, projectPath));
+      if (args.pdf) {
+        generator.registerPlugin(new PdfOutputPlugin(reactRenderer));
+      }
       generator.generateAll(resolvedOutput).then(() => {
         setOutputPath(join(resolvedOutput, "index.html"));
         setPhase("done");
