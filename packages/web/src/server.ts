@@ -44,6 +44,21 @@ app.get("/assets/shared.css", async (_c) => {
   });
 });
 
+// Serve page scripts from packages/web/src/assets/ as /assets/*.js
+app.get("/assets/editor.js", async (_c) => {
+  const file = Bun.file(join(webAssetsRoot, "editor.js"));
+  return new Response(file, {
+    headers: { "Content-Type": "text/javascript; charset=utf-8" },
+  });
+});
+
+app.get("/assets/person-detail.js", async (_c) => {
+  const file = Bun.file(join(webAssetsRoot, "person-detail.js"));
+  return new Response(file, {
+    headers: { "Content-Type": "text/javascript; charset=utf-8" },
+  });
+});
+
 // ─── Project resources (uploaded images) ──────────────────────────────────
 app.get("/project-resources/*", async (c) => {
   if (!projectPath) return c.notFound();

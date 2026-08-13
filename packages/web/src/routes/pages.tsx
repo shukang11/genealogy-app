@@ -35,7 +35,8 @@ export function registerPageRoutes(app: Hono): void {
   });
 
   app.get("/editor", (c) => {
-    return c.html(<EditorPage />);
+    const editId = c.req.query("id") || null;
+    return c.html(<EditorPage editId={editId} />);
   });
 
   app.get("/validation", (c) => {

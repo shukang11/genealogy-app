@@ -43,6 +43,9 @@ export default function InitPage() {
                   <label>项目描述</label>
                   <textarea id="init-desc" rows={2} placeholder="可选的项目描述" style="font-family: var(--font);"></textarea>
                 </div>
+                <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-md);">
+                  创建后将自动生成第 1 世代（gen01），可直接添加始祖。
+                </p>
                 <div id="init-error" class="error-banner" style="display: none; margin-bottom: var(--space-md);">
                   <i class="fa-solid fa-circle-exclamation"></i> <span id="init-error-msg"></span>
                 </div>

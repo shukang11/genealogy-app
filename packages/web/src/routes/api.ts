@@ -14,7 +14,10 @@ import {
   TomlDataSource,
   Validator,
   ResourceManager,
+  IDManager,
+  parseProject,
 } from "@genealogy/core";
+import type { Relationship } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 import { join, resolve, sep } from "node:path";
 import { getProjectPath, setProjectPath } from "../lib/state";
@@ -31,6 +34,76 @@ function currentProject(): Project {
   const project = new Project(projectPath());
   project.load();
   return project;
+}
+
+/** All person-ID fields of a relationship (empty for unknown types). */
+function relationIdFields(rel: Relationship): string[] {
+  const fields: string[] = [];
+  switch (rel.type) {
+    case "parent_child":
+      fields.push(rel.parent);
+      if (rel.child) fields.push(rel.child);
+      break;
+    case "spouse":
+      fields.push(rel.person1, rel.person2);
+      break;
+    case "sibling":
+      fields.push(rel.person1, rel.person2);
+      break;
+    case "adoption":
+      fields.push(rel.parent);
+      if (rel.child) fields.push(rel.child);
+      break;
+    case "adoption_out":
+      fields.push(rel.biological_parent, rel.adoptive_parent);
+      if (rel.adoptive_child) fields.push(rel.adoptive_child);
+      break;
+  }
+  return fields;
+}
+
+/** Chinese labels for relationship types (delete-consequence display). */
+const REL_TYPE_LABELS: Record<string, string> = {
+  parent_child: "父母",
+  spouse: "配偶",
+  sibling: "兄弟",
+  adoption: "收养",
+  adoption_out: "出嗣",
+};
+
+/** Count descendants reachable via parent-child edges (cycle-safe BFS). */
+function countDescendants(allRelationships: Relationship[], startId: string): number {
+  const childrenMap = new Map<string, string[]>();
+  const addChild = (parent: string, child: string) => {
+    const list = childrenMap.get(parent);
+    if (list) list.push(child);
+    else childrenMap.set(parent, [child]);
+  };
+  for (const rel of allRelationships) {
+    if (rel.type === "parent_child") {
+      if (rel.parent && rel.child) addChild(rel.parent, rel.child);
+    } else if (rel.type === "adoption") {
+      if (rel.parent && rel.child) addChild(rel.parent, rel.child);
+    } else if (rel.type === "adoption_out") {
+      if (rel.biological_parent && rel.adoptive_child) {
+        addChild(rel.biological_parent, rel.adoptive_child);
+      }
+    }
+  }
+  const visited = new Set<string>([startId]);
+  const queue = [startId];
+  let count = 0;
+  while (queue.length > 0) {
+    const current = queue.shift()!;
+    for (const child of childrenMap.get(current) ?? []) {
+      if (!visited.has(child)) {
+        visited.add(child);
+        queue.push(child);
+        count++;
+      }
+    }
+  }
+  return count;
 }
 
 export function registerApiRoutes(app: Hono): void {
@@ -303,10 +376,14 @@ export function registerApiRoutes(app: Hono): void {
       death_year?: number;
       birth_month?: number;
       birth_day?: number;
+      birth_text?: string;
       death_month?: number;
       death_day?: number;
+      death_text?: string;
       birth_order?: number;
       birth_order_text?: string;
+      story?: string;
+      photos?: string[];
     }>();
     const generation = await new TomlDataSource(p).loadGeneration(body.generation);
     const genStr = String(generation.number).padStart(2, "0");
@@ -326,13 +403,178 @@ export function registerApiRoutes(app: Hono): void {
       death_year: body.death_year,
       birth_month: body.birth_month,
       birth_day: body.birth_day,
+      birth_text: body.birth_text,
       death_month: body.death_month,
       death_day: body.death_day,
+      death_text: body.death_text,
       birth_order: body.birth_order,
       birth_order_text: body.birth_order_text,
+      story: body.story,
+      photos: body.photos,
     });
     await new TomlDataSource(p).saveGeneration(body.generation, generation);
     return c.json({ success: true, id: personId });
+  });
+
+  // ─── GET /api/persons/:id/delete-info ────────────────────────────────────
+  app.get("/api/persons/:id/delete-info", (c) => {
+    const data = parseProject(projectPath());
+    const personId = c.req.param("id");
+    const allPersons = data.generations.flatMap((g) => g.persons);
+    const target = allPersons.find((pp) => pp.id === personId);
+    if (!target) return c.json({ error: `Person not found: ${personId}` }, 404);
+    const allRelationships = data.generations.flatMap((g) => g.relationships);
+    const personMap = new Map(allPersons.map((pp) => [pp.id, pp]));
+
+    // Direct relations referencing the target, with counterpart names resolved.
+    const relations: Array<{ type: string; label: string; counterpartId: string; counterpartName: string }> = [];
+    for (const rel of allRelationships) {
+      const fields = relationIdFields(rel);
+      if (!fields.includes(personId)) continue;
+      for (const counterpartId of fields) {
+        if (counterpartId === personId) continue;
+        const counterpart = personMap.get(counterpartId);
+        relations.push({
+          type: rel.type,
+          label: REL_TYPE_LABELS[rel.type] ?? rel.type,
+          counterpartId,
+          counterpartName: counterpart?.name ?? counterpartId,
+        });
+      }
+    }
+
+    // Descendants reachable along parent-child edges (incl. adoption).
+    const descendantCount = countDescendants(allRelationships, personId);
+
+    // Orphans: persons (excluding target + gen01) left with no relations once
+    // the target and all referencing relations are removed.
+    const connectedIds = new Set<string>();
+    for (const rel of allRelationships) {
+      const fields = relationIdFields(rel);
+      if (fields.includes(personId)) continue;
+      for (const f of fields) connectedIds.add(f);
+    }
+    const orphanIds: string[] = [];
+    const orphanNames: string[] = [];
+    for (const pp of allPersons) {
+      if (pp.id === personId) continue;
+      if (connectedIds.has(pp.id)) continue;
+      const parsed = IDManager.parseId(pp.id);
+      if (parsed && parsed.generation === 1) continue;
+      orphanIds.push(pp.id);
+      orphanNames.push(pp.name);
+    }
+
+    // Photos: references remaining after this person is gone.
+    const photos: Array<{ path: string; refCountAfterDelete: number }> = [];
+    for (const photoPath of target.photos ?? []) {
+      let refs = 0;
+      for (const pp of allPersons) {
+        if (pp.photos?.includes(photoPath)) refs++;
+      }
+      photos.push({ path: photoPath, refCountAfterDelete: refs - 1 });
+    }
+
+    return c.json({
+      person: { id: target.id, name: target.name, gender: target.gender },
+      relations,
+      descendantCount,
+      orphanIds,
+      orphanNames,
+      photos,
+    });
+  });
+
+  // ─── PUT /api/persons/:id ────────────────────────────────────────────────
+  app.put("/api/persons/:id", async (c) => {
+    const p = projectPath();
+    const personId = c.req.param("id");
+    const body = await c.req.json<{
+      courtesy_name?: string;
+      gender?: string;
+      birth_year?: number;
+      birth_month?: number;
+      birth_day?: number;
+      birth_text?: string;
+      death_year?: number;
+      death_month?: number;
+      death_day?: number;
+      death_text?: string;
+      birth_order?: number;
+      birth_order_text?: string;
+      story?: string;
+      photos?: string[];
+    }>();
+    // Find person in the generation file matching their ID prefix
+    const genNum = (() => {
+      const m = personId.match(/^(?:gen|geneal_)(\d{2})_/);
+      return m ? parseInt(m[1], 10) : NaN;
+    })();
+    if (isNaN(genNum)) return c.json({ error: "Invalid person ID" }, 400);
+    const generation = await new TomlDataSource(p).loadGeneration(genNum);
+    const idx = generation.persons.findIndex((pp) => pp.id === personId);
+    if (idx === -1) return c.json({ error: "Person not found" }, 404);
+    // Merge: overwrite only provided non-identity fields
+    const existing = generation.persons[idx];
+    const updated = { ...existing }; // preserve id, name unchanged
+    if (body.courtesy_name !== undefined) updated.courtesy_name = body.courtesy_name || undefined;
+    if (body.gender !== undefined) updated.gender = body.gender === "男" || body.gender === "male" ? "male" : body.gender === "女" || body.gender === "female" ? "female" : undefined;
+    if (body.birth_year !== undefined) updated.birth_year = body.birth_year || undefined;
+    if (body.birth_month !== undefined) updated.birth_month = body.birth_month || undefined;
+    if (body.birth_day !== undefined) updated.birth_day = body.birth_day || undefined;
+    if (body.birth_text !== undefined) updated.birth_text = body.birth_text || undefined;
+    if (body.death_year !== undefined) updated.death_year = body.death_year || undefined;
+    if (body.death_month !== undefined) updated.death_month = body.death_month || undefined;
+    if (body.death_day !== undefined) updated.death_day = body.death_day || undefined;
+    if (body.death_text !== undefined) updated.death_text = body.death_text || undefined;
+    if (body.birth_order !== undefined) updated.birth_order = body.birth_order || undefined;
+    if (body.birth_order_text !== undefined) updated.birth_order_text = body.birth_order_text || undefined;
+    if (body.story !== undefined) updated.story = body.story || undefined;
+    if (body.photos !== undefined) updated.photos = body.photos;
+    generation.persons[idx] = updated;
+    await new TomlDataSource(p).saveGeneration(genNum, generation);
+    return c.json({ success: true });
+  });
+
+  // ─── DELETE /api/persons/:id ─────────────────────────────────────────────
+  app.delete("/api/persons/:id", async (c) => {
+    const p = projectPath();
+    const personId = c.req.param("id");
+    if (c.req.header("X-Confirm-Delete") !== "true") {
+      return c.json({ error: "Confirmation header required" }, 400);
+    }
+    const data = parseProject(p);
+    // Find person in which generation
+    let targetGen: number | null = null;
+    for (const gen of data.generations) {
+      if (gen.persons.some((pp) => pp.id === personId)) { targetGen = gen.number; break; }
+    }
+    if (targetGen === null) return c.json({ error: "Person not found" }, 404);
+    // Collect ALL generation numbers that have relations referencing target ID
+    const affectedGens = new Set<number>();
+    for (const gen of data.generations) {
+      for (const rel of gen.relationships) {
+        if (relationIdFields(rel).includes(personId)) affectedGens.add(gen.number);
+      }
+    }
+    // Process each affected generation: remove person or filter relations, then save
+    const results: Promise<void>[] = [];
+    for (const genNum of affectedGens) {
+      const gen = await new TomlDataSource(p).loadGeneration(genNum);
+      if (genNum === targetGen) {
+        gen.persons = gen.persons.filter((pp) => pp.id !== personId);
+      }
+      gen.relationships = gen.relationships.filter((rel) => !relationIdFields(rel).includes(personId));
+      results.push(new TomlDataSource(p).saveGeneration(genNum, gen));
+    }
+    // Also save target gen if not already in affectedGens (empty-person generation)
+    if (!affectedGens.has(targetGen)) {
+      const gen = await new TomlDataSource(p).loadGeneration(targetGen);
+      gen.persons = gen.persons.filter((pp) => pp.id !== personId);
+      results.push(new TomlDataSource(p).saveGeneration(targetGen, gen));
+    }
+    await Promise.all(results);
+    return c.json({ success: true });
   });
 
   // ─── POST /api/editor/relation ────────────────────────────────────────────
@@ -340,7 +582,7 @@ export function registerApiRoutes(app: Hono): void {
     const p = projectPath();
     const body = await c.req.json<{ type: string; person1: string; person2: string; notes?: string }>();
     const genNum = (() => {
-      const m = (body.person1 || "").match(/^gen(\d{2})_/);
+      const m = (body.person1 || "").match(/^(?:gen|geneal_)(\d{2})_/);
       return m ? parseInt(m[1], 10) : NaN;
     })();
     if (isNaN(genNum)) return c.json({ error: "Invalid person1 ID" }, 400);
@@ -361,10 +603,66 @@ export function registerApiRoutes(app: Hono): void {
         return c.json({ error: "Unsupported relationship type" }, 400);
     }
     if (body.notes) relation.notes = body.notes;
+    // Dedup: reject an identical relation that already exists (spouse/sibling
+    // match directionless, parent_child is positional).
+    const allRel = parseProject(p).generations.flatMap((g) => g.relationships);
+    const dup = allRel.some((r) => {
+      if (r.type !== relation.type) return false;
+      const a = r as Record<string, string | undefined>;
+      const b = relation as Record<string, string | undefined>;
+      switch (r.type) {
+        case "parent_child":
+          return a.parent === b.parent && a.child === b.child;
+        case "spouse":
+        case "sibling":
+          return (a.person1 === b.person1 && a.person2 === b.person2)
+            || (a.person1 === b.person2 && a.person2 === b.person1);
+        default:
+          return false;
+      }
+    });
+    if (dup) return c.json({ error: "该关系已存在" }, 409);
     const generation = await new TomlDataSource(p).loadGeneration(genNum);
     generation.relationships.push(relation as never);
     await new TomlDataSource(p).saveGeneration(genNum, generation);
     return c.json({ success: true });
+  });
+
+  // ─── DELETE /api/editor/relation ─────────────────────────────────────────
+  app.delete("/api/editor/relation", async (c) => {
+    const p = projectPath();
+    const body = await c.req.json<{
+      type: string;
+      parent?: string;
+      child?: string;
+      person1?: string;
+      person2?: string;
+    }>();
+    const data = parseProject(p);
+    let removed = 0;
+    for (const gen of data.generations) {
+      const before = gen.relationships.length;
+      gen.relationships = gen.relationships.filter((rel) => {
+        if (rel.type !== body.type) return true;
+        const r = rel as Record<string, string | undefined>;
+        switch (rel.type) {
+          case "parent_child":
+            return !(r.parent === body.parent && r.child === body.child);
+          case "spouse":
+          case "sibling":
+            return !((r.person1 === body.person1 && r.person2 === body.person2)
+                  || (r.person1 === body.person2 && r.person2 === body.person1));
+          default:
+            return true;
+        }
+      });
+      removed += before - gen.relationships.length;
+      if (before !== gen.relationships.length) {
+        await new TomlDataSource(p).saveGeneration(gen.number, gen);
+      }
+    }
+    if (removed === 0) return c.json({ error: "关系未找到" }, 404);
+    return c.json({ success: true, removed });
   });
 
   // ─── POST /api/resources ──────────────────────────────────────────────────

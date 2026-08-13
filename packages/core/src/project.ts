@@ -95,6 +95,9 @@ export class Project {
     name = "",
     _character = "",
   ): boolean {
+    // gen00 and below are invalid — generation 1 is the earliest (auto-created
+    // at project init, so it can never be re-added either).
+    if (generationNum < 1) return false;
     const genDirName = `gen${String(generationNum).padStart(2, "0")}_${name || `第${generationNum}世`}`;
     const genDir = join(this.projectPath, genDirName);
 

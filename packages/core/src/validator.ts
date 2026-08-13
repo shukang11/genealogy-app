@@ -146,6 +146,40 @@ export class Validator {
           }
           break;
         }
+        case "sibling": {
+          if (!personIds.has(rel.person1)) {
+            results.push({
+              level: 3,
+              type: "error",
+              message: `兄弟关系引用的人物不存在: ${rel.person1}`,
+            });
+          }
+          if (!personIds.has(rel.person2)) {
+            results.push({
+              level: 3,
+              type: "error",
+              message: `兄弟关系引用的人物不存在: ${rel.person2}`,
+            });
+          }
+          break;
+        }
+        case "adoption": {
+          if (!personIds.has(rel.parent)) {
+            results.push({
+              level: 3,
+              type: "error",
+              message: `收养关系引用的父母不存在: ${rel.parent}`,
+            });
+          }
+          if (rel.child && !personIds.has(rel.child)) {
+            results.push({
+              level: 3,
+              type: "error",
+              message: `收养关系引用的子女不存在: ${rel.child}`,
+            });
+          }
+          break;
+        }
       }
     }
 
@@ -179,6 +213,12 @@ export class Validator {
             rel.adoptive_parent,
             rel.adoptive_child,
           );
+          break;
+        case "sibling":
+          fields.push(rel.person1, rel.person2);
+          break;
+        case "adoption":
+          fields.push(rel.parent, rel.child);
           break;
       }
       for (const id of fields) {

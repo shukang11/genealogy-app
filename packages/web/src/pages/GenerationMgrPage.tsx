@@ -71,7 +71,7 @@ async function loadGenerations() {
     }
     list.innerHTML = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-sm);">' +
       gens.map(function(g) {
-        const canDelete = g.personCount === 0;
+        const canDelete = g.personCount === 0 && g.number !== 1;
         return '<div class="card" style="position: relative;">' +
           '<div style="display: flex; justify-content: space-between; align-items: flex-start;">' +
           '<div><h3 style="margin: 0;">' + esc(g.generationName || ('第' + g.number + '世')) + '</h3>' +

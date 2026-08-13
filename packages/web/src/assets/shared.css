@@ -326,6 +326,12 @@ body {
   color: var(--text-secondary);
 }
 
+.field-hint {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  margin: 0 0 var(--space-2xs);
+}
+
 .field input,
 .field select,
 .field textarea {
@@ -920,6 +926,49 @@ table.data-table .col-actions {
   display: flex;
   gap: var(--space-sm);
   justify-content: flex-end;
+}
+
+/* ── Wide dialog variant (delete consequence) ───────────────────── */
+.dialog-box.wide {
+  max-width: 560px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+/* ── Photo Grid (detail & editor) ──────────────────────────────── */
+.photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: var(--space-sm);
+}
+
+.photo-thumb {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.photo-item {
+  position: relative;
+}
+
+.photo-item .photo-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border: none;
+  border-radius: 50%;
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* ── Family Tree ────────────────────────────────────────────────── */
