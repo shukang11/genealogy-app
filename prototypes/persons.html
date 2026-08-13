@@ -359,6 +359,48 @@
       margin: 0 0.2rem;
     }
 
+    .person-table .row-actions {
+      white-space: nowrap;
+    }
+
+    .person-table .row-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      padding: 0.2rem 0.6rem;
+      border: 1px solid #e6ddd0;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      color: #6b5e55;
+      text-decoration: none;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+
+    .person-table .row-btn + .row-btn {
+      margin-left: 0.35rem;
+    }
+
+    .person-table .row-btn:hover {
+      background: #f0e6d8;
+      border-color: #cbb7a4;
+      color: #3c3740;
+    }
+
+    .person-table .row-btn i {
+      font-size: 0.65rem;
+      color: #b8a99c;
+    }
+
+    .person-table .row-btn-danger { color: #b83a30; }
+
+    .person-table .row-btn-danger:hover {
+      background: #fdf0ee;
+      border-color: #d4a098;
+      color: #b83a30;
+    }
+
+    .person-table .row-btn-danger i { color: #b83a30; }
+
 /* ── States ── */
 
 .state-normal,
@@ -505,14 +547,14 @@
         <a href="dashboard.html">
           <i class="fa-solid fa-compass"></i> 总览
         </a>
+        <a href="generation-mgr.html">
+          <i class="fa-solid fa-layer-group"></i> 世代管理
+        </a>
         <a href="persons.html" class="active">
           <i class="fa-solid fa-users"></i> 族人
         </a>
         <a href="family-tree.html">
-          <i class="fa-solid fa-tree"></i> 世系图
-        </a>
-        <a href="editor.html">
-          <i class="fa-solid fa-pen-to-square"></i> 数据管理
+          <i class="fa-solid fa-sitemap"></i> 世系图
         </a>
 
         <div class="sidebar-section">
@@ -521,21 +563,17 @@
             <i class="fa-solid fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-lines"></i> 生成
-          </a>
-          <a href="generation-mgr.html">
-            <i class="fa-solid fa-layer-group"></i> 世代管理
-          </a>
-
-          <a href="settings.html">
-            <i class="fa-solid fa-gear"></i> 项目设置
+            <i class="fa-solid fa-file-export"></i> 生成输出
           </a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <a href="../README.md">
-          <i class="fa-solid fa-book"></i> 文档
+        <a href="settings.html">
+          <i class="fa-solid fa-gear"></i> 设置
+        </a>
+        <a href="about.html">
+          <i class="fa-solid fa-circle-info"></i> 关于
         </a>
       </div>
     </aside>
@@ -574,7 +612,7 @@
       </div>
       <div class="state-normal">
         <table class="person-table">
-          <thead><tr><th>姓名</th><th>世代</th><th>性别</th><th>生卒年</th></tr></thead>
+          <thead><tr><th>姓名</th><th>世代</th><th>性别</th><th>生卒年</th><th>操作</th></tr></thead>
           <tbody id="personTableBody"></tbody>
         </table>
         <div id="pagination" class="pagination"></div>
@@ -598,17 +636,17 @@
 
   <script>
   var people = [
-    {name:"张仕权", zi:"字执中", gen:1, gender:"男", birth:1368, death:1432},
-    {name:"张廷璧", zi:"字伯温", gen:2, gender:"男", birth:1392, death:1467},
-    {name:"张应奎", zi:"字文举", gen:3, gender:"男", birth:1418, death:1495},
-    {name:"张宗礼", zi:"字守敬", gen:4, gender:"男", birth:1453, death:1521},
-    {name:"张明远", zi:"字德辉", gen:5, gender:"男", birth:1487, death:1554},
-    {name:"张思贤", zi:"字希圣", gen:6, gender:"男", birth:1522, death:1598},
-    {name:"张玉贞", zi:"字淑和", gen:6, gender:"女", birth:1530, death:1601},
-    {name:"张克勤", zi:"字勉之", gen:7, gender:"男", birth:1558, death:1624},
-    {name:"张世泽", zi:"字润民", gen:8, gender:"男", birth:1590, death:1656},
-    {name:"张维翰", zi:"字藩臣", gen:9, gender:"男", birth:1625, death:1700},
-    {name:"张秉正", zi:"字端甫", gen:10, gender:"男", birth:1658, death:1724},
+    {id:"gen01_zhangshiquan_001", name:"张仕权", zi:"字执中", gen:1, gender:"男", birth:1368, death:1432},
+    {id:"gen02_zhangtingbi_001", name:"张廷璧", zi:"字伯温", gen:2, gender:"男", birth:1392, death:1467},
+    {id:"gen03_zhangyingkui_001", name:"张应奎", zi:"字文举", gen:3, gender:"男", birth:1418, death:1495},
+    {id:"gen04_zhangzongli_001", name:"张宗礼", zi:"字守敬", gen:4, gender:"男", birth:1453, death:1521},
+    {id:"gen05_zhangmingyuan_001", name:"张明远", zi:"字德辉", gen:5, gender:"男", birth:1487, death:1554},
+    {id:"gen06_zhangsixian_001", name:"张思贤", zi:"字希圣", gen:6, gender:"男", birth:1522, death:1598},
+    {id:"gen06_zhangyuzhen_002", name:"张玉贞", zi:"字淑和", gen:6, gender:"女", birth:1530, death:1601},
+    {id:"gen07_zhangkeqin_001", name:"张克勤", zi:"字勉之", gen:7, gender:"男", birth:1558, death:1624},
+    {id:"gen08_zhangshize_001", name:"张世泽", zi:"字润民", gen:8, gender:"男", birth:1590, death:1656},
+    {id:"gen09_zhangweihan_001", name:"张维翰", zi:"字藩臣", gen:9, gender:"男", birth:1625, death:1700},
+    {id:"gen10_zhangbingzheng_001", name:"张秉正", zi:"字端甫", gen:10, gender:"男", birth:1658, death:1724},
   ];
   var curGen="all", curPage=1, perPage=8;
   function render(){
@@ -628,11 +666,16 @@
     tbody.innerHTML="";
     for(var i=0;i<page.length;i++){
       var p=page[i];
-      tbody.innerHTML+='<tr onclick="location.href=\'person-detail.html\'">'
+      tbody.innerHTML+='<tr onclick="location.href=\'person-detail.html?id='+encodeURIComponent(p.id)+'\'">'
         +'<td class="name-cell">'+p.name+' <span class="zi">'+p.zi+'</span></td>'
         +'<td><span class="gen-badge">'+p.gen+' 世</span></td>'
         +'<td class="'+(p.gender==="男"?"gender-m":"gender-f")+'"><i class="fa-solid '+(p.gender==="男"?"fa-mars":"fa-venus")+'"></i> '+p.gender+'</td>'
-        +'<td class="lifespan"><span class="year">'+p.birth+'</span><span class="sep">—</span><span class="year">'+p.death+'</span></td></tr>';
+        +'<td class="lifespan"><span class="year">'+p.birth+'</span><span class="sep">—</span><span class="year">'+p.death+'</span></td>'
+        +'<td class="row-actions" onclick="event.stopPropagation()">'
+        +'<a href="person-detail.html?id='+encodeURIComponent(p.id)+'" class="row-btn"><i class="fa-solid fa-eye"></i> 详情</a>'
+        +'<a href="editor.html?id='+encodeURIComponent(p.id)+'" class="row-btn"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>'
+        +'<a href="#" class="row-btn row-btn-danger" onclick="return removePerson(\''+p.id+'\')"><i class="fa-solid fa-trash-can"></i> 移除</a>'
+        +'</td></tr>';
     }
     var pagi=document.getElementById("pagination");
     if(tp<=1){pagi.innerHTML="";return;}
@@ -649,6 +692,28 @@
     el.classList.add("active");curGen=gen;curPage=1;render();return false;
   }
   function filterTable(){curPage=1;render();}
+  function removePerson(id){
+    if(!confirm("确认移除该族人？此操作不可撤销（原型演示）。")) return false;
+    people = people.filter(function(p){ return p.id !== id; });
+    curPage=1;
+    render();
+    return false;
+  }
+  // 支持 ?gen=N 参数（来自总览页世代链）：进入页面自动激活对应世代筛选
+  (function(){
+    var params = new URLSearchParams(location.search);
+    var gen = params.get("gen");
+    if (gen === null) return;
+    var tab = document.querySelector('.gen-filter .gen-block[data-gen="' + gen + '"]');
+    if (tab) {
+      filterGen(tab, gen);
+    } else {
+      // 世代 tab 不存在（如十一世）：仍按该世代过滤，显示空结果
+      curGen = gen;
+      curPage = 1;
+      render();
+    }
+  })();
   render();
   </script>
 </body>

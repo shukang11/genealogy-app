@@ -459,14 +459,14 @@
         <a href="dashboard.html">
           <i class="fa-solid fa-compass"></i> 总览
         </a>
+        <a href="generation-mgr.html">
+          <i class="fa-solid fa-layer-group"></i> 世代管理
+        </a>
         <a href="persons.html">
           <i class="fa-solid fa-users"></i> 族人
         </a>
         <a href="family-tree.html">
-          <i class="fa-solid fa-tree"></i> 世系图
-        </a>
-        <a href="editor.html">
-          <i class="fa-solid fa-pen-to-square"></i> 数据管理
+          <i class="fa-solid fa-sitemap"></i> 世系图
         </a>
 
         <div class="sidebar-section">
@@ -475,21 +475,17 @@
             <i class="fa-solid fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-lines"></i> 生成
-          </a>
-          <a href="generation-mgr.html">
-            <i class="fa-solid fa-layer-group"></i> 世代管理
-          </a>
-
-          <a href="settings.html">
-            <i class="fa-solid fa-gear"></i> 项目设置
+            <i class="fa-solid fa-file-export"></i> 生成输出
           </a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <a href="../README.md">
-          <i class="fa-solid fa-book"></i> 文档
+        <a href="settings.html">
+          <i class="fa-solid fa-gear"></i> 设置
+        </a>
+        <a href="about.html">
+          <i class="fa-solid fa-circle-info"></i> 关于
         </a>
       </div>
     </aside>
@@ -511,12 +507,12 @@
           <span class="btn btn-primary" id="runBtn" onclick="runValidation()">
             <i class="fa-solid fa-play" id="runIcon"></i> <span id="runLabel">运行校验</span>
           </span>
-          <span class="last-run" id="lastRun">上次运行：2026-07-02 14:32 · 共 12 个文件</span>
+          <span class="last-run" id="lastRun">尚未运行校验</span>
         </div>
         <div id="levelCards">
-          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L1 项目结构</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">3 项</span></span></div><div class="level-detail"><ul><li><span class="file-ref">/data</span> 数据目录存在</li><li><span class="file-ref">/data/metadata.yaml</span> 元数据文件存在</li><li><span class="file-ref">generations/</span> 世代目录结构正确（4 个世代）</li></ul></div></div>
-          <div class="level-card"><div class="level-head"><span class="status-icon warn"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="level-label">L2 数据完整性</span><span class="level-status"><span class="badge badge-warn">1 项警告</span></span></div><div class="level-detail"><ul><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 所有记录均有唯一标识符</li><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 字段格式校验通过</li><li><span class="warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> <code style="font-size:0.75rem;color:#6b5e55;">gen03_shourong_001</code> 缺少出生年份 <span class="file-ref" style="margin-left:auto;">gen03/shourong.csv:12</span></li><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 姓名、姓氏字段完整</li></ul></div></div>
-          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L3 关系一致性</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">0 项错误</span></span></div><div class="level-detail"><ul><li><span class="file-ref">父子关系</span> 所有子节点均有有效父节点引用</li><li><span class="file-ref">夫妻配对</span> 所有配偶关系双向一致</li><li><span class="file-ref">世代编号</span> 父代世代号小于子代世代号</li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L1 项目结构</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">3 项</span></span></div><div class="level-detail"><ul><li><span class="file-ref">genealogy.yaml</span> 配置文件存在且可读</li><li><span class="file-ref">gen01_* … gen05_*</span> 世代目录齐全（5 个世代，编号连续）</li><li><span class="file-ref">persons.toml</span> 每个世代目录均含族人数据文件</li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon warn"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="level-label">L2 数据完整性</span><span class="level-status"><span class="badge badge-warn">1 项警告</span></span></div><div class="level-detail"><ul><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 所有族人 ID 格式有效且无重复</li><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 姓名字段均已填写，性别值合法</li><li><span class="warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> <code style="font-size:0.75rem;color:#6b5e55;">gen04_zhangshifang_004</code> 出生年份不合理（超出世代对应区间） <span class="file-ref" style="margin-left:auto;">警告</span></li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L3 关系一致性</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">0 项错误</span></span></div><div class="level-detail"><ul><li><span class="file-ref">亲子关系</span> 所有父子引用均指向存在的族人</li><li><span class="file-ref">配偶关系</span> 双方人物引用有效</li><li><span class="file-ref">孤儿记录</span> 无未关联关系的族人（gen01 始祖豁免）</li></ul></div></div>
         </div>
       </div>
       <div class="state-empty">
@@ -546,7 +542,7 @@
         main.setAttribute("data-state","normal");
         runBtn.innerHTML='<i class="fa-solid fa-rotate"></i> 重新校验';
         runBtn.onclick=runValidation;
-        lastRun.textContent="上次运行：刚刚 · 共 12 个文件";
+        lastRun.textContent="已运行：刚刚";
         document.getElementById("statChecks").textContent=3;
         document.getElementById("statPass").textContent=2;
         document.getElementById("statWarn").textContent=1;

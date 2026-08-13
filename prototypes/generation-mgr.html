@@ -152,38 +152,6 @@
 
     .gen-arrow { color: #d6c9bc; font-size: 0.7rem; padding: 0 0.2rem; }
 
-    /* ── Add Generation Form ── */
-
-    .add-gen-panel {
-      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
-      padding: 1.25rem 1.5rem; margin-top: 1rem;
-    }
-
-    .add-gen-panel h3 {
-      font-size: 0.85rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.75rem;
-    }
-
-    .add-gen-form { display: flex; gap: 0.75rem; align-items: flex-end; flex-wrap: wrap; }
-
-    .add-gen-form .form-group { }
-
-    .add-gen-form label {
-      display: block; font-size: 0.72rem; color: #6b5e55; margin-bottom: 0.2rem; font-weight: 500;
-    }
-
-    .add-gen-form input {
-      padding: 0.45rem 0.65rem; font-family: "Noto Serif SC", "Songti SC", serif;
-      font-size: 0.8rem; color: #3c3740; background: #f7f3ee;
-      border: 1px solid #e6ddd0; border-radius: 4px; outline: none; width: 160px;
-      transition: border-color 0.15s;
-    }
-
-    .add-gen-form input:focus { border-color: #cbb7a4; }
-
-    .add-gen-form input::placeholder { color: #cbb7a4; }
-
-    .add-gen-form input.small { width: 100px; }
-
     /* ── States ── */
 
     .state-normal, .state-empty, .state-loading, .state-error { display: none; }
@@ -226,6 +194,56 @@
 
     .error-banner p { font-size: 0.75rem; color: #8b5a50; }
 
+    /* ── Modal ── */
+
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      background: rgba(30, 26, 22, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 1.5rem;
+    }
+
+    .modal-overlay.show { display: flex; }
+
+    .modal-box {
+      width: 100%; max-width: 420px;
+      background: #fffcf8; border-radius: 10px;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+      padding: 1.5rem 1.75rem;
+    }
+
+    .modal-box h3 {
+      font-size: 1rem; font-weight: 600; color: #3c3740;
+      margin-bottom: 0.4rem; letter-spacing: 0.03em;
+    }
+
+    .modal-box .modal-desc {
+      font-size: 0.78rem; color: #a0938a; margin-bottom: 1.25rem;
+    }
+
+    .modal-box .modal-desc.warn { color: #b83a30; }
+
+    .modal-box .form-group label {
+      display: block; font-size: 0.75rem; color: #6b5e55; margin-bottom: 0.25rem; font-weight: 500;
+    }
+
+    .modal-box .form-group input {
+      width: 100%; padding: 0.5rem 0.7rem; font-family: "Noto Serif SC", "Songti SC", serif;
+      font-size: 0.85rem; color: #3c3740; background: #f7f3ee;
+      border: 1px solid #e6ddd0; border-radius: 4px; outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .modal-box .form-group input:focus { border-color: #cbb7a4; }
+
+    .modal-box .form-group input.small { width: 120px; }
+
+    .modal-box .form-group { margin-bottom: 1rem; }
+
+    .modal-box .modal-actions {
+      display: flex; gap: 0.6rem; justify-content: flex-end;
+      margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #f0e6d8;
+    }
+
     /* ── Mobile ── */
 
     .mobile-header { display: none; }
@@ -236,8 +254,6 @@
       .page-header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
       .gen-card { flex-wrap: wrap; }
       .gen-card .gen-actions { width: 100%; justify-content: flex-end; }
-      .add-gen-form { flex-direction: column; align-items: stretch; }
-      .add-gen-form input { width: 100%; }
 
       .mobile-header {
         display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
@@ -268,20 +284,19 @@
       </div>
       <nav>
         <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html" class="active"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
         <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
-        <a href="family-tree.html"><i class="fa-solid fa-tree"></i> 世系图</a>
-        <a href="editor.html"><i class="fa-solid fa-pen-to-square"></i> 数据管理</a>
+        <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
 
         <div class="sidebar-section">
           <div class="label">工具</div>
           <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
-          <a href="generate-output.html"><i class="fa-solid fa-file-lines"></i> 生成</a>
-          <a href="generation-mgr.html" class="active"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
-          <a href="settings.html"><i class="fa-solid fa-gear"></i> 项目设置</a>
+          <a href="generate-output.html"><i class="fa-solid fa-file-export"></i> 生成输出</a>
         </div>
       </nav>
       <div class="sidebar-footer">
-        <a href="../README.md"><i class="fa-solid fa-book"></i> 文档</a>
+        <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
+        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
       </div>
     </aside>
 
@@ -300,7 +315,7 @@
             </div>
           </div>
           <div>
-            <a href="#" class="btn btn-primary" onclick="toggleAddForm()"><i class="fa-solid fa-plus"></i> 添加世代</a>
+            <a href="#" class="btn btn-primary" onclick="return openAddModal()"><i class="fa-solid fa-plus"></i> 添加世代</a>
           </div>
         </div>
 
@@ -320,7 +335,7 @@
             </div>
             <div class="gen-actions">
               <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -337,7 +352,7 @@
             </div>
             <div class="gen-actions">
               <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -354,7 +369,7 @@
             </div>
             <div class="gen-actions">
               <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -371,7 +386,7 @@
             </div>
             <div class="gen-actions">
               <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -388,32 +403,10 @@
             </div>
             <div class="gen-actions">
               <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
-        </div>
-
-        <!-- 添加新世代（折叠面板，点击按钮展开） -->
-        <div class="add-gen-panel" id="add-gen-panel" style="display: none;">
-          <h3><i class="fa-solid fa-plus" style="color: #b8a99c; margin-right: 0.3rem;"></i> 添加新世代</h3>
-          <div class="add-gen-form">
-            <div class="form-group">
-              <label>世代序号</label>
-              <input type="number" class="small" value="6" placeholder="如 6">
-            </div>
-            <div class="form-group">
-              <label>世代名称</label>
-              <input type="text" value="第六世" placeholder="如 第六世">
-            </div>
-            <div class="form-group">
-              <label>辈分用字</label>
-              <input type="text" class="small" value="光" placeholder="如 光">
-            </div>
-            <div>
-              <a href="editor.html" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 添加</a>
-            </div>
-          </div>
         </div>
 
       </div>
@@ -430,7 +423,7 @@
           <i class="fa-solid fa-layer-group"></i>
           <h3>还没有世代</h3>
           <p>添加第一个世代开始编纂族谱。</p>
-          <a href="#" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 添加第一世</a>
+          <a href="#" class="btn btn-primary" onclick="return openAddModal()"><i class="fa-solid fa-plus"></i> 添加第一世</a>
         </div>
       </div>
 
@@ -472,11 +465,176 @@
   </div>
 
   <script>
-    function toggleAddForm() {
-      const panel = document.getElementById('add-gen-panel');
-      panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+    // ── 世代数据（模拟） ──
+    var gens = [
+      { num: 1, name: "第一世", char: "学", persons: 12, rels: 2 },
+      { num: 2, name: "第二世", char: "文", persons: 8, rels: 5 },
+      { num: 3, name: "第三世", char: "守", persons: 15, rels: 8 },
+      { num: 4, name: "第四世", char: "继", persons: 10, rels: 4 },
+      { num: 5, name: "第五世", char: "承", persons: 3, rels: 1 },
+    ];
+    var CN = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一"];
+
+    // ── Modal helpers ──
+    function showModal(id) {
+      document.getElementById(id).classList.add("show");
     }
+    function hideModal(id) {
+      document.getElementById(id).classList.remove("show");
+    }
+
+    // ── 添加世代 ──
+    function openAddModal() {
+      var next = gens.length + 1;
+      document.getElementById("add-gen-num").value = next;
+      document.getElementById("add-gen-name").value = "第" + CN[next] + "世";
+      document.getElementById("add-gen-char").value = "";
+      document.getElementById("add-gen-msg").textContent = "";
+      showModal("add-modal");
+      return false;
+    }
+
+    function closeAddModal() {
+      hideModal("add-modal");
+      return false;
+    }
+
+    function confirmAdd() {
+      var num = parseInt(document.getElementById("add-gen-num").value, 10);
+      var name = document.getElementById("add-gen-name").value.trim();
+      var char = document.getElementById("add-gen-char").value.trim();
+      var msg = document.getElementById("add-gen-msg");
+      if (!num || !name) {
+        msg.textContent = "请填写世代序号与名称";
+        return false;
+      }
+      if (gens.some(function (g) { return g.num === num; })) {
+        msg.textContent = "该世代序号已存在";
+        return false;
+      }
+      gens.push({ num: num, name: name, char: char, persons: 0, rels: 0 });
+      hideModal("add-modal");
+      renderGenList();
+      return false;
+    }
+
+    // ── 删除世代 ──
+    var deleteTarget = null;
+    function openDeleteModal(btn) {
+      var card = btn.closest(".gen-card");
+      var num = parseInt(card.querySelector(".gen-num").textContent, 10);
+      var gen = gens.find(function (g) { return g.num === num; });
+      if (!gen) return false;
+      deleteTarget = gen;
+      document.getElementById("del-gen-name").textContent = gen.name;
+      document.getElementById("del-gen-summary").textContent =
+        (gen.char ? ("字辈「" + gen.char + "」 · ") : "") + gen.persons + " 人 · " + gen.rels + " 组关系";
+      var warn = document.getElementById("del-gen-warn");
+      if (gen.persons > 0) {
+        warn.textContent = "删除后，该世代的族人与关系数据将一并移除，无法恢复。";
+        warn.className = "modal-desc warn";
+      } else {
+        warn.textContent = "该世代暂无族人数据，删除后目录将被移除。";
+        warn.className = "modal-desc";
+      }
+      showModal("delete-modal");
+      return false;
+    }
+
+    function closeDeleteModal() {
+      hideModal("delete-modal");
+      deleteTarget = null;
+      return false;
+    }
+
+    function confirmDelete() {
+      if (!deleteTarget) return false;
+      gens = gens.filter(function (g) { return g.num !== deleteTarget.num; });
+      hideModal("delete-modal");
+      deleteTarget = null;
+      renderGenList();
+      return false;
+    }
+
+    // ── 列表渲染 ──
+    function renderGenList() {
+      var list = document.querySelector(".gen-list");
+      var main = document.querySelector(".main");
+      if (gens.length === 0) {
+        main.setAttribute("data-state", "empty");
+        return;
+      }
+      main.setAttribute("data-state", "normal");
+      list.innerHTML = gens.map(function (g) {
+        return '<div class="gen-card">'
+          + '<div class="gen-num">' + String(g.num).padStart(2, "0") + '</div>'
+          + '<div class="gen-info">'
+          +   '<div class="gen-name">' + g.name + '</div>'
+          +   '<div class="gen-meta">'
+          +     (g.char ? '<span class="gen-character">' + g.char + '</span>' : "")
+          +     '<span>' + g.persons + ' 人</span>'
+          +     '<span>' + g.rels + ' 组关系</span>'
+          +   '</div>'
+          + '</div>'
+          + '<div class="gen-actions">'
+          +   '<a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>'
+          +   '<a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>'
+          + '</div>'
+          + '</div>';
+      }).join("");
+      document.querySelector(".page-header-left .num-em").textContent = gens.length;
+      var meta = document.querySelector(".page-header-left .meta");
+      meta.innerHTML = '<span>共 <span class="num-em">' + gens.length + '</span> 代</span>'
+        + '<span>从' + gens[0].name + ' 到 ' + gens[gens.length - 1].name + '</span>';
+    }
+
+    // 点击遮罩关闭
+    document.querySelectorAll(".modal-overlay").forEach(function (ov) {
+      ov.addEventListener("click", function (e) {
+        if (e.target === ov) ov.classList.remove("show");
+      });
+    });
+
+    renderGenList();
   </script>
+
+  <!-- ─── 添加世代 Modal ─── -->
+  <div class="modal-overlay" id="add-modal">
+    <div class="modal-box">
+      <h3>添加世代</h3>
+      <p class="modal-desc">新增一个世代目录（genNN_名称），将在项目根目录创建。</p>
+      <div class="form-group">
+        <label for="add-gen-num">世代序号</label>
+        <input type="number" id="add-gen-num" class="small" min="1" placeholder="如 6">
+      </div>
+      <div class="form-group">
+        <label for="add-gen-name">世代名称</label>
+        <input type="text" id="add-gen-name" placeholder="如 第六世">
+      </div>
+      <div class="form-group">
+        <label for="add-gen-char">辈分用字（可选）</label>
+        <input type="text" id="add-gen-char" class="small" maxlength="1" placeholder="如 光">
+      </div>
+      <p id="add-gen-msg" style="color:#b83a30; font-size:0.75rem; min-height:1rem;"></p>
+      <div class="modal-actions">
+        <a href="#" class="btn" onclick="return closeAddModal()">取消</a>
+        <a href="#" class="btn btn-primary" onclick="return confirmAdd()"><i class="fa-solid fa-plus"></i> 添加</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── 删除世代 Modal ─── -->
+  <div class="modal-overlay" id="delete-modal">
+    <div class="modal-box">
+      <h3>删除世代</h3>
+      <p class="modal-desc">即将删除 <strong id="del-gen-name"></strong>（<span id="del-gen-summary"></span>）</p>
+      <p class="modal-desc" id="del-gen-warn"></p>
+      <div class="modal-actions">
+        <a href="#" class="btn" onclick="return closeDeleteModal()">取消</a>
+        <a href="#" class="btn btn-danger" onclick="return confirmDelete()"><i class="fa-solid fa-trash-can"></i> 确认删除</a>
+      </div>
+    </div>
+  </div>
 
 </body>
 </html>

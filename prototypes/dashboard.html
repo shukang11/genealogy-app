@@ -222,6 +222,12 @@
       border-radius: 6px;
       font-size: 0.8rem;
       margin-bottom: 1.5rem;
+      text-decoration: none;
+      transition: filter 0.15s;
+    }
+
+    .status-banner:hover {
+      filter: brightness(0.97);
     }
 
     .status-banner.pass {
@@ -331,7 +337,15 @@
       padding: 0.8rem 1rem;
       display: flex;
       align-items: center;
-      gap: 0.6rem;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 0.15s, background 0.15s;
+    }
+
+    .quality-item:hover {
+      background: #fcf8f2;
+      border-color: #cbb7a4;
     }
 
     .quality-item i {
@@ -391,59 +405,6 @@
     .gen-bar .arrow {
       color: #d6c9bc;
       font-size: 0.7rem;
-    }
-
-    /* ── Recent Activity ── */
-
-    .activity-list {
-      background: #fffcf8;
-      border: 1px solid #e6ddd0;
-      border-radius: 6px;
-    }
-
-    .activity-item {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.75rem 1.25rem;
-      border-bottom: 1px solid #f0e6d8;
-      font-size: 0.8rem;
-      color: #6b5e55;
-    }
-
-    .activity-item:last-child {
-      border-bottom: none;
-    }
-
-    .activity-item .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: #cbb7a4;
-      flex-shrink: 0;
-    }
-
-    .activity-item .time {
-      margin-left: auto;
-      font-size: 0.7rem;
-      color: #b8a99c;
-      flex-shrink: 0;
-    }
-
-    .activity-footer {
-      display: flex;
-      justify-content: center;
-      padding: 0.6rem;
-    }
-
-    .activity-footer a {
-      font-size: 0.75rem;
-      color: #a0938a;
-      text-decoration: none;
-    }
-
-    .activity-footer a:hover {
-      color: #8b2500;
     }
 
     /* ── Separator ── */
@@ -605,14 +566,14 @@
         <a href="dashboard.html" class="active">
           <i class="fa-solid fa-compass"></i> 总览
         </a>
+        <a href="generation-mgr.html">
+          <i class="fa-solid fa-layer-group"></i> 世代管理
+        </a>
         <a href="persons.html">
           <i class="fa-solid fa-users"></i> 族人
         </a>
         <a href="family-tree.html">
-          <i class="fa-solid fa-tree"></i> 世系图
-        </a>
-        <a href="editor.html">
-          <i class="fa-solid fa-pen-to-square"></i> 数据管理
+          <i class="fa-solid fa-sitemap"></i> 世系图
         </a>
 
         <div class="sidebar-section">
@@ -621,21 +582,17 @@
             <i class="fa-solid fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-lines"></i> 生成
-          </a>
-          <a href="generation-mgr.html">
-            <i class="fa-solid fa-layer-group"></i> 世代管理
-          </a>
-
-          <a href="settings.html">
-            <i class="fa-solid fa-gear"></i> 项目设置
+            <i class="fa-solid fa-file-export"></i> 生成输出
           </a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <a href="../README.md">
-          <i class="fa-solid fa-book"></i> 文档
+        <a href="settings.html">
+          <i class="fa-solid fa-gear"></i> 设置
+        </a>
+        <a href="about.html">
+          <i class="fa-solid fa-circle-info"></i> 关于
         </a>
       </div>
     </aside>
@@ -673,54 +630,54 @@
         </div>
 
         <!-- Validation Status Banner -->
-        <div class="status-banner pass">
+        <a href="validation.html" class="status-banner pass">
           <i class="fa-solid fa-circle-check"></i>
-          最近校验通过 — 三层验证全部通过，0 项错误
-          <span class="status-meta">今日 11:07</span>
-        </div>
+          当前校验通过 — 三层验证全部通过，0 项错误
+          <span class="status-meta">点击查看校验详情 →</span>
+        </a>
 
         <!-- Data Quality Row -->
         <div class="quality-row">
-          <div class="quality-item">
-            <i class="fa-solid fa-user"></i>
-            <span class="qlabel">数据完整率</span>
-            <span class="qval good">98%</span>
-          </div>
-          <div class="quality-item">
-            <i class="fa-solid fa-link"></i>
-            <span class="qlabel">待处理关系</span>
-            <span class="qval good">0</span>
-          </div>
-          <div class="quality-item">
+          <a href="validation.html" class="quality-item">
             <i class="fa-solid fa-triangle-exclamation"></i>
             <span class="qlabel">孤儿节点</span>
             <span class="qval good">0</span>
-          </div>
+          </a>
+          <a href="validation.html" class="quality-item">
+            <i class="fa-solid fa-circle-xmark"></i>
+            <span class="qlabel">校验错误</span>
+            <span class="qval good">0</span>
+          </a>
+          <a href="validation.html" class="quality-item">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span class="qlabel">校验警告</span>
+            <span class="qval good">0</span>
+          </a>
         </div>
 
         <!-- Generation Bar -->
         <div class="gen-bar">
-          <a href="#" class="gen-block active">一世</a>
+          <a href="persons.html?gen=1" class="gen-block">一世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">二世</a>
+          <a href="persons.html?gen=2" class="gen-block">二世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">三世</a>
+          <a href="persons.html?gen=3" class="gen-block">三世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">四世</a>
+          <a href="persons.html?gen=4" class="gen-block">四世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">五世</a>
+          <a href="persons.html?gen=5" class="gen-block">五世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">六世</a>
+          <a href="persons.html?gen=6" class="gen-block">六世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">七世</a>
+          <a href="persons.html?gen=7" class="gen-block">七世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">八世</a>
+          <a href="persons.html?gen=8" class="gen-block">八世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">九世</a>
+          <a href="persons.html?gen=9" class="gen-block">九世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">十世</a>
+          <a href="persons.html?gen=10" class="gen-block">十世</a>
           <span class="arrow">→</span>
-          <a href="#" class="gen-block">十一世</a>
+          <a href="persons.html?gen=11" class="gen-block">十一世</a>
         </div>
 
         <div class="separator"></div>
@@ -735,13 +692,6 @@
               <p>添加一位新的家族成员</p>
             </div>
           </a>
-          <a href="editor.html#relation" class="action-card">
-            <div class="icon-box"><i class="fa-solid fa-link"></i></div>
-            <div class="action-text">
-              <h4>登记关系</h4>
-              <p>建立亲子、配偶或出嗣关系</p>
-            </div>
-          </a>
           <a href="validation.html" class="action-card">
             <div class="icon-box"><i class="fa-solid fa-circle-check"></i></div>
             <div class="action-text">
@@ -750,40 +700,19 @@
             </div>
           </a>
           <a href="generate-output.html" class="action-card">
-            <div class="icon-box"><i class="fa-solid fa-file-lines"></i></div>
+            <div class="icon-box"><i class="fa-solid fa-file-export"></i></div>
             <div class="action-text">
               <h4>生成输出</h4>
               <p>将数据编译为 HTML 族谱</p>
             </div>
           </a>
-        </div>
-
-        <!-- Recent Activity -->
-        <div class="section-title">最近操作</div>
-        <div class="activity-list">
-          <div class="activity-item">
-            <span class="dot"></span>
-            生成输出 — 已生成 11 世 127 人的 HTML 族谱
-            <span class="time">今日 14:23</span>
-          </div>
-          <div class="activity-item">
-            <span class="dot"></span>
-            校验通过 — L1/L2/L3 全部通过，0 项错误
-            <span class="time">今日 11:07</span>
-          </div>
-          <div class="activity-item">
-            <span class="dot"></span>
-            更新族人 — 张守荣 的生平故事已补充
-            <span class="time">昨日 19:42</span>
-          </div>
-          <div class="activity-item">
-            <span class="dot"></span>
-            新增关系 — 文昇→文起 出嗣关系已登记
-            <span class="time">昨日 16:15</span>
-          </div>
-          <div class="activity-footer">
-            <a href="#">查看全部操作记录 →</a>
-          </div>
+          <a href="generation-mgr.html" class="action-card">
+            <div class="icon-box"><i class="fa-solid fa-layer-group"></i></div>
+            <div class="action-text">
+              <h4>世代管理</h4>
+              <p>查看与管理世代结构</p>
+            </div>
+          </a>
         </div>
       </div>
 
@@ -806,7 +735,7 @@
         <div class="empty-state">
           <i class="fa-solid fa-compass"></i>
           <h3>项目尚无可览数据</h3>
-          <p>请先通过左侧「数据管理」录入族人信息，或从备份导入项目数据。</p>
+          <p>请通过「新增族人」录入族人信息，或从备份导入项目数据。</p>
         </div>
       </div>
 
