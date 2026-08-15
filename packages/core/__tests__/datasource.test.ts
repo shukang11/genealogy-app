@@ -240,6 +240,27 @@ describe("TomlDataSource", () => {
     expect(reloaded.persons[0].story).toBe("备注（含括号）");
   });
 
+  test("married_to round-trips on save/load", async () => {
+    const ds = new TomlDataSource(TEST_DIR);
+    const gen = await ds.loadGeneration(1);
+    gen.persons = [
+      makePerson("gen01_married_001", "张玉贞", {
+        gender: "female",
+        married_to: "适赵氏",
+      }),
+      makePerson("gen01_married_002", "张仕权", { gender: "male" }),
+    ];
+    gen.relationships = [];
+    await ds.saveGeneration(1, gen);
+
+    const reloaded = await ds.loadGeneration(1);
+    const female = reloaded.persons.find((p) => p.id === "gen01_married_001");
+    const male = reloaded.persons.find((p) => p.id === "gen01_married_002");
+    expect(female?.married_to).toBe("适赵氏");
+    // 男性和缺省记录不携带 married_to
+    expect(male?.married_to).toBeUndefined();
+  });
+
   // ─── Corrupted data (adversarial) tests ────────────────────────────────────
 
   test("corrupted TOML with binary data → throws meaningful error", async () => {

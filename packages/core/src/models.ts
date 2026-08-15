@@ -25,6 +25,7 @@ export const PersonSchema = z
     courtesy_name: z.string().optional(),
     birth_order: z.number().int().optional(),
     birth_order_text: z.string().optional(),
+    married_to: z.string().optional(),
   })
   .superRefine((data, ctx) => {
     if (
