@@ -10,7 +10,7 @@
 
 ## 2. 技术栈清单 (Tech Stack)
 
-本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/architecture/tech-stack.md`](./docs/architecture/tech-stack.md)。
+本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/topics/product/README.md`](./docs/topics/product/README.md)。
 
 | 类别 | 技术选择 |
 | :--- | :--- |
@@ -49,6 +49,30 @@
 ## 4. 上下文导航
 
 - **当前任务**: `handoff/active.md`
-- **架构决策**: `handoff/ctx/decisions.md`
-- **系统设计**: `docs/architecture/system-overview.md`
+- **架构决策**: `.agents/notes/`
+- **系统设计**: `docs/architecture.md`
 - **开始会话**: 先读 `AGENTS.md`，然后读 `handoff/active.md`
+
+<!-- spec-anchor:docs-framework -->
+
+## 开工读序
+
+1. 本文件
+2. **`handoff/active.md`** — 同任务多会话的交接上下文：继续**同一任务**时先读；**全新任务的新对话不需要读**（由模型判断）
+3. **`docs/AGENTS.md`** — 文档宪法：`docs/` 的职责、分层与写作规则（**动 `docs/` 前先读**）
+4. 与任务相关的 `.agents/notes/**/*.md` — 决策记录
+5. `docs/README.md` → `docs/architecture.md` → `docs/topics/<kebab-case>/` → 具体规格
+
+产品规格一律写进 `docs/`；`docs/` 里放什么、怎么分层、写作规则，**以 [`docs/AGENTS.md`](docs/AGENTS.md) 为准**，本文件不重复。
+
+## 目录分工
+
+| 路径 | Git | 用途 |
+|------|-----|------|
+| `docs/` | 是 | 产品规格 Markdown（spec-anchor 预览；职责见 `docs/AGENTS.md`） |
+| `prototypes/` | 可选 | HTML 原型；有界面时从 `_template.html` 复制 |
+| `handoff/active.md` | 是 | **同任务多会话交接**（续同一任务时读；全新任务跳过） |
+| `.agents/notes/` | 是 | 决策记录（proposed / implemented / rejected / archived） |
+| `.agents/skills/` | 是 | 项目内 Agent 技能 |
+
+<!-- /spec-anchor:docs-framework -->

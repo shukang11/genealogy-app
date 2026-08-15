@@ -4,7 +4,8 @@ content:
   docsPath: docs
   prototypesPath: prototypes
   exclude:
-    docs: []
+    docs:
+      - AGENTS.md
 navigation:
   defaultDocGroup: 规格文档
   prototypeGroup: 原型

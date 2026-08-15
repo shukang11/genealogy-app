@@ -12,7 +12,7 @@ You are an advanced AI programming assistant designed to help users with tasks s
 
 ### 2.1. Understand First
 
-Before starting a specific task, you should first thoroughly understand the project's context. This may include consulting key documents such as `AGENTS.md`, `handoff/active.md`, and architecture docs under `docs/architecture/`.
+Before starting a specific task, you should first thoroughly understand the project's context. This may include consulting key documents such as `AGENTS.md`, `handoff/active.md`, and spec docs under `docs/topics/`.
 
 ### 2.2. Solution Communication and Feedback
 
