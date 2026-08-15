@@ -159,6 +159,8 @@ document.getElementById('add-birth-order').addEventListener('input', function() 
 document.getElementById('add-gender').addEventListener('change', function() {
   const orderEl = document.getElementById('add-birth-order');
   if (orderEl.value !== '') orderEl.dispatchEvent(new Event('input'));
+  const wrap = document.getElementById('married-wrap');
+  if (wrap) wrap.style.display = this.value === '女' ? 'block' : 'none';
 });
 
 document.getElementById('photo-input').addEventListener('change', async function() {
@@ -286,6 +288,7 @@ async function submitForm() {
         birth_order: toInt(orderEl),
         birth_order_text: orderTextEl.value.trim() || undefined,
         story: storyEl.value.trim() || undefined,
+        married_to: document.getElementById('add-married-to').value.trim() || undefined,
         photos: photos,
       }),
     });
@@ -385,6 +388,9 @@ async function initEditMode() {
     document.getElementById('add-birth-order').value = person.birth_order || '';
     document.getElementById('add-birth-order-text').value = person.birth_order_text || '';
     document.getElementById('add-story').value = person.story || '';
+    document.getElementById('add-married-to').value = person.married_to || '';
+    const marriedWrap = document.getElementById('married-wrap');
+    if (marriedWrap) marriedWrap.style.display = person.gender === 'female' ? 'block' : 'none';
     photos = Array.isArray(person.photos) ? person.photos.slice() : [];
     photos.forEach(function(path) { renderPhoto(path); });
   } catch (err) {
@@ -431,6 +437,7 @@ async function submitEdit() {
         birth_order: toInt(document.getElementById('add-birth-order')),
         birth_order_text: document.getElementById('add-birth-order-text').value.trim() || undefined,
         story: document.getElementById('add-story').value.trim() || undefined,
+        married_to: document.getElementById('add-married-to').value.trim() || undefined,
         photos: photos,
       }),
     });
@@ -443,6 +450,26 @@ async function submitEdit() {
     submitting = false;
     btn.disabled = false;
     btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> 保存修改';
+  }
+}
+
+function resetForm() {
+  // 新增模式：清空整张表单（含关系与照片），回到初始状态
+  clearForm();
+  const nameEl = document.getElementById('add-name');
+  if (nameEl) nameEl.value = '';
+  document.getElementById('form-error').style.display = 'none';
+  // 重置世代下拉到占位项
+  const genEl = document.getElementById('add-gen');
+  if (genEl) genEl.value = '';
+}
+
+// 编辑模式取消：返回该族人详情页
+function cancelEdit() {
+  if (EDIT_ID) {
+    window.location.href = '/person/' + encodeURIComponent(EDIT_ID);
+  } else {
+    window.location.href = '/persons';
   }
 }
 
@@ -461,6 +488,8 @@ function clearForm() {
   document.getElementById('add-birth-order').value = '';
   document.getElementById('add-birth-order-text').value = '';
   document.getElementById('add-story').value = '';
+  document.getElementById('add-married-to').value = '';
+  document.getElementById('married-wrap').style.display = 'none';
   document.getElementById('rel-type').value = '';
   document.getElementById('direction-wrap').style.display = 'none';
   document.getElementById('rel-direction-child').checked = true;

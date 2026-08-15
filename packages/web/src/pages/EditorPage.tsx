@@ -18,12 +18,21 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
   return (
     <Layout title={isEdit ? "编辑资料" : "编辑"} currentPage="editor" extraHead={`
 <style>
-  #editor-app { display: flex; flex-direction: column; height: 100%; max-width: 640px; margin: 0 auto; }
+  #editor-app { display: flex; flex-direction: column; height: 100%; max-width: 960px; margin: 0 auto; }
   .editor-pane { display: none; }
   .editor-pane.active { display: block; }
   .form-section { margin-bottom: var(--space-md); }
   .form-row { display: flex; gap: var(--space-sm); flex-wrap: wrap; }
   .form-row .field { flex: 1; min-width: 80px; }
+  .life-row { display: flex; gap: var(--space-md); flex-wrap: wrap; }
+  .life-row .life-group {
+    flex: 1; min-width: 280px; background: var(--bg); border: 1px solid var(--border-light);
+    border-radius: var(--radius); padding: var(--space-sm) var(--space-md);
+  }
+  .life-title { font-size: var(--text-sm); font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-xs); }
+  .date-row { display: flex; gap: var(--space-2xs); margin-bottom: var(--space-xs); }
+  .date-row .date-year { flex: 1.6; }
+  .date-row .date-md { flex: 1; }
   .direction-row { display: flex; gap: var(--space-md); align-items: center; margin-bottom: var(--space-sm); }
   .direction-row label { display: flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-sm); cursor: pointer; }
   .static-field { font-size: var(--text-base); padding: var(--space-xs) 0; color: var(--text); }
@@ -49,7 +58,7 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
           )}
           <div class="form-section">
             {!isEdit && (
-              <>
+              <div class="form-row">
                 <div class="field">
                   <label class="required-label">世代 <span style="color: var(--error);">*</span></label>
                   <p class="field-hint">必填。第几世；第1世（始祖）由系统自动创建，登记关系时可自动推导</p>
@@ -61,60 +70,50 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
                   <p class="field-hint">必填。族人姓名</p>
                   <input type="text" id="add-name" class="field" style="margin-bottom: var(--space-sm);" />
                 </div>
-              </>
+              </div>
             )}
-            <div class="field">
-              <label>字</label>
-              <p class="field-hint">表字（古人的字），如诸葛亮字孔明；现代可不填</p>
-              <input type="text" id="add-zi" class="field" style="margin-bottom: var(--space-sm);" />
-            </div>
-            <div class="field">
-              <label class="required-label">性别 {isEdit ? "" : <span style="color: var(--error);">*</span>}</label>
-              <p class="field-hint">必填。男 / 女</p>
-              <select id="add-gender" class="field" style="margin-bottom: var(--space-sm);">
-                <option value="">—</option>
-                <option value="男">男</option>
-                <option value="女">女</option>
-              </select>
-            </div>
-            <p class="field-hint">出生日期（可选）：可只填年，填了"日"必须同时填"月"；不知精确年月，可改填下方"纪年"文字（如"乾隆十年"）</p>
             <div class="form-row">
               <div class="field">
-                <label>出生年</label>
-                <input type="number" id="add-birth-year" class="field" />
+                <label class="required-label">性别 {isEdit ? "" : <span style="color: var(--error);">*</span>}</label>
+                <p class="field-hint">必填。男 / 女</p>
+                <select id="add-gender" class="field" style="margin-bottom: var(--space-sm);">
+                  <option value="">—</option>
+                  <option value="男">男</option>
+                  <option value="女">女</option>
+                </select>
               </div>
               <div class="field">
-                <label>出生月</label>
-                <input type="number" id="add-birth-month" class="field" min="1" max="12" />
-              </div>
-              <div class="field">
-                <label>出生日</label>
-                <input type="number" id="add-birth-day" class="field" min="1" max="31" />
-              </div>
-            </div>
-            <p class="field-hint">逝世日期（可选）：填了"日"必须同时填"月"，且不能早于出生年</p>
-            <div class="form-row">
-              <div class="field">
-                <label>逝世年</label>
-                <input type="number" id="add-death-year" class="field" />
-              </div>
-              <div class="field">
-                <label>逝世月</label>
-                <input type="number" id="add-death-month" class="field" min="1" max="12" />
-              </div>
-              <div class="field">
-                <label>逝世日</label>
-                <input type="number" id="add-death-day" class="field" min="1" max="31" />
+                <label>字</label>
+                <p class="field-hint">表字（古人的字），如诸葛亮字孔明；现代可不填</p>
+                <input type="text" id="add-zi" class="field" style="margin-bottom: var(--space-sm);" />
               </div>
             </div>
-            <div class="form-row">
-              <div class="field">
-                <label>出生纪年（文字）</label>
-                <input type="text" id="add-birth-text" class="field" placeholder="如：乾隆十年" />
+            <div class="field" id="married-wrap" style="display: none;">
+              <label>出嫁信息</label>
+              <p class="field-hint">女儿出嫁去向（适），性别为女时显示</p>
+              <input type="text" id="add-married-to" class="field" placeholder="如 赵氏" style="margin-bottom: var(--space-sm);" />
+            </div>
+            <p class="field-hint">出生日期（可选）：可只填年，填了"日"必须同时填"月"；不知精确年月，可改填纪年文字（如"乾隆十年"）</p>
+            <div class="life-row">
+              <div class="life-group">
+                <div class="life-title">出生</div>
+                <div class="date-row">
+                  <input type="number" id="add-birth-year" class="field date-year" placeholder="年" min="1" />
+                  <input type="number" id="add-birth-month" class="field date-md" placeholder="月" min="1" max="12" />
+                  <input type="number" id="add-birth-day" class="field date-md" placeholder="日" min="1" max="31" />
+                </div>
+                <label class="field-hint" style="display:block; margin-bottom: var(--space-2xs);">纪年（文字）</label>
+                <input type="text" id="add-birth-text" class="field" placeholder="如 乾隆十年" />
               </div>
-              <div class="field">
-                <label>逝世纪年（文字）</label>
-                <input type="text" id="add-death-text" class="field" placeholder="如：道光三年" />
+              <div class="life-group">
+                <div class="life-title">逝世</div>
+                <div class="date-row">
+                  <input type="number" id="add-death-year" class="field date-year" placeholder="年" min="1" />
+                  <input type="number" id="add-death-month" class="field date-md" placeholder="月" min="1" max="12" />
+                  <input type="number" id="add-death-day" class="field date-md" placeholder="日" min="1" max="31" />
+                </div>
+                <label class="field-hint" style="display:block; margin-bottom: var(--space-2xs);">纪年（文字）</label>
+                <input type="text" id="add-death-text" class="field" placeholder="如 道光三年" />
               </div>
             </div>
             <p class="field-hint">排行 = 出生顺序数字（1=老大、2=老二…）；填了数字，排行文字自动带出，可手动修改</p>
@@ -147,15 +146,22 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
             <h3>登记关系</h3>
             <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-md);">可选：同时将此人与已有族人关联</p>
             <div class="form-section">
-              <div class="field">
-                <label>关系类型</label>
-                <p class="field-hint">可选。父母（需指定方向）/ 兄弟 / 夫妻</p>
-                <select id="rel-type" class="field" style="margin-bottom: var(--space-sm);">
-                  <option value="">—</option>
-                  <option value="parent_child">父母</option>
-                  <option value="sibling">兄弟</option>
-                  <option value="spouse">夫妻</option>
-                </select>
+              <div class="form-row">
+                <div class="field">
+                  <label>关系类型</label>
+                  <p class="field-hint">可选。父母（需指定方向）/ 兄弟 / 夫妻</p>
+                  <select id="rel-type" class="field" style="margin-bottom: var(--space-sm);">
+                    <option value="">—</option>
+                    <option value="parent_child">父母</option>
+                    <option value="sibling">兄弟</option>
+                    <option value="spouse">夫妻</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>备注</label>
+                  <p class="field-hint">如：继子、养女、入赘…</p>
+                  <input type="text" id="rel-notes" class="field" style="margin-bottom: var(--space-sm);" />
+                </div>
               </div>
               <div id="direction-wrap" style="display: none;">
                 <div class="direction-row">
@@ -171,10 +177,6 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
                 <p id="rel-counterpart-display" class="field-hint" style="color: var(--accent);"></p>
                 <datalist id="persons-list"></datalist>
               </div>
-              <div class="field">
-                <label>备注</label>
-                <input type="text" id="rel-notes" class="field" placeholder="如：继子、养女、入赘…" />
-              </div>
             </div>
           </div>
         )}
@@ -187,6 +189,15 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
           {isEdit && (
             <button id="delete-btn" class="btn btn-ghost" style="color: var(--error);" onclick="confirmDeletePerson()">
               <i class="fa-solid fa-trash-can"></i> 删除…
+            </button>
+          )}
+          {isEdit ? (
+            <button id="cancel-btn" class="btn btn-ghost" onclick="cancelEdit()">
+              <i class="fa-solid fa-rotate-left"></i> 取消
+            </button>
+          ) : (
+            <button id="reset-btn" class="btn btn-ghost" onclick="resetForm()">
+              <i class="fa-solid fa-rotate-left"></i> 重置
             </button>
           )}
         </div>
