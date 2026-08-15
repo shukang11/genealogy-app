@@ -386,6 +386,12 @@
             <input type="text" id="ap-order-text" placeholder="如 长子">
           </div>
         </div>
+        <div id="married-wrap" style="display:none;">
+          <div class="form-group">
+            <label for="ap-married-to">出嫁信息 <span class="field-hint">女儿出嫁去向（适），性别为女时显示</span></label>
+            <input type="text" id="ap-married-to" placeholder="如 赵氏">
+          </div>
+        </div>
         <div class="form-group">
           <label for="ap-story">生平 <span class="field-hint">人物故事 / 简介，显示在详情页</span></label>
           <textarea id="ap-story" rows="3" placeholder="人物故事…"></textarea>
@@ -460,7 +466,7 @@
        life:"成化二十三年–嘉靖三十三年（1487–1554）", story:"明远公继祖业，扩田亩，家声日振。"},
       {id:"gen06_zhangsixian_001", name:"张思贤", zi:"字希圣", gen:6, gender:"男", birth:1522, death:1598, order:"长子",
        life:"嘉靖元年–万历二十六年（1522–1598）", story:"思贤公留心谱牒，首倡修谱。"},
-      {id:"gen06_zhangyuzhen_002", name:"张玉贞", zi:"字淑和", gen:6, gender:"女", birth:1530, death:1601, order:"长女",
+      {id:"gen06_zhangyuzhen_002", name:"张玉贞", zi:"字淑和", gen:6, gender:"女", birth:1530, death:1601, order:"长女", married_to:"赵氏",
        life:"嘉靖九年–万历二十九年（1530–1601）", story:"玉贞女士持家有方，教子以义方。"},
       {id:"gen07_zhangkeqin_001", name:"张克勤", zi:"字勉之", gen:7, gender:"男", birth:1558, death:1624, order:"长子",
        life:"嘉靖三十七年–天启四年（1558–1624）", story:"克勤公克承先志，俭以持身。"},
@@ -508,6 +514,7 @@
     document.getElementById("ap-gender").addEventListener("change", function () {
       var orderEl = document.getElementById("ap-order");
       if (orderEl.value !== "") orderEl.dispatchEvent(new Event("input"));
+      document.getElementById("married-wrap").style.display = this.value === "女" ? "block" : "none";
     });
 
     // ── 关系类型 → 方向切换 ──
@@ -586,8 +593,10 @@
       if (!gen || !name || !gender) { showFeedback("error", "请选择世代、输入姓名并选择性别"); return false; }
       var genLabel = document.querySelector('#ap-generation option[value="' + gen + '"]');
       var relText = document.getElementById("rel-counterpart").value.trim();
+      var married = document.getElementById("ap-married-to").value.trim();
       var msg = "已保存（模拟）: " + (genLabel ? genLabel.textContent : "第" + gen + "世") + " · " + name;
       if (relText) msg += "，并登记关系 → " + relText;
+      if (married) msg += "，出嫁信息: 适 " + married;
       showFeedback("success", msg);
       return false;
     }
@@ -608,6 +617,8 @@
       document.getElementById("ap-death-text").value = "";
       document.getElementById("ap-order").value = "";
       document.getElementById("ap-order-text").value = "";
+      document.getElementById("ap-married-to").value = "";
+      document.getElementById("married-wrap").style.display = "none";
       document.getElementById("ap-story").value = "";
       document.getElementById("rel-type").value = "";
       document.getElementById("rel-notes").value = "";
@@ -656,6 +667,8 @@
       document.getElementById("ap-death-year").value = p.death || "";
       document.getElementById("ap-order-text").value = p.order || "";
       document.getElementById("ap-story").value = p.story || "";
+      document.getElementById("ap-married-to").value = p.married_to || "";
+      document.getElementById("married-wrap").style.display = p.gender === "女" ? "block" : "none";
       document.getElementById("ap-name").value = p.name;
     }
 

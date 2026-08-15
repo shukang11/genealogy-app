@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PDF 书册预览 — 样例</title>
+  <link rel="spec-anchor-spec" href="/docs/topics/artifacts/README" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <style>
+    /* ── 工作台：模拟浏览器外框，区分于纸张 ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
+      background: #e9e2d8;
+      color: #3c3740;
+      padding-bottom: 4rem;
+    }
+
+    .toolbar {
+      background: #fffcf8;
+      border-bottom: 1px solid #e6ddd0;
+      padding: 1.25rem 2rem;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .toolbar h1 { font-size: 1.25rem; font-weight: 700; color: #3c3740; letter-spacing: 0.04em; }
+    .toolbar h1 i { color: #8b2500; margin-right: 0.5rem; font-size: 1rem; }
+    .toolbar .sub { font-size: 0.8rem; color: #a0938a; margin-top: 0.15rem; }
+    .toolbar .badges { display: flex; gap: 0.5rem; }
+    .badge {
+      padding: 0.25rem 0.7rem; background: #f0e6d8; border: 1px solid #e6ddd0;
+      border-radius: 4px; font-size: 0.75rem; color: #6b5e55;
+    }
+    .badge i { color: #8b2500; margin-right: 0.3rem; font-size: 0.7rem; }
+
+    .stage { padding: 2rem 1.5rem 0; }
+
+    /* ── A4 纸张：与打印模板同尺寸比例 ── */
+    .sheet {
+      width: 794px; max-width: 100%;
+      min-height: 1123px;
+      margin: 0 auto 2.5rem;
+      background: #ffffff;
+      padding: 51px 51px;   /* ≈ 18mm @96dpi */
+      border: 1px solid #d6c9bc;
+      position: relative;
+    }
+    .sheet .page-mark {
+      position: absolute; bottom: 22px; right: 30px;
+      font-size: 0.7rem; color: #cbb7a4; letter-spacing: 0.08em;
+    }
+
+    /* ══ 以下复刻 renderer/src/pdf.tsx 的打印样式（A4 版式） ══ */
+    .pdf { color: #2b2b2b; font-size: 11pt; line-height: 1.7; }
+
+    /* ── Cover ── */
+    .cover {
+      min-height: 1005px;               /* 纸张可视高度 ≈ 1123 − 2×51 */
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center;
+      border-bottom: 1px dashed #e6ddd0;
+    }
+    .cover .brand { font-size: 10pt; letter-spacing: 0.2em; color: #8b2500; }
+    .cover h1 { font-size: 40pt; font-weight: 700; color: #2b2b2b; margin: 24px 0 8px; }
+    .cover .desc { font-size: 12pt; color: #666; max-width: 60%; }
+    .cover .meta { margin-top: 40px; font-size: 12pt; color: #444; }
+    .cover .version { margin-top: 8px; font-size: 9pt; color: #999; }
+
+    /* ── Roster ── */
+    .roster-title { font-size: 22pt; font-weight: 700; text-align: center; margin-bottom: 20px; }
+
+    /* ── 名录：按「人 → 夫妻 → 子女」家族单元排版 ──
+       打印优先：很可能黑白打印，用排版（缩进/字重/分隔线）承载信息，
+       颜色仅作辅助，绝不作为唯一区分手段。 */
+    .roster-legend {
+      display: flex; gap: 1.2rem; flex-wrap: wrap;
+      font-size: 10pt; color: #4a4a4a;
+      margin-bottom: 14px; padding-bottom: 8px;
+      border-bottom: 1px solid #c9c2b8;
+    }
+    .gen-head {
+      font-size: 15pt; font-weight: 700; color: #1a1a1a;
+      border-bottom: 2px solid #7a7a7a;
+      padding-bottom: 5px; margin: 24px 0 12px;
+    }
+    .person-block {
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border: 1px solid #c9c2b8;
+      border-left: 4px solid #7a7a7a;   /* 单元块以左侧粗线标示，黑白可辨 */
+    }
+    .pb-head { display: flex; align-items: baseline; gap: 0.7em; flex-wrap: wrap; }
+    .pb-head .ord { font-size: 11pt; font-weight: 700; }
+    .pb-head .name { font-weight: 700; font-size: 14pt; }
+    .pb-head .zi { font-size: 11pt; }
+    .pb-head .life { font-size: 11pt; }
+    .pb-row { margin-top: 5px; font-size: 12pt; }
+    .pb-row .label { font-weight: 700; }
+    .pb-children { margin: 5px 0 0 1.1em; list-style: none; padding: 0; font-size: 12pt; }
+    .pb-children li { padding: 2px 0; }
+    .pb-note { font-size: 11pt; }
+
+    /* 打印：纯黑白，去填充/装饰，信息靠结构区分 */
+    @media print {
+      body { background: #fff; color: #000; }
+      .toolbar { display: none; }
+      .sheet { border: none; }
+      .gen-head, .pb-head .name, .pb-row .label { color: #000; }
+    }
+
+    /* ── 响应式：窄屏时纸张贴边 ── */
+    @media (max-width: 840px) {
+      .sheet { width: 100%; min-height: 0; padding: 1.5rem; }
+      .cover { min-height: 60vh; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ─── 工具条：说明这是无头浏览器打印的原型预览 ─── -->
+  <header class="toolbar">
+    <div>
+      <h1><i class="fa-solid fa-file-pdf"></i>PDF 书册预览</h1>
+      <div class="sub">无头浏览器（Playwright）打印 HTML 模板生成 · A4 · 原型模拟实际输出版式</div>
+    </div>
+    <div class="badges">
+      <span class="badge"><i class="fa-solid fa-book"></i>布局 · 书册</span>
+      <span class="badge"><i class="fa-solid fa-leaf"></i>主题 · 古典</span>
+    </div>
+  </header>
+
+  <div class="stage">
+
+    <!-- ═══ 第 1 页：封面 ═══ -->
+    <section class="sheet">
+      <div class="pdf">
+        <div class="cover">
+          <div class="brand">族谱</div>
+          <h1>样例张氏族谱</h1>
+          <p class="desc">续修于丙午年，收录张氏一脉族人，以世代为序，溯本追源。</p>
+          <p class="meta">十一世 · 一百二十七人</p>
+          <p class="version">版本 v0.1.0</p>
+        </div>
+      </div>
+      <span class="page-mark">第 1 页</span>
+    </section>
+
+    <!-- ═══ 第 2 页：族人名录 ═══ -->
+    <section class="sheet">
+      <div class="pdf">
+        <h1 class="roster-title">族人名录</h1>
+
+        <div class="roster-legend">
+          <span>配×氏＝配偶（夫妻）</span>
+          <span>子女＝膝下（父子）</span>
+          <span>适＝女出嫁至某家</span>
+          <span>出嗣＝过继</span>
+        </div>
+
+        <div class="gen-head">第 1 世 · 始祖</div>
+        <div class="person-block">
+          <div class="pb-head"><span class="ord">始祖</span><span class="name">张守荣</span><span class="zi">字孟仪</span><span class="life">1600 – 1665</span></div>
+          <div class="pb-row"><span class="label">配</span> 王氏</div>
+          <ul class="pb-children">
+            <li>长子 张文昇</li>
+            <li>次子 张文起</li>
+            <li class="daughter">长女 张氏（适 赵氏）</li>
+          </ul>
+        </div>
+
+        <div class="gen-head">第 2 世 · 二世</div>
+        <div class="person-block">
+          <div class="pb-head"><span class="name">张文昇</span><span class="zi">字奎山</span><span class="life">1630 – 1695</span></div>
+          <div class="pb-row"><span class="label">配</span> 李氏</div>
+          <ul class="pb-children">
+            <li>长子 张廷璧</li>
+            <li class="daughter">长女 张氏（适 王氏）</li>
+            <li class="daughter">次女 张氏（适 李氏）</li>
+          </ul>
+        </div>
+        <div class="person-block">
+          <div class="pb-head"><span class="name">张文起</span><span class="life">1635 – 1690</span></div>
+          <div class="pb-row"><span class="note">出嗣 文昇</span></div>
+        </div>
+
+        <div class="gen-head">第 3 世 · 三世</div>
+        <div class="person-block">
+          <div class="pb-head"><span class="name">张廷璧</span><span class="zi">字子瑜</span><span class="life">1660 – 1720</span></div>
+          <div class="pb-row"><span class="label">配</span> 赵氏</div>
+          <ul class="pb-children">
+            <li class="daughter">长女 张氏（适 李氏）</li>
+          </ul>
+        </div>
+      </div>
+      <span class="page-mark">第 2 页</span>
+    </section>
+
+  </div>
+</body>
+</html>
