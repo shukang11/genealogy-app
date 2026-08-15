@@ -27,6 +27,41 @@ interface RelativeItem {
   relation: Relationship;
 }
 
+/** 世代号从 ID 前缀推导（gen01_… / geneal_01_…）。 */
+function genOf(id: string): number {
+  const m = id.match(/^(?:gen|geneal_)(\d{2})_/);
+  return m ? Number.parseInt(m[1], 10) : NaN;
+}
+
+/** 关系在相对当前人下的显示 tag（父/母/夫/妻/子/女/养…）。 */
+function relTag(item: RelativeItem): string {
+  const g = item.person.gender;
+  const rel = item.relation;
+  switch (rel.type) {
+    case "parent_child":
+    case "adoption":
+      return g === "male" ? "父" : "母";
+    case "adoption_out":
+      // 当前人是出嗣子；对方可能是生父/生母或养父/养母，简化显示为父/母
+      return g === "male" ? "父" : "母";
+    case "spouse":
+      return g === "male" ? "夫" : "妻";
+    case "sibling":
+      return g === "male" ? "兄弟" : "姐妹";
+    default:
+      return "";
+  }
+}
+
+/** 关系 meta：世代 + 生卒（若对方有记录）。 */
+function relMeta(item: RelativeItem): string {
+  const p = item.person;
+  const genNum = genOf(p.id);
+  const gen = Number.isNaN(genNum) ? "" : `第${genNum}世`;
+  const life = lifeSpan(p);
+  return [gen, life].filter(Boolean).join(" · ");
+}
+
 export default function PersonDetailPage({ id }: { id: string }) {
   const projectPath = getProjectPath();
   if (!projectPath) {
@@ -116,14 +151,14 @@ export default function PersonDetailPage({ id }: { id: string }) {
     if (items.length === 0) return null;
     return (
       <div class="card" style="margin-bottom: var(--space-sm);">
-        <h3 style="font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-sm);">
-          <i class={icon}></i> {title}
-        </h3>
-        <div class="relative-list" style="display: flex; flex-wrap: wrap; gap: var(--space-2xs);">
+        <div class="relation-section">
+          <div class="relation-label"><i class={icon}></i> {title}</div>
           {items.map((item) => (
-            <a href={`/person/${escapeHtml(item.person.id)}`} class="chip chip-link">
-              {genderIcon(item.person.gender)}{escapeHtml(item.person.name)}
-            </a>
+            <div class="relation-item" style="display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) 0; border-bottom: 1px solid var(--border-light);">
+              <span class="rel-name"><a href={`/person/${escapeHtml(item.person.id)}`}>{genderIcon(item.person.gender)}{escapeHtml(item.person.name)}</a></span>
+              <span class="rel-tag">{relTag(item)}</span>
+              <span class="rel-meta">{relMeta(item)}</span>
+            </div>
           ))}
         </div>
       </div>
@@ -147,17 +182,30 @@ export default function PersonDetailPage({ id }: { id: string }) {
 
       <div class="person-detail">
         <div class="card" style="margin-bottom: var(--space-md);">
-          <div style="display: flex; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-md);">
-            <div style="width: 48px; height: 48px; border-radius: var(--radius-full, 50%); background: var(--accent-bg, #e3f2fd); display: flex; align-items: center; justify-content: center; font-size: var(--text-lg, 1.25rem); color: var(--accent, #1565c0);">
-              <i class="fa-solid fa-user"></i>
+          <div class="person-header">
+            <div class="person-avatar" id="person-avatar">
+              <span class="avatar-fallback">{escapeHtml((person.name || "?").charAt(0))}</span>
+              {Array.isArray(person.photos) && person.photos.length > 0 && (
+                <img class="avatar-img" src={`/project-resources/${encodeURIComponent(String(person.photos[0]).replace(/^resources\//, ""))}`} alt="" />
+              )}
             </div>
-            <div>
-              <h2 style="margin: 0;">{genderIcon(person.gender)}{escapeHtml(person.name)}</h2>
-              {person.courtesy_name && <span style="color: var(--text-muted); font-size: var(--text-sm);">{escapeHtml(person.courtesy_name)}</span>}
+            <div class="person-title">
+              <div class="name">
+                {genderIcon(person.gender)}{escapeHtml(person.name)}
+                {person.courtesy_name && <span class="zi">{escapeHtml(person.courtesy_name)}</span>}
+              </div>
+              <div class="life">{lifeSpan(person) || "生卒不详"}{eraText ? `（${eraText}）` : ""}</div>
+              <div>
+                <span class="id-tag">{escapeHtml(person.id)}</span>
+              </div>
             </div>
           </div>
 
           <div class="info-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-sm);">
+            <div class="info-item">
+              <span class="info-label">世代</span>
+              <span class="info-value">{Number.isNaN(genOf(person.id)) ? "—" : `${genOf(person.id)} 世`}</span>
+            </div>
             <div class="info-item">
               <span class="info-label">字</span>
               <span class="info-value">{escapeHtml(person.courtesy_name ?? "—")}</span>
@@ -167,9 +215,19 @@ export default function PersonDetailPage({ id }: { id: string }) {
               <span class="info-value">{person.gender === "male" ? "男" : person.gender === "female" ? "女" : "—"}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">生卒</span>
-              <span class="info-value">{lifeSpan(person) || "—"}{eraText ? `（${eraText}）` : ""}</span>
+              <span class="info-label">排行</span>
+              <span class="info-value">{escapeHtml(person.birth_order_text ?? (person.birth_order != null ? `${person.birth_order}` : "—"))}</span>
             </div>
+            <div class="info-item">
+              <span class="info-label">生卒</span>
+              <span class="info-value">{lifeSpan(person) || "—"}</span>
+            </div>
+            {person.married_to && (
+              <div class="info-item">
+                <span class="info-label">出嫁</span>
+                <span class="info-value">{escapeHtml(person.married_to)}</span>
+              </div>
+            )}
             {person.story && (
               <div class="info-item" style="grid-column: 1 / -1;">
                 <span class="info-label">生平</span>
@@ -187,7 +245,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
                 {person.photos.map((p: string) => {
                   const displayPath = p.replace(/^resources\//, "");
                   return (
-                    <a href={`/project-resources/${encodeURIComponent(displayPath)}`} target="_blank" class="photo-item" rel="noopener">
+                    <a href="javascript:void(0)" class="photo-item" data-photo={`/project-resources/${encodeURIComponent(displayPath)}`} onclick="openPhotoLightbox(this)">
                       <img src={`/project-resources/${encodeURIComponent(displayPath)}`} class="photo-thumb" loading="lazy" />
                     </a>
                   );
@@ -248,7 +306,37 @@ export default function PersonDetailPage({ id }: { id: string }) {
 
       <div id="detail-state" data-person-id={id} style="display: none;"></div>
 
+      <div class="photo-modal" id="photo-modal" onclick="closePhotoLightbox()">
+        <div class="modal-frame" onclick="event.stopPropagation()">
+          <img id="photo-modal-img" alt="照片预览" />
+          <button class="modal-close" onclick="closePhotoLightbox()" aria-label="关闭">×</button>
+        </div>
+      </div>
+
       {html`
+<script>
+  function openPhotoLightbox(el) {
+    var src = el.getAttribute('data-photo');
+    if (!src) return;
+    document.getElementById('photo-modal-img').src = src;
+    document.getElementById('photo-modal').classList.add('show');
+  }
+  function closePhotoLightbox() {
+    document.getElementById('photo-modal').classList.remove('show');
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closePhotoLightbox();
+  });
+  // 头像点击：有照片则打开首图
+  document.addEventListener('DOMContentLoaded', function() {
+    var avatar = document.getElementById('person-avatar');
+    var img = avatar && avatar.querySelector('.avatar-img');
+    if (avatar && img && img.src) {
+      avatar.style.cursor = 'pointer';
+      avatar.onclick = function() { openPhotoLightbox({ getAttribute: function() { return img.src; } }); };
+    }
+  });
+</script>
 <script src="/assets/person-detail.js"></script>
       `}
     </Layout>
