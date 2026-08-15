@@ -468,10 +468,12 @@ describe("createTemplateToml", () => {
     // Verify structural markers
     expect(content).toContain("[meta]");
     expect(content).toContain('generation_name = "第一世"');
-    expect(content).toContain("[[persons]]");
-    expect(content).toContain("gen01_example_001");
-    expect(content).toContain("[[relationships]]");
-    expect(content).toContain("gen01_spouse_001");
+    // 空模板：不含实体示例，人物/关系为空
+    expect(content).not.toContain('id = "gen01_example_001"');
+    expect(content).not.toContain('id = "gen01_spouse_001"');
+    expect(content).not.toContain('type = "spouse"\nperson1');
+    // 注释形式的字段说明保留
+    expect(content).toContain("# [[persons]]");
 
     // Verify resources directory was created
     const resourcesDir = join(genDir, "resources");
@@ -484,6 +486,23 @@ describe("createTemplateToml", () => {
 
     const content = readFileSync(join(genDir, "persons.toml"), "utf-8");
     expect(content).toContain('generation_name = "第2世"');
-    expect(content).toContain("gen02_example_001");
+    // 空模板：不含实体示例
+    expect(content).not.toContain('id = "gen02_example_001"');
+  });
+
+  test("writes character (字辈) into template meta when provided", () => {
+    const genDir = join(TMP, "template_gen", "gen03_char");
+    createTemplateToml(genDir, 3, "第三世", "德");
+
+    const content = readFileSync(join(genDir, "persons.toml"), "utf-8");
+    expect(content).toContain('character = "德"');
+  });
+
+  test("defaults character to empty when omitted", () => {
+    const genDir = join(TMP, "template_gen", "gen04_nochar");
+    createTemplateToml(genDir, 4);
+
+    const content = readFileSync(join(genDir, "persons.toml"), "utf-8");
+    expect(content).toContain('character = ""');
   });
 });

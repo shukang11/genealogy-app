@@ -25,6 +25,7 @@ export class Project {
   private projectPath: string;
   private dataSource: DataSource;
   private data: ProjectData | null = null;
+  private validationResults: ValidationResult[] = [];
 
   constructor(projectPath: string, dataSource?: DataSource) {
     this.projectPath = projectPath;
@@ -93,7 +94,7 @@ export class Project {
   addTomlGeneration(
     generationNum: number,
     name = "",
-    _character = "",
+    character = "",
   ): boolean {
     // gen00 and below are invalid — generation 1 is the earliest (auto-created
     // at project init, so it can never be re-added either).
@@ -106,7 +107,7 @@ export class Project {
     }
 
     try {
-      createTemplateToml(genDir, generationNum, name || `第${generationNum}世`);
+      createTemplateToml(genDir, generationNum, name || `第${generationNum}世`, character);
       return true;
     } catch (err) {
       console.error("addTomlGeneration failed:", err);
@@ -208,6 +209,7 @@ export class Project {
     // Step 2 — validate
     const validator = new Validator(parsed);
     const validationResults = validator.validateProject();
+    this.validationResults = validationResults;
     const errors = validationResults.filter((r) => r.type === "error");
     if (errors.length > 0) {
       throw new Error(
@@ -220,6 +222,14 @@ export class Project {
     resolver.resolveAllRelationships(parsed);
 
     return parsed;
+  }
+
+  /**
+   * Return the validation results computed during the last load().
+   * Empty when load() has not run or failed.
+   */
+  getValidationResults(): ValidationResult[] {
+    return this.validationResults;
   }
 
   /**

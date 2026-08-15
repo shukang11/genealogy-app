@@ -300,6 +300,7 @@ export function createTemplateToml(
   genDir: string,
   generationNum: number,
   generationName?: string,
+  character = "",
 ): void {
   const dirName = basename(genDir);
   const genStr = generationNum.toString().padStart(2, "0");
@@ -321,50 +322,44 @@ export function createTemplateToml(
 
 [meta]
 generation_name = "${name}"
-character = ""               # 字辈（可选）
+character = "${character}"               # 字辈（可选）
 notes = ""                   # 备注（可选）
 
 # ================================
 # 人物列表（纯个人信息）
 # ================================
-
-[[persons]]
-id = "gen${genStr}_example_001"
-name = "示例人物"
-gender = "male"              # male/female
-birth_year = 1900           # 公历年，可选
-death_year = 1980           # 公历年，可选
-story = "这里写人物故事"      # 人物故事，可选
-photos = ["resources/example.jpg"]  # 照片列表
-courtesy_name = "字德明"      # 字号（可选）
-birth_order = 1             # 排行（可选）
-birth_order_text = "长子"    # 排行文字（可选）
-
-[[persons]]
-id = "gen${genStr}_spouse_001"
-name = "示例配偶"
-gender = "female"
-birth_year = 1905
+# 新世代为空模板，在此添加人物。字段参考（取消注释后填入）：
+# [[persons]]
+# id = "gen${genStr}_zhangsan_001"
+# name = "张三"
+# gender = "male"              # male/female
+# birth_year = 1900           # 公历年，可选
+# death_year = 1980           # 公历年，可选
+# story = "这里写人物故事"      # 人物故事，可选
+# photos = ["resources/zhangsan.jpg"]
+# courtesy_name = "字德明"      # 字号（可选）
+# married_to = "适赵氏"          # 出嫁信息（可选）
+# birth_order = 1             # 排行（可选）
+# birth_order_text = "长子"    # 排行文字（可选）
 
 # ================================
 # 关系列表（独立定义所有关系）
 # ================================
+# 示例（配偶）：
+# [[relationships]]
+# type = "spouse"
+# person1 = "gen${genStr}_zhangsan_001"
+# person2 = "gen${genStr}_lishi_001"
+# notes = "夫妻关系"
 
-# 配偶关系
-[[relationships]]
-type = "spouse"
-person1 = "gen${genStr}_example_001"
-person2 = "gen${genStr}_spouse_001"
-notes = "夫妻关系"
-
-# 亲子关系
+# 示例（亲子）：
 # [[relationships]]
 # type = "parent_child"
-# parent = "gen${genStr}_example_001"
-# child = "gen${nextGenStr}_child_001"
+# parent = "gen${genStr}_zhangsan_001"
+# child = "gen${nextGenStr}_zhangwen_001"
 # notes = "父子关系"
 
-# 出嗣关系示例（如果需要）
+# 示例（出嗣）：
 # [[relationships]]
 # type = "adoption_out"
 # biological_parent = "gen${genStr}_biological_father"
@@ -372,7 +367,7 @@ notes = "夫妻关系"
 # adoptive_child = "gen${nextGenStr}_child_001"
 # notes = "某某从生父出嗣给养父"
 
-# 兄弟姐妹关系（如果需要）
+# 示例（兄弟姐妹）：
 # [[relationships]]
 # type = "sibling"
 # person1 = "gen${genStr}_brother1"
