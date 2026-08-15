@@ -15,7 +15,7 @@ my-family/
 
 运行 `genealogy generate` 后，系统输出一个可在浏览器中打开的 `output/index.html`。
 
-> [系统架构 →](./architecture/system-overview.md) &nbsp;|&nbsp; [数据流详解 →](./architecture/data-flow.md) &nbsp;|&nbsp; [数据模型 →](./architecture/database-schema.md)
+> [架构总图 →](./architecture.md) &nbsp;|&nbsp; [数据与流水线 →](./topics/pipeline/) &nbsp;|&nbsp; [成品输出 →](./topics/artifacts/)
 
 ## 文档目录
 
