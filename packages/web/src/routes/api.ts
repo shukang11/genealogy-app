@@ -384,6 +384,7 @@ export function registerApiRoutes(app: Hono): void {
       birth_order_text?: string;
       story?: string;
       photos?: string[];
+      married_to?: string;
     }>();
     const generation = await new TomlDataSource(p).loadGeneration(body.generation);
     const genStr = String(generation.number).padStart(2, "0");
@@ -411,6 +412,7 @@ export function registerApiRoutes(app: Hono): void {
       birth_order_text: body.birth_order_text,
       story: body.story,
       photos: body.photos,
+      married_to: body.married_to,
     });
     await new TomlDataSource(p).saveGeneration(body.generation, generation);
     return c.json({ success: true, id: personId });
@@ -504,6 +506,7 @@ export function registerApiRoutes(app: Hono): void {
       birth_order_text?: string;
       story?: string;
       photos?: string[];
+      married_to?: string;
     }>();
     // Find person in the generation file matching their ID prefix
     const genNum = (() => {
@@ -530,6 +533,7 @@ export function registerApiRoutes(app: Hono): void {
     if (body.birth_order !== undefined) updated.birth_order = body.birth_order || undefined;
     if (body.birth_order_text !== undefined) updated.birth_order_text = body.birth_order_text || undefined;
     if (body.story !== undefined) updated.story = body.story || undefined;
+    if (body.married_to !== undefined) updated.married_to = body.married_to || undefined;
     if (body.photos !== undefined) updated.photos = body.photos;
     generation.persons[idx] = updated;
     await new TomlDataSource(p).saveGeneration(genNum, generation);
