@@ -22,7 +22,7 @@ export function registerPageRoutes(app: Hono): void {
   });
 
   app.get("/persons", (c) => {
-    return c.html(<PersonsPage />);
+    return c.html(<PersonsPage gen={c.req.query("gen") ?? undefined} />);
   });
 
   app.get("/person/:id", (c) => {

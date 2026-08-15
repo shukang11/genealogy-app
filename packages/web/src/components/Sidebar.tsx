@@ -12,16 +12,19 @@ interface NavLink {
 
 const PRIMARY_LINKS: NavLink[] = [
   { href: "/", label: "总览", icon: "fa-solid fa-compass", page: "dashboard" },
+  { href: "/generations", label: "世代管理", icon: "fa-solid fa-layer-group", page: "generations" },
   { href: "/persons", label: "族人", icon: "fa-solid fa-users", page: "persons" },
   { href: "/family-tree", label: "世系图", icon: "fa-solid fa-sitemap", page: "family-tree" },
-  { href: "/editor", label: "编辑", icon: "fa-solid fa-pen-to-square", page: "editor" },
-  { href: "/validation", label: "校验", icon: "fa-solid fa-circle-check", page: "validation" },
 ];
 
 const TOOL_LINKS: NavLink[] = [
-  { href: "/generations", label: "世代管理", icon: "fa-solid fa-layer-group", page: "generations" },
+  { href: "/validation", label: "校验", icon: "fa-solid fa-circle-check", page: "validation" },
   { href: "/generate", label: "生成输出", icon: "fa-solid fa-file-export", page: "generate" },
+];
+
+const FOOTER_LINKS: NavLink[] = [
   { href: "/settings", label: "设置", icon: "fa-solid fa-gear", page: "settings" },
+  { href: "/about", label: "关于", icon: "fa-solid fa-circle-info", page: "about" },
 ];
 
 function NavLinks({ links, currentPage, activePage }: {
@@ -55,13 +58,17 @@ export function Sidebar({ currentPage, activePage = "" }: SidebarProps) {
       <aside class="sidebar">
         <div class="sidebar-brand">
           <h1><i class="fa-solid fa-pen-to-square"></i>样例</h1>
-          <p>家谱管理系统</p>
+          <p>续修于丙午年</p>
         </div>
         <nav class="sidebar-nav">
           <NavLinks links={PRIMARY_LINKS} currentPage={currentPage} activePage={activePage} />
+          <div class="sidebar-section">
+            <div class="label">工具</div>
+            <NavLinks links={TOOL_LINKS} currentPage={currentPage} activePage={activePage} />
+          </div>
         </nav>
-        <div class="sidebar-section">
-          <NavLinks links={TOOL_LINKS} currentPage={currentPage} activePage={activePage} />
+        <div class="sidebar-footer">
+          <NavLinks links={FOOTER_LINKS} currentPage={currentPage} activePage={activePage} />
         </div>
       </aside>
       <div class="mobile-header">

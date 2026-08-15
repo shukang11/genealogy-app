@@ -2,6 +2,11 @@
 /**
  * Generation Manager Page — manage TOML generations (add/view/delete).
  *
+ * Aligned with prototypes/generation-mgr.html:
+ * - row cards with ordinal badge, character chip, person/relation counts, edit link
+ * - add / delete confirm modals (delete keeps the "non-empty undeletable" guard)
+ * - loading (skeleton) / empty / error states
+ *
  * Client-side: fetches /api/generations/detail, renders cards.
  */
 
@@ -20,118 +25,277 @@ export default function GenerationMgrPage() {
 
   return (
     <Layout title="世代管理" currentPage="generations">
-      <div class="page-header">
-        <h1>世代管理</h1>
-      </div>
+      <style>{`
+.gen-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+.gen-card {
+  display: flex; align-items: center; gap: var(--space-md);
+  padding: var(--space-md) var(--space-lg);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.gen-card:hover { border-color: var(--border-dark); }
+.gen-num {
+  width: 2.5rem; height: 2.5rem; border-radius: 50%;
+  background: var(--border-light); color: var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-base); font-weight: 700; flex-shrink: 0;
+  font-feature-settings: "tnum";
+}
+.gen-info { flex: 1; min-width: 0; }
+.gen-name { font-size: var(--text-base); font-weight: 600; color: var(--text); }
+.gen-meta { font-size: var(--text-sm); color: var(--text-muted); margin-top: 2px; }
+.gen-meta span { margin-right: var(--space-sm); }
+.gen-character {
+  display: inline-block; padding: 0.1rem 0.5rem; background: var(--border-light);
+  border-radius: 3px; font-size: var(--text-xs); color: var(--text-secondary);
+  margin-right: var(--space-sm);
+}
+.gen-actions { display: flex; gap: var(--space-2xs); flex-shrink: 0; }
+`}</style>
 
       <div id="gen-mgr-root">
-        <div class="loading-state" id="gen-loading">
-          <div class="spinner"></div>
-          <p>加载世代数据…</p>
-        </div>
-        <div id="gen-list" style="display: none;"></div>
-
-        <div class="card" style="margin-top: var(--space-md);">
-          <h3>新增世代</h3>
-          <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
-            <div class="field" style="flex: 0 0 120px; margin-bottom: 0;">
-              <label style="font-size: var(--text-sm);">世数</label>
-              <input type="number" id="new-gen-number" class="field" min="1" />
-            </div>
-            <div class="field" style="flex: 1; min-width: 160px; margin-bottom: 0;">
-              <label style="font-size: var(--text-sm);">名称</label>
-              <input type="text" id="new-gen-name" class="field" placeholder="如 始迁祖" />
-            </div>
-            <div class="field" style="flex: 0 0 100px; margin-bottom: 0;">
-              <label style="font-size: var(--text-sm);">字辈</label>
-              <input type="text" id="new-gen-char" class="field" placeholder="如 永" maxlength={1} />
-            </div>
-            <div style="display: flex; align-items: flex-end;">
-              <button class="btn btn-primary" onclick="addGeneration()">
-                <i class="fa-solid fa-plus"></i> 添加
-              </button>
+        <div id="gen-loading">
+          <div class="page-header">
+            <div>
+              <h1>世代管理</h1>
+              <div class="meta">正在加载…</div>
             </div>
           </div>
-          <div id="gen-add-error" class="error-banner" style="display: none; margin-top: var(--space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
+        </div>
+
+        <div id="gen-error" style="display: none;">
+          <div class="page-header">
+            <div>
+              <h1>世代管理</h1>
+              <div class="meta">加载失败</div>
+            </div>
+          </div>
+          <div class="error-banner">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <div>
+              <h4>无法读取项目目录</h4>
+              <p><code>genNN_*</code> 目录结构损坏或缺少 genealogy.yaml 配置文件。</p>
+            </div>
+          </div>
+          <a href="/validation" class="btn"><i class="fa-solid fa-circle-check"></i> 运行诊断</a>
+        </div>
+
+        <div id="gen-content" style="display: none;">
+          <div class="page-header">
+            <div>
+              <h1>世代管理</h1>
+              <div class="meta" id="gen-summary"></div>
+            </div>
+            <div class="page-header-actions">
+              <button class="btn btn-primary" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> 添加世代</button>
+            </div>
+          </div>
+          <div id="gen-list"></div>
         </div>
       </div>
 
       {html`
 <script>
+var gens = [];
+var deleteTarget = null;
+var CN = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二", "十三", "十四", "十五"];
+
+function esc(s) {
+  if (s === null || s === undefined) return "";
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+function showModal(id) { document.getElementById(id).classList.add("show"); }
+function hideModal(id) { document.getElementById(id).classList.remove("show"); }
+
 async function loadGenerations() {
+  document.getElementById("gen-loading").style.display = "";
+  document.getElementById("gen-error").style.display = "none";
+  document.getElementById("gen-content").style.display = "none";
   try {
-    const res = await fetch('/api/generations/detail');
-    const gens = await res.json();
-    document.getElementById('gen-loading').style.display = 'none';
-    const list = document.getElementById('gen-list');
-    list.style.display = 'block';
+    const res = await fetch("/api/generations/detail");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    gens = await res.json();
+    gens.sort(function (a, b) { return a.number - b.number; });
+    document.getElementById("gen-loading").style.display = "none";
+    document.getElementById("gen-content").style.display = "";
     if (gens.length === 0) {
-      list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-layer-group"></i><p>暂无世代</p></div>';
+      document.getElementById("gen-list").innerHTML =
+        '<div class="empty-state"><i class="fa-solid fa-layer-group"></i>' +
+        '<h3 style="font-size: var(--text-lg); font-weight: 600; color: var(--text-secondary); margin: 0 0 var(--space-2xs);">还没有世代</h3>' +
+        '<p>添加第一个世代开始编纂族谱。</p>' +
+        '<button class="btn btn-primary" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> 添加第一世</button></div>';
+      updateSummary();
       return;
     }
-    list.innerHTML = '<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-sm);">' +
-      gens.map(function(g) {
-        const canDelete = g.personCount === 0 && g.number !== 1;
-        return '<div class="card" style="position: relative;">' +
-          '<div style="display: flex; justify-content: space-between; align-items: flex-start;">' +
-          '<div><h3 style="margin: 0;">' + esc(g.generationName || ('第' + g.number + '世')) + '</h3>' +
-          '<p style="color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2xs);">' + g.dirName + '</p></div>' +
-          (g.character ? '<span class="chip">字辈: ' + esc(g.character) + '</span>' : '') +
-          '</div>' +
-          '<div style="display: flex; gap: var(--space-sm); margin-top: var(--space-sm);">' +
-          '<span class="tag">族人: ' + g.personCount + '</span>' +
-          '<span class="tag">关系: ' + g.relationshipCount + '</span>' +
-          '</div>' +
-          (canDelete ? '<button class="btn btn-sm btn-ghost" style="position: absolute; top: var(--space-sm); right: var(--space-sm); color: var(--error);" onclick="deleteGen(' + g.number + ')"><i class="fa-solid fa-trash-can"></i></button>' : '') +
-          '</div>';
-      }).join('') +
-      '</div>';
+    updateSummary();
+    renderGenList();
   } catch (err) {
-    document.getElementById('gen-loading').innerHTML = '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> 加载失败: ' + esc(err.message) + '</div>';
+    document.getElementById("gen-loading").style.display = "none";
+    document.getElementById("gen-error").style.display = "";
   }
 }
 
-async function addGeneration() {
-  const number = parseInt(document.getElementById('new-gen-number').value);
-  const name = document.getElementById('new-gen-name').value.trim();
-  const character = document.getElementById('new-gen-char').value.trim();
-  const errEl = document.getElementById('gen-add-error');
-  if (!number || number < 1) { errEl.style.display = 'block'; errEl.textContent = '请输入有效的世数'; return; }
-  errEl.style.display = 'none';
+function updateSummary() {
+  const el = document.getElementById("gen-summary");
+  if (gens.length === 0) {
+    el.innerHTML = "尚未添加任何世代";
+    return;
+  }
+  const first = gens[0].generationName || ("第" + gens[0].number + "世");
+  const last = gens[gens.length - 1].generationName || ("第" + gens[gens.length - 1].number + "世");
+  el.innerHTML =
+    '<span>共 <span class="num-em">' + gens.length + '</span> 代</span>' +
+    '<span>从' + esc(first) + ' 到 ' + esc(last) + '</span>';
+}
+
+function renderGenList() {
+  const items = gens.map(function (g) {
+    const name = g.generationName || ("第" + g.number + "世");
+    const canDelete = g.personCount === 0 && g.number !== 1;
+    return '<div class="gen-card">' +
+      '<div class="gen-num">' + String(g.number).padStart(2, "0") + "</div>" +
+      '<div class="gen-info">' +
+        '<div class="gen-name">' + esc(name) + "</div>" +
+        '<div class="gen-meta">' +
+          (g.character ? '<span class="gen-character">' + esc(g.character) + "</span>" : "") +
+          "<span>" + g.personCount + " 人</span>" +
+          "<span>" + g.relationshipCount + " 组关系</span>" +
+        "</div>" +
+      "</div>" +
+      '<div class="gen-actions">' +
+        '<a href="/persons?gen=' + g.number + '" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>' +
+        (canDelete ? '<button class="btn btn-sm btn-danger" onclick="openDeleteModal(' + g.number + ')"><i class="fa-solid fa-trash-can"></i></button>' : "") +
+      "</div>" +
+      "</div>";
+  }).join("");
+  document.getElementById("gen-list").innerHTML = items;
+}
+
+// ── 添加世代 ──
+function openAddModal() {
+  // 世代编号必须连续：只能追加当前最大序号 + 1
+  var next = gens.length ? gens[gens.length - 1].number + 1 : 1;
+  document.getElementById("add-gen-num").value = next;
+  document.getElementById("add-gen-name").value = "第" + (CN[next] || next) + "世";
+  document.getElementById("add-gen-char").value = "";
+  document.getElementById("add-gen-msg").textContent = "";
+  showModal("add-modal");
+}
+
+function closeAddModal() { hideModal("add-modal"); }
+
+async function confirmAdd() {
+  const num = parseInt(document.getElementById("add-gen-num").value, 10);
+  const name = document.getElementById("add-gen-name").value.trim();
+  const character = document.getElementById("add-gen-char").value.trim();
+  const msg = document.getElementById("add-gen-msg");
+  if (!num || num < 1 || !name) { msg.textContent = "请填写世代序号与名称"; return; }
+  if (gens.some(function (g) { return g.number === num; })) { msg.textContent = "该世代序号已存在"; return; }
   try {
-    const res = await fetch('/api/generations', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ number: number, name: name || undefined, character: character || undefined }),
+    const res = await fetch("/api/generations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ number: num, name: name, character: character || undefined }),
     });
     const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    document.getElementById('new-gen-number').value = '';
-    document.getElementById('new-gen-name').value = '';
-    document.getElementById('new-gen-char').value = '';
+    if (!res.ok || data.error) throw new Error(data.error || "HTTP " + res.status);
+    hideModal("add-modal");
     loadGenerations();
   } catch (err) {
-    errEl.style.display = 'block';
-    errEl.textContent = '添加失败: ' + err.message;
+    msg.textContent = "添加失败: " + err.message;
   }
 }
 
-async function deleteGen(num) {
-  if (!confirm('确定删除此世代？')) return;
+// ── 删除世代 ──
+function openDeleteModal(num) {
+  const gen = gens.find(function (g) { return g.number === num; });
+  if (!gen) return;
+  deleteTarget = gen;
+  const name = gen.generationName || ("第" + gen.number + "世");
+  document.getElementById("del-gen-name").textContent = name;
+  document.getElementById("del-gen-summary").textContent =
+    (gen.character ? ("字辈「" + gen.character + "」 · ") : "") + gen.personCount + " 人 · " + gen.relationshipCount + " 组关系";
+  const warn = document.getElementById("del-gen-warn");
+  if (gen.personCount > 0) {
+    warn.textContent = "删除后，该世代的族人与关系数据将一并移除，无法恢复。";
+    warn.className = "modal-desc warn";
+  } else {
+    warn.textContent = "该世代暂无族人数据，删除后目录将被移除。";
+    warn.className = "modal-desc";
+  }
+  showModal("delete-modal");
+}
+
+function closeDeleteModal() { hideModal("delete-modal"); deleteTarget = null; }
+
+async function confirmDelete() {
+  if (!deleteTarget) return;
+  const num = deleteTarget.number;
   try {
-    const res = await fetch('/api/generations/' + num, { method: 'DELETE' });
+    const res = await fetch("/api/generations/" + num, { method: "DELETE" });
     const data = await res.json();
-    if (data.error) throw new Error(data.error);
+    if (!res.ok || data.error) throw new Error(data.error || "HTTP " + res.status);
+    hideModal("delete-modal");
+    deleteTarget = null;
     loadGenerations();
   } catch (err) {
-    alert('删除失败: ' + err.message);
+    alert("删除失败: " + err.message);
   }
 }
 
-function esc(s) { if (!s) return ''; return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+document.querySelectorAll(".modal-overlay").forEach(function (ov) {
+  ov.addEventListener("click", function (e) { if (e.target === ov) ov.classList.remove("show"); });
+});
 
 loadGenerations();
 </script>
+
+<div class="modal-overlay" id="add-modal">
+  <div class="modal-box">
+    <h3>添加世代</h3>
+    <p class="modal-desc">新增一个世代目录（genNN_名称）。世代序号必须连续，系统自动追加为下一世。</p>
+    <div class="form-group">
+      <div class="field">
+        <label for="add-gen-num">世代序号</label>
+        <input type="number" id="add-gen-num" min="1" readonly style="width: 120px; background: var(--border-light);">
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="field">
+        <label for="add-gen-name">世代名称</label>
+        <input type="text" id="add-gen-name" placeholder="如 第六世">
+      </div>
+    </div>
+    <div class="form-group">
+      <div class="field">
+        <label for="add-gen-char">辈分用字（可选）</label>
+        <input type="text" id="add-gen-char" maxlength="1" placeholder="如 光" style="width: 120px;">
+      </div>
+    </div>
+    <p id="add-gen-msg" class="modal-error"></p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeAddModal()">取消</button>
+      <button class="btn btn-primary" onclick="confirmAdd()"><i class="fa-solid fa-plus"></i> 添加</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal-box">
+    <h3>删除世代</h3>
+    <p class="modal-desc">即将删除 <strong id="del-gen-name"></strong>（<span id="del-gen-summary"></span>）</p>
+    <p class="modal-desc" id="del-gen-warn"></p>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeDeleteModal()">取消</button>
+      <button class="btn btn-danger" onclick="confirmDelete()"><i class="fa-solid fa-trash-can"></i> 确认删除</button>
+    </div>
+  </div>
+</div>
       `}
     </Layout>
   );

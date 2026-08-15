@@ -2,7 +2,10 @@
 /**
  * Persons Page — searchable, filterable person list with pagination.
  *
- * Renders server-side first, then client-side JS handles filter/pagination.
+ * Server-side: ?gen=N filters rows by generation; renders gen badges,
+ * gender text, and row actions (详情/编辑/移除).
+ * Client-side: search (name + courtesy name), numbered pagination, and a
+ * delete-consequence dialog (mirrors person-detail.js).
  */
 
 import { html } from "hono/html";
@@ -11,7 +14,13 @@ import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
 
-export default function PersonsPage() {
+/** 世代号从 ID 前缀推导（gen01_… / geneal_01_…）。 */
+function genOf(id: string): number {
+  const m = id.match(/^(?:gen|geneal_)(\d{2})_/);
+  return m ? Number.parseInt(m[1], 10) : NaN;
+}
+
+export default function PersonsPage({ gen }: { gen?: string }) {
   const projectPath = getProjectPath();
   if (!projectPath) {
     return (
@@ -33,19 +42,44 @@ export default function PersonsPage() {
     );
   }
 
-  const persons = project.getAllPersons();
+  const allPersons = project.getAllPersons();
+  const generations = project.getGenerations();
+
+  // ?gen=N 世代过滤（服务端，支持 dashboard 世代链深链）
+  const genParam = gen !== undefined && /^\d+$/.test(gen) ? Number.parseInt(gen, 10) : NaN;
+  const persons = Number.isNaN(genParam)
+    ? allPersons
+    : allPersons.filter((p) => genOf(p.id) === genParam);
 
   return (
     <Layout title="族人" currentPage="persons">
       <div class="page-header">
-        <h1>族人</h1>
-        <span style="color: var(--text-muted); font-size: var(--text-sm);" id="total-count">共 {persons.length} 人</span>
+        <div>
+          <h1>族人</h1>
+          <div class="meta">
+            <span>收录 <span class="num-em" id="personCount">{persons.length}</span> 人 · 凡 <span class="num-em">{generations.length}</span> 世</span>
+          </div>
+        </div>
+        <div class="page-header-right">
+          <div class="search-bar">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" id="search-input" placeholder="按姓名、字号检索…" />
+          </div>
+          <a href="/editor" class="add-btn"><i class="fa-solid fa-plus"></i> 新增族人</a>
+        </div>
       </div>
 
-      <div class="filter-bar">
-        <div class="field" style="margin-bottom: 0; flex: 1; min-width: 160px;">
-          <input type="text" id="search-input" placeholder="搜索姓名…" style="font-family: var(--font);" />
-        </div>
+      <div class="gen-filter">
+        <span class="f-label">世代：</span>
+        <a href="/persons" class={`gen-block${Number.isNaN(genParam) ? " active" : ""}`}>全部</a>
+        {generations.map((g) => (
+          <a
+            href={`/persons?gen=${g.number}`}
+            class={`gen-block${genParam === g.number ? " active" : ""}`}
+          >
+            {g.number} 世
+          </a>
+        ))}
       </div>
 
       <div class="table-wrap">
@@ -53,6 +87,7 @@ export default function PersonsPage() {
           <thead>
             <tr>
               <th>姓名</th>
+              <th>世代</th>
               <th>性别</th>
               <th>生卒年</th>
               <th class="col-actions"></th>
@@ -60,19 +95,34 @@ export default function PersonsPage() {
           </thead>
           <tbody id="persons-tbody">
             {persons.map((p) => {
-              const nameDisplay = escapeHtml(p.name) + (p.courtesy_name ? "（" + escapeHtml(p.courtesy_name) + "）" : "");
-              const genIcon = p.gender === "male"
-                ? <i class="fa-solid fa-mars" style="color: #4a90d9;"></i>
-                : p.gender === "female"
-                  ? <i class="fa-solid fa-venus" style="color: #d94a7a;"></i>
-                  : "—";
-              const lifeYears = [p.birth_year, p.death_year].filter((y) => y != null).join(" — ");
+              const searchText = (p.name + " " + (p.courtesy_name || "")).toLowerCase();
+              const genNum = genOf(p.id);
+              const genderCell =
+                p.gender === "male" ? (
+                  <span class="gender-m"><i class="fa-solid fa-mars"></i> 男</span>
+                ) : p.gender === "female" ? (
+                  <span class="gender-f"><i class="fa-solid fa-venus"></i> 女</span>
+                ) : (
+                  "—"
+                );
               return (
-                <tr data-name={escapeHtml(p.name).toLowerCase()}>
-                  <td><a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--accent); text-decoration: none;">{nameDisplay}</a></td>
-                  <td>{genIcon}</td>
-                  <td>{lifeYears || "—"}</td>
-                  <td class="col-actions"><a href={`/person/${escapeHtml(p.id)}`} class="btn btn-sm btn-ghost">详情</a></td>
+                <tr data-search={searchText}>
+                  <td class="name-cell">
+                    <a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--accent); text-decoration: none;">{escapeHtml(p.name)}</a>
+                    {p.courtesy_name ? <span class="zi"> 字{escapeHtml(p.courtesy_name)}</span> : null}
+                  </td>
+                  <td>{Number.isNaN(genNum) ? "—" : <span class="gen-badge">{genNum} 世</span>}</td>
+                  <td>{genderCell}</td>
+                  <td class="lifespan">
+                    <span class="year">{p.birth_year ?? "—"}</span>
+                    <span class="sep">—</span>
+                    <span class="year">{p.death_year ?? "—"}</span>
+                  </td>
+                  <td class="col-actions row-actions">
+                    <a href={`/person/${escapeHtml(p.id)}`} class="row-btn"><i class="fa-solid fa-eye"></i> 详情</a>
+                    <a href={`/editor?id=${encodeURIComponent(p.id)}`} class="row-btn"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+                    <a href="#" class="row-btn row-btn-danger" onclick={`return promptDeletePerson('${escapeHtml(p.id)}')`}><i class="fa-solid fa-trash-can"></i> 移除</a>
+                  </td>
                 </tr>
               );
             })}
@@ -84,7 +134,8 @@ export default function PersonsPage() {
         <button class="btn btn-sm" id="prev-page" onclick="changePage(-1)" disabled>
           <i class="fa-solid fa-chevron-left"></i> 上一页
         </button>
-        <span class="page-info" id="page-info">1 / 1</span>
+        <span class="page-info" id="page-info">第 1 / 1 页</span>
+        <span id="page-numbers"></span>
         <button class="btn btn-sm" id="next-page" onclick="changePage(1)" disabled>
           下一页 <i class="fa-solid fa-chevron-right"></i>
         </button>
@@ -96,10 +147,14 @@ export default function PersonsPage() {
   let currentPage = 0;
   let allRows = Array.from(document.querySelectorAll('#persons-tbody tr'));
 
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
   function getFilteredRows() {
     const query = document.getElementById('search-input').value.toLowerCase().trim();
     return allRows.filter(function(row) {
-      return !query || row.getAttribute('data-name').includes(query);
+      return !query || (row.getAttribute('data-search') || '').includes(query);
     });
   }
 
@@ -116,15 +171,22 @@ export default function PersonsPage() {
 
     tbody.innerHTML = '';
     if (pageRows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: var(--space-xl);">未找到匹配的族人</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: var(--space-xl);">未找到匹配的族人，尝试修改搜索条件或选择其他世代</td></tr>';
     } else {
       pageRows.forEach(function(row) { tbody.appendChild(row.cloneNode(true)); });
     }
 
-    document.getElementById('total-count').textContent = '共 ' + filtered.length + ' 人';
-    document.getElementById('page-info').textContent = (totalPages > 0 ? (currentPage + 1) : 0) + ' / ' + totalPages;
+    document.getElementById('personCount').textContent = String(filtered.length);
+    document.getElementById('page-info').textContent = '第 ' + (currentPage + 1) + ' / ' + totalPages + ' 页';
     document.getElementById('prev-page').disabled = currentPage <= 0;
     document.getElementById('next-page').disabled = currentPage >= totalPages - 1;
+
+    let numHtml = '';
+    for (let j = 1; j <= totalPages; j++) {
+      numHtml += '<a href="#" class="page-btn' + (j === currentPage + 1 ? ' active' : '') +
+        '" onclick="currentPage=' + (j - 1) + ';renderPage();return false;">' + j + '</a>';
+    }
+    document.getElementById('page-numbers').innerHTML = numHtml;
   }
 
   function changePage(delta) {
@@ -136,6 +198,134 @@ export default function PersonsPage() {
     currentPage = 0;
     renderPage();
   });
+
+  // ── 删除后果对话框（与 person-detail.js 同款，页面自包含） ──
+  let DELETE_PERSON_ID = null;
+  let deletePhotosToRemove = [];
+
+  function closeDeleteDialog() {
+    const overlay = document.getElementById('delete-dialog');
+    if (overlay) overlay.remove();
+  }
+
+  function promptDeletePerson(id) {
+    DELETE_PERSON_ID = id;
+    closeDeleteDialog();
+    const overlay = document.createElement('div');
+    overlay.className = 'dialog-overlay';
+    overlay.id = 'delete-dialog';
+    overlay.innerHTML =
+      '<div class="dialog-box wide">' +
+        '<h3>确认移除</h3>' +
+        '<div id="delete-dialog-body">' +
+          '<div class="loading-state"><div class="spinner"></div><p>正在计算删除影响…</p></div>' +
+        '</div>' +
+        '<div class="dialog-actions" id="delete-dialog-actions" style="display: none;">' +
+          '<button class="btn btn-ghost" onclick="closeDeleteDialog()">取消</button>' +
+          '<button class="btn btn-danger" id="delete-confirm-btn" onclick="executeDelete()">确认移除</button>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(overlay);
+    fetch('/api/persons/' + encodeURIComponent(id) + '/delete-info').then(function(res) {
+      return res.json();
+    }).then(function(data) {
+      if (data.error) throw new Error(data.error);
+      renderDeleteInfo(data);
+    }).catch(function(err) {
+      document.getElementById('delete-dialog-body').innerHTML =
+        '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> ' + esc(err.message) + '</div>';
+      document.getElementById('delete-dialog-actions').style.display = 'flex';
+      document.getElementById('delete-confirm-btn').disabled = true;
+    });
+    return false;
+  }
+
+  function renderDeleteInfo(data) {
+    deletePhotosToRemove = [];
+    const body = document.getElementById('delete-dialog-body');
+    let htmlStr = '<div style="max-height: 46vh; overflow-y: auto;">';
+
+    htmlStr += '<p style="font-weight: 600; margin: 0 0 var(--space-2xs);">关系影响</p>';
+    if (data.relations.length === 0) {
+      htmlStr += '<p style="color: var(--text-muted); font-size: var(--text-sm); margin: 0;">未登记任何关系</p>';
+    } else {
+      const shown = data.relations.slice(0, 5);
+      htmlStr += '<ul style="margin: 0; padding-left: var(--space-md); font-size: var(--text-sm);">';
+      shown.forEach(function(r) {
+        htmlStr += '<li>' + esc(r.label) + ' — ' + esc(r.counterpartName) + ' (' + esc(r.counterpartId) + ')</li>';
+      });
+      if (data.relations.length > 5) {
+        htmlStr += '<li style="color: var(--text-muted);">…共 ' + data.relations.length + ' 条关系</li>';
+      }
+      htmlStr += '</ul>';
+    }
+
+    htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">后代影响</p>';
+    if (data.descendantCount === 0) {
+      htmlStr += '<p style="color: var(--success, #2e7d32); font-size: var(--text-sm); margin: 0;">无后代，仅影响本人</p>';
+    } else {
+      htmlStr += '<p style="color: var(--error); font-size: var(--text-sm); margin: 0;">' + data.descendantCount + ' 名后代将失去祖先关联</p>';
+    }
+
+    htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">孤儿记录</p>';
+    if (data.orphanNames.length === 0) {
+      htmlStr += '<p style="color: var(--text-muted); font-size: var(--text-sm); margin: 0;">不影响其他族人的关系连接</p>';
+    } else {
+      const shownOrphans = data.orphanNames.slice(0, 5);
+      htmlStr += '<p style="font-size: var(--text-sm); margin: 0;">' + shownOrphans.map(esc).join('、') +
+        (data.orphanNames.length > 5 ? ' 等 ' + data.orphanNames.length + ' 人' : '') +
+        ' 将变成孤儿记录</p>';
+    }
+
+    htmlStr += '<p style="color: var(--error); font-size: var(--text-sm); margin: var(--space-sm) 0 0;">删除后重新添加将丢失生平、照片及全部关系记录</p>';
+
+    const zeroRef = data.photos.filter(function(ph) { return ph.refCountAfterDelete <= 0; });
+    if (zeroRef.length > 0) {
+      deletePhotosToRemove = zeroRef.map(function(ph) { return ph.path; });
+      htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">照片文件</p>';
+      htmlStr += '<p style="font-size: var(--text-sm); margin: 0; word-break: break-all;">' +
+        zeroRef.map(function(ph) { return esc(String(ph.path).replace(/^resources\//, '')); }).join('、') + '</p>';
+      htmlStr += '<label style="display: flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-sm); margin-top: var(--space-2xs); cursor: pointer;">' +
+        '<input type="checkbox" id="delete-photos-cb" checked> 同时删除这些照片文件</label>';
+    }
+
+    htmlStr += '</div>';
+    body.innerHTML = htmlStr;
+    document.getElementById('delete-dialog-actions').style.display = 'flex';
+  }
+
+  function executeDelete() {
+    const btn = document.getElementById('delete-confirm-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> 删除中…';
+    fetch('/api/persons/' + encodeURIComponent(DELETE_PERSON_ID), {
+      method: 'DELETE',
+      headers: { 'X-Confirm-Delete': 'true' },
+    }).then(function(res) {
+      return res.json();
+    }).then(function(data) {
+      if (data.error) throw new Error(data.error);
+      const cb = document.getElementById('delete-photos-cb');
+      if (cb && cb.checked) {
+        return Promise.all(deletePhotosToRemove.map(function(path) {
+          const name = String(path).replace(/^resources\//, '');
+          return fetch('/api/resources/' + encodeURIComponent(name), { method: 'DELETE' }).catch(function() {});
+        })).then(function() { return null; });
+      }
+      return null;
+    }).then(function() {
+      window.location.reload();
+    }).catch(function(err) {
+      btn.disabled = false;
+      btn.innerHTML = '确认移除';
+      const body = document.getElementById('delete-dialog-body');
+      const errEl = document.createElement('div');
+      errEl.className = 'error-banner';
+      errEl.style.marginTop = 'var(--space-sm)';
+      errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ' + esc(err.message);
+      body.appendChild(errEl);
+    });
+  }
 
   renderPage();
 </script>
