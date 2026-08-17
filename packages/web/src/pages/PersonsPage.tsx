@@ -5,7 +5,7 @@
  * Server-side: ?gen=N filters rows by generation; renders gen badges,
  * gender text, and row actions (详情/编辑/移除).
  * Client-side: search (name + courtesy name), numbered pagination, and a
- * delete-consequence dialog (mirrors person-detail.js).
+ * self-contained delete-consequence dialog.
  */
 
 import { html } from "hono/html";
@@ -199,7 +199,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
     renderPage();
   });
 
-  // ── 删除后果对话框（与 person-detail.js 同款，页面自包含） ──
+  // ── 删除后果对话框（页面自包含） ──
   let DELETE_PERSON_ID = null;
   let deletePhotosToRemove = [];
 
