@@ -1,8 +1,16 @@
+---
+nav:
+  title: 成品输出与扩展
+  order: 40
+---
+
 # 成品输出与扩展
 
-本 topic 覆盖成品输出的完整链路：生成流程、渲染层、Web 预览层、PDF 导出与插件系统。数据侧（解析、模型、关系推导）见 [pipeline/](../pipeline/README.md)；产品与技术见 [product/](../product/README.md)。
+## 范围
 
-## Problem
+本 topic 覆盖成品输出的完整链路：生成流程、渲染层、Web 预览层、PDF 导出与插件系统。数据模型见 [data-model/](../data-model/00-index.md)，处理行为（解析、校验、关系推导）见 [pipeline/](../pipeline/00-index.md)，产品与技术见 [product/](../product/00-index.md)。
+
+## 行为契约
 
 ### 生成流程
 
@@ -155,7 +163,7 @@ export interface DataSource {
 }
 ```
 
-`Project` 构造时注入数据源，未传入时默认使用 `TomlDataSource`。数据侧行为（解析、目录匹配、性能约束）见 [数据 topic](../pipeline/README.md)。
+`Project` 构造时注入数据源，未传入时默认使用 `TomlDataSource`。数据模型契约见 [data-model/](../data-model/00-index.md)，处理行为（解析、目录匹配、性能约束）见 [pipeline/](../pipeline/00-index.md)。
 
 **扩展指引**：
 
@@ -193,3 +201,10 @@ export interface DataSource {
 - **无数据导出**：不做 JSON / CSV / GEDCOM 导出。
 - **黑白打印设计**：信息不靠颜色区分（配偶、适、出嗣等以字面标注）。
 - **HTML 成品**：单页交互模板（`modern` / `generation` 双模板）。
+
+## 相关链接
+
+- [data-model/](../data-model/00-index.md) — 核心数据模型
+- [pipeline/](../pipeline/00-index.md) — 数据与处理流水线
+- [product/](../product/00-index.md) — 产品定位与技术栈
+- [pdf-book.html](../../../prototypes/pdf-book.html) — PDF 书册版式原型

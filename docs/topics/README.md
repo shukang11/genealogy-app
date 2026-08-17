@@ -12,12 +12,15 @@
 
 | Topic | 范围 |
 |-------|------|
-| [pipeline/](pipeline/) | 项目结构、数据模型（Person / Relationship）、独立关系模型、ID 格式、解析 → 验证 → 推导流水线 |
+| [data-model/](data-model/) | 核心数据模型：Person / Relationship / ID 格式、独立关系模型、字段约束契约 |
+| [pipeline/](pipeline/) | 处理流水线：解析 → 验证 → 关系推导 → 生成 的四步引擎编排 |
 | [artifacts/](artifacts/) | 生成流程、渲染层、Web 预览层、PDF 导出、插件扩展接口 |
-| [product/](product/) | 产品定位（双层用户模型、价值主张）与技术栈选型 |
+| [product/](product/) | 产品定位（双层用户模型、价值主张）与当前技术栈 |
 
 ## 新建 topic
 
 1. 建目录 `docs/topics/<kebab-case>/`
-2. 在目录内写 `README.md`（范围、行为契约、失败与边界）
+2. 复制 `docs/topics/_example/` 为 `<kebab-case>/00-index.md`（改标题与各节正文：`## 范围`、`## 行为契约`、`## 失败与边界`、`## 相关链接`）
 3. 在 `architecture.md` §4 增加一行并链到本 topic
+
+> 参考文件统一命名 `00-index.md`；不要用 `README.md`（spec-anchor 视为 deprecated）。

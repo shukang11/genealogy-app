@@ -10,7 +10,7 @@
 
 ## 2. 技术栈清单 (Tech Stack)
 
-本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/topics/product/README.md`](./docs/topics/product/README.md)。
+本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/topics/product/00-index.md`](./docs/topics/product/00-index.md)。
 
 | 类别 | 技术选择 |
 | :--- | :--- |

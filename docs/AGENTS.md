@@ -6,7 +6,7 @@
 
 产品规格以 **`docs/topics/<kebab-case>/`** 为唯一真源（`spec-anchor init` 铺 topics/ 索引与边界）。`architecture.md` §4 扩展点只链 topics；不用 `modules` / `subsystems` 命名。
 
-`spec-anchor verify` 检查 topics 结构与 note 正文骨架（`## Problem`、`## Alternatives considered`）。
+`spec-anchor verify` 检查 topics 结构与 note 正文骨架：topic 参考文件为 `00-index.md`（复制 `topics/_example/` 骨架，须含 `## 范围`、`## 行为契约`、`## 相关链接`）；note（`proposed`/`implemented`/`rejected`）骨架见 `.agents/notes/README.md`。
 
 ## 八条军令
 

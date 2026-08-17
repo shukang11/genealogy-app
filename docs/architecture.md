@@ -34,6 +34,7 @@ TOML 项目文件 → 解析 → 验证（L1 结构 → L2 完整性 → L3 关�
 
 | 目标 | 机制 / 目录 | 细节见 |
 |------|-------------|--------|
-| 数据格式、校验、关系模型、流水线 | `packages/core/src/` | [topics/pipeline/](topics/pipeline/) |
+| 数据模型、字段约束、ID 格式 | `packages/core/src/models.ts`（+ 目录约定） | [topics/data-model/](topics/data-model/) |
+| 解析、校验、关系推导、流水线编排 | `packages/core/src/` | [topics/pipeline/](topics/pipeline/) |
 | 成品生成、PDF、插件扩展接口 | `packages/renderer/`、`packages/core/src/generator|output` | [topics/artifacts/](topics/artifacts/) |
-| 产品定位、技术选型 | `packages/*` 各包 | [topics/product/](topics/product/) |
+| 产品定位、技术栈 | `packages/*` 各包 | [topics/product/](topics/product/) |

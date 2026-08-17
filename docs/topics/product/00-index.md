@@ -1,8 +1,14 @@
-# 产品与技术
+---
+nav:
+  title: 产品定位与技术
+  order: 30
+---
 
-## Problem
+# 产品定位与技术
 
-本 topic 定义产品定位与技术栈：双层用户模型、核心价值主张与依赖选型。数据与流水线见 [pipeline/](../pipeline/README.md)，成品输出见 [artifacts/](../artifacts/README.md)。
+## 范围
+
+本 topic 定义产品定位与技术栈：双层用户模型、核心价值主张与当前依赖选型。数据模型见 [data-model/](../data-model/00-index.md)，处理流水线见 [pipeline/](../pipeline/00-index.md)，成品输出见 [artifacts/](../artifacts/00-index.md)。
 
 ### 双层用户模型
 
@@ -18,7 +24,7 @@
 - 职责：阅读、浏览、回忆；只读访问，不承担数据录入。
 - 工具：浏览器（HTML）、PDF 阅读器、手机。
 
-数据录入与流水线的行为细节见 [pipeline/](../pipeline/README.md)；成品输出的形态与扩展见 [artifacts/](../artifacts/README.md)。
+数据录入与流水线的行为细节见 [data-model/](../data-model/00-index.md) 与 [pipeline/](../pipeline/00-index.md)；成品输出的形态与扩展见 [artifacts/](../artifacts/00-index.md)。
 
 ### 核心价值主张
 
@@ -30,7 +36,7 @@
 - **回忆触发器**：族谱不仅是名单，更是故事的载体。
 - **专业输出**：将数据编译为精美、交互性强的 HTML 应用。
 
-### 技术栈
+### 技术栈（当前状态）
 
 | 类别 | 库 | 用途 |
 | :--- | :--- | :--- |
@@ -44,23 +50,27 @@
 | HTML 模板 | React/JSX + react-dom/server | 服务端渲染生成 HTML |
 | 文件监听 | chokidar | 开发模式热重载 |
 
-**选型理由**
+> 技术栈的整体迁移决策与选型理由见 [2026-05-30-typescript-migration](../../../.agents/notes/implemented/2026-05-30-typescript-migration.md)；本表只维护当前已落地的依赖清单。
 
-- **Bun**：极快启动速度、原生 TypeScript 支持、内置 bun:test。
-- **TypeScript（`strict: true`）**：编译期类型安全。
+TypeScript 严格模式负责编译期检查；运行时边界（TOML 输入）由 Zod 验证。TOML 数据经 smol-toml 解析、Zod 验证后进入流水线，流水线行为见 [pipeline/](../pipeline/00-index.md)。
 
-TypeScript 严格模式负责编译期检查；运行时边界（TOML 输入）由 Zod 验证。TOML 数据经 smol-toml 解析、Zod 验证后进入流水线，流水线行为见 [pipeline/](../pipeline/README.md)。
+## 行为契约
 
-## Alternatives considered
-
-- **通用族谱软件 vs 族谱「编译器」**：否决「又一个族谱软件」的通用产品路线。编译器路线将数据与渲染分离——用户持有数据，产出可独立分发的成品——从而支撑本地优先、回忆触发器与专业输出三条原则。
-- **Bun vs Node/Deno**：选择 Bun 作为运行时，因其启动速度、原生 TypeScript 支持与内置测试能力，无需额外引入运行时或测试框架。
+- **类型安全分工**：TypeScript `strict: true` 负责编译期检查；Zod 负责运行时边界（TOML 输入）验证，二者职责不互换。
+- **数据流**：TOML 数据经 smol-toml 解析、Zod 验证后进入 [pipeline/](../pipeline/00-index.md) 的流水线，产出见 [artifacts/](../artifacts/00-index.md)。
 
 ## 失败与边界
 
 - **用户模型边界**：维护者角色要求技术能力（VS Code、命令行、Git），产品不为非技术用户提供图形化录入界面；家族成员只读，规模按 10~100 人设计。
 - **本地优先边界**：数据永不离线，无云端依赖；隐私与可访问性以本地文件为保障。
 - **技术栈边界**：
-  - TypeScript `strict: true` 适用于全部代码；运行时边界数据由 Zod 验证，二者职责不互换。
+  - TypeScript `strict: true` 适用于全部代码；运行时边界数据由 Zod 验证。
   - chokidar 热重载仅作用于开发模式；Hono 服务器仅服务于本地。
-  - 渲染与输出的行为、失败与扩展点见 [artifacts/](../artifacts/README.md)。
+  - 渲染与输出的行为、失败与扩展点见 [artifacts/](../artifacts/00-index.md)。
+
+## 相关链接
+
+- [data-model/](../data-model/00-index.md) — 核心数据模型
+- [pipeline/](../pipeline/00-index.md) — 数据与处理流水线
+- [artifacts/](../artifacts/00-index.md) — 成品输出与扩展
+- [2026-05-30-typescript-migration](../../../.agents/notes/implemented/2026-05-30-typescript-migration.md) — 技术栈迁移决策
