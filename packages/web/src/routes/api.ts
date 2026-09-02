@@ -316,18 +316,23 @@ export function registerApiRoutes(app: Hono): void {
     const p = projectPath();
     const project = new Project(p);
     const data = project.load();
-    const body: { template?: string; pdf?: boolean } = await c.req
-      .json<{ template?: string; pdf?: boolean }>()
+    const body: { template?: string; format?: "html" | "both" | "pdf" } = await c.req
+      .json<{ template?: string; format?: "html" | "both" | "pdf" }>()
       .catch(() => ({}));
     const template = body.template ?? "default";
+    // format: html | both | pdf（默认 html；兼容旧 pdf:boolean 参数）
+    const legacyPdf = (body as { pdf?: boolean }).pdf;
+    const format = body.format ?? (legacyPdf ? "both" : "html");
     const outputDir = join(p, "output");
     const generator = new Generator(data);
-    generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, p));
-    if (body.pdf) {
+    if (format === "html" || format === "both") {
+      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, p));
+    }
+    if (format === "pdf" || format === "both") {
       generator.registerPlugin(new PdfOutputPlugin(reactRenderer));
     }
     await generator.generateAll(outputDir);
-    return c.json({ success: true, outputDir, message: "HTML generated successfully." });
+    return c.json({ success: true, outputDir, format, message: "生成成功." });
   });
 
   // ─── GET /api/editor/list ─────────────────────────────────────────────────
