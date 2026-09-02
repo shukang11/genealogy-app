@@ -63,7 +63,7 @@ my-project/
 | courtesy_name | string | 否 | 字（表字/号） |
 | birth_order | number | 否 | 出生排行序号 |
 | birth_order_text | string | 否 | 排行文字，如"长子""次女" |
-| married_to | string | 否 | 规划中：出嫁去向（适），自由文本，如"赵氏""苏州赵氏"；渲染为「适 ×氏」 |
+| married_to | string | 否 | 出嫁去向（适），自由文本，如"适赵氏""苏州赵氏"；编辑表单「出嫁信息」（性别为女时显示）、详情页「出嫁」字段 |
 
 **日期兼容**：所有日期字段可选，历史数据精度不均均可表达（仅年份 / 年月日 / 偏历文本），已有 TOML 数据无需改动。显示优先级：`birth_text` > `birth_year + birth_month + birth_day` > `birth_year`（死亡日期同理）。
 
