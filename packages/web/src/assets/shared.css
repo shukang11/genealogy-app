@@ -2058,3 +2058,32 @@ table.data-table .row-btn-danger i {
 @media (max-width: 720px) {
   .modal-overlay { padding: var(--space-md); }
 }
+
+/* ── About Page ─────────────────────────────────────────────────── */
+.about-card { max-width: 640px; }
+.about-brand {
+  display: flex; align-items: center; gap: var(--space-md);
+  margin-bottom: var(--space-md);
+}
+.about-brand .logo {
+  width: 3rem; height: 3rem; border-radius: 8px;
+  background: var(--accent); color: var(--accent-contrast);
+  display: flex; align-items: center; justify-content: center;
+  font-size: var(--text-lg); flex-shrink: 0;
+}
+.about-brand h3 {
+  margin: 0; font-size: var(--text-lg); font-weight: 700;
+  color: var(--text); letter-spacing: 0.06em;
+}
+.about-brand .version {
+  display: inline-block; margin-top: 0.15rem; padding: 0.05rem 0.5rem;
+  background: var(--border-light); border-radius: 3px;
+  font-size: var(--text-xs); color: var(--text-secondary);
+}
+.about-desc {
+  font-size: var(--text-sm); color: var(--text-secondary);
+  margin-bottom: var(--space-lg);
+}
+.about-row { display: flex; gap: var(--space-xs); padding: 0.45rem 0; font-size: var(--text-sm); }
+.about-row .k { width: 6rem; color: var(--text-muted); flex-shrink: 0; }
+.about-row .v { color: var(--text); }

@@ -13,6 +13,7 @@ import ValidationPage from "../pages/ValidationPage";
 import GenerationMgrPage from "../pages/GenerationMgrPage";
 import GenerateOutputPage from "../pages/GenerateOutputPage";
 import SettingsPage from "../pages/SettingsPage";
+import AboutPage from "../pages/AboutPage";
 import InitPage from "../pages/InitPage";
 
 export function registerPageRoutes(app: Hono): void {
@@ -53,6 +54,10 @@ export function registerPageRoutes(app: Hono): void {
 
   app.get("/settings", (c) => {
     return c.html(<SettingsPage />);
+  });
+
+  app.get("/about", (c) => {
+    return c.html(<AboutPage />);
   });
 
   app.get("/init", (c) => {
