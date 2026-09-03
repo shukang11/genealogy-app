@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>关于 — 样例</title>
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
     }
@@ -21,47 +23,47 @@
     /* ── Sidebar ── */
 
     .sidebar {
-      width: 220px; background: #fffcf8; border-right: 1px solid #e6ddd0;
+      width: 220px; background: var(--sa-surface); border-right: 1px solid var(--sa-border);
       display: flex; flex-direction: column; padding: 2rem 0; flex-shrink: 0;
     }
 
-    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid #e6ddd0; margin-bottom: 1rem; }
+    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid var(--sa-border); margin-bottom: 1rem; }
 
-    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: #8b2500; letter-spacing: 0.08em; }
+    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.08em; }
 
-    .sidebar-brand p { font-size: 0.7rem; color: #a0938a; letter-spacing: 0.1em; margin-top: 0.15rem; }
+    .sidebar-brand p { font-size: 0.7rem; color: var(--sa-text-muted); letter-spacing: 0.1em; margin-top: 0.15rem; }
 
     .sidebar nav { flex: 1; padding: 0 0.75rem; }
 
     .sidebar nav a {
       display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem;
-      color: #6b5e55; text-decoration: none; font-size: 0.85rem;
+      color: var(--sa-text-secondary); text-decoration: none; font-size: 0.85rem;
       border-radius: 4px; transition: background 0.15s, color 0.15s;
     }
 
-    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: #b8a99c; }
+    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: var(--sa-icon); }
 
-    .sidebar nav a:hover { background: #efe8df; color: #3c3740; }
+    .sidebar nav a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
-    .sidebar nav a.active { background: #f0e6d8; color: #8b2500; font-weight: 600; }
+    .sidebar nav a.active { background: var(--sa-border-light); color: var(--sa-primary); font-weight: 600; }
 
-    .sidebar nav a.active i { color: #8b2500; }
+    .sidebar nav a.active i { color: var(--sa-primary); }
 
     .sidebar-section { margin-top: 1.5rem; padding: 0 0.75rem; }
 
     .sidebar-section .label {
       font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
-      color: #b8a99c; padding: 0 0.75rem; margin-bottom: 0.4rem;
+      color: var(--sa-icon); padding: 0 0.75rem; margin-bottom: 0.4rem;
     }
 
-    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid #e6ddd0; }
+    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid var(--sa-border); }
 
     .sidebar-footer a {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem;
-      color: #a0938a; text-decoration: none; font-size: 0.75rem; border-radius: 4px;
+      color: var(--sa-text-muted); text-decoration: none; font-size: 0.75rem; border-radius: 4px;
     }
 
-    .sidebar-footer a:hover { background: #efe8df; color: #3c3740; }
+    .sidebar-footer a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
     /* ── Main ── */
 
@@ -69,41 +71,41 @@
 
     .page-header { margin-bottom: 1.5rem; }
 
-    .page-header h2 { font-size: 1.5rem; font-weight: 700; color: #3c3740; letter-spacing: 0.04em; }
+    .page-header h2 { font-size: 1.5rem; font-weight: 700; color: var(--sa-text); letter-spacing: 0.04em; }
 
-    .page-header .meta { font-size: 0.8rem; color: #a0938a; margin-top: 0.2rem; }
+    .page-header .meta { font-size: 0.8rem; color: var(--sa-text-muted); margin-top: 0.2rem; }
 
     .card {
-      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
       padding: 1.5rem 1.75rem; margin-bottom: 1rem;
     }
 
-    .card-title { font-size: 0.85rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.5rem; }
+    .card-title { font-size: 0.85rem; font-weight: 600; color: var(--sa-text-secondary); margin-bottom: 0.5rem; }
 
     .about-brand { display: flex; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 
     .about-brand .logo {
-      width: 3rem; height: 3rem; border-radius: 8px; background: #8b2500; color: #fffcf8;
+      width: 3rem; height: 3rem; border-radius: 8px; background: var(--sa-primary); color: var(--sa-surface);
       display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
       flex-shrink: 0;
     }
 
-    .about-brand h3 { font-size: 1.1rem; font-weight: 700; color: #3c3740; letter-spacing: 0.06em; }
+    .about-brand h3 { font-size: 1.1rem; font-weight: 700; color: var(--sa-text); letter-spacing: 0.06em; }
 
     .about-brand .version {
       display: inline-block; margin-top: 0.15rem; padding: 0.05rem 0.5rem;
-      background: #f0e6d8; border-radius: 3px; font-size: 0.7rem; color: #6b5e55;
+      background: var(--sa-border-light); border-radius: 3px; font-size: 0.7rem; color: var(--sa-text-secondary);
     }
 
-    .about-desc { font-size: 0.8rem; color: #6b5e55; margin-bottom: 1.25rem; }
+    .about-desc { font-size: 0.8rem; color: var(--sa-text-secondary); margin-bottom: 1.25rem; }
 
     .about-row { display: flex; gap: 0.5rem; padding: 0.45rem 0; font-size: 0.8rem; }
 
-    .about-row .k { width: 6rem; color: #a0938a; flex-shrink: 0; }
+    .about-row .k { width: 6rem; color: var(--sa-text-muted); flex-shrink: 0; }
 
-    .about-row .v { color: #3c3740; }
+    .about-row .v { color: var(--sa-text); }
 
-    .about-row a { color: #8b2500; text-decoration: none; }
+    .about-row a { color: var(--sa-primary); text-decoration: none; }
 
     .about-row a:hover { text-decoration: underline; }
 
@@ -117,13 +119,13 @@
 
       .mobile-header {
         display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
-        background: #fffcf8; border-bottom: 1px solid #e6ddd0;
+        background: var(--sa-surface); border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
 
-      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #6b5e55; padding: 0.25rem; }
+      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--sa-text-secondary); padding: 0.25rem; }
 
-      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: #8b2500; }
+      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: var(--sa-primary); }
     }
   </style>
 </head>

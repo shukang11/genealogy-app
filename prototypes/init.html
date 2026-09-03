@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>新建项目 — 样例</title>
   <link rel="spec-anchor-spec" href="/docs/architecture" />
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -21,7 +23,7 @@
     /* ── Init Card ── */
 
     .init-card {
-      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 8px;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 8px;
       padding: 2.5rem 2rem; width: 100%; max-width: 440px;
     }
 
@@ -30,11 +32,11 @@
     }
 
     .init-card .brand h1 {
-      font-size: 1.5rem; font-weight: 700; color: #8b2500; letter-spacing: 0.12em;
+      font-size: 1.5rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.12em;
     }
 
     .init-card .brand p {
-      font-size: 0.75rem; color: #a0938a; letter-spacing: 0.1em; margin-top: 0.15rem;
+      font-size: 0.75rem; color: var(--sa-text-muted); letter-spacing: 0.1em; margin-top: 0.15rem;
     }
 
     /* ── Form ── */
@@ -42,21 +44,21 @@
     .form-group { margin-bottom: 1.25rem; }
 
     .form-group label {
-      display: block; font-size: 0.8rem; color: #6b5e55; margin-bottom: 0.3rem; font-weight: 500;
+      display: block; font-size: 0.8rem; color: var(--sa-text-secondary); margin-bottom: 0.3rem; font-weight: 500;
     }
 
     .form-group input {
       width: 100%; padding: 0.55rem 0.75rem;
       font-family: "Noto Serif SC", "Songti SC", serif; font-size: 0.85rem;
-      color: #3c3740; background: #f7f3ee; border: 1px solid #e6ddd0; border-radius: 4px;
+      color: var(--sa-text); background: var(--sa-bg); border: 1px solid var(--sa-border); border-radius: 4px;
       outline: none; transition: border-color 0.15s;
     }
 
-    .form-group input:focus { border-color: #cbb7a4; }
+    .form-group input:focus { border-color: var(--sa-border-dark); }
 
-    .form-group input::placeholder { color: #cbb7a4; }
+    .form-group input::placeholder { color: var(--sa-border-dark); }
 
-    .form-hint { font-size: 0.7rem; color: #b8a99c; margin-top: 0.2rem; }
+    .form-hint { font-size: 0.7rem; color: var(--sa-icon); margin-top: 0.2rem; }
 
     .form-row { display: flex; gap: 1rem; }
 
@@ -66,44 +68,28 @@
 
     .btn-row { display: flex; gap: 0.75rem; margin-top: 1.5rem; }
 
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
-      padding: 0.55rem 1.2rem; font-family: "Noto Serif SC", "Songti SC", serif;
-      font-size: 0.85rem; border: 1px solid #e6ddd0; border-radius: 4px;
-      background: #fffcf8; color: #6b5e55; cursor: default; text-decoration: none;
-      transition: background 0.15s, border-color 0.15s;
-    }
 
-    .btn:hover { background: #f0e6d8; border-color: #cbb7a4; }
 
-    .btn-primary {
-      background: #8b2500; border-color: #8b2500; color: #fffcf8; flex: 1;
-    }
 
-    .btn-primary:hover { background: #a02e00; border-color: #a02e00; }
 
-    .btn-primary i { color: #fffcf8; }
 
-    .btn i { font-size: 0.75rem; color: #b8a99c; }
 
-    .btn-primary i { color: #fffcf8; }
-
-    /* ── Info Card ── */
+/* ── Info Card ── */
 
     .info-card {
-      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
-      padding: 1rem 1.25rem; margin-bottom: 1.25rem; font-size: 0.78rem; color: #6b5e55;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
+      padding: 1rem 1.25rem; margin-bottom: 1.25rem; font-size: 0.78rem; color: var(--sa-text-secondary);
       display: flex; align-items: flex-start; gap: 0.6rem;
     }
 
-    .info-card i { font-size: 0.85rem; color: #b8a99c; margin-top: 0.1rem; }
+    .info-card i { font-size: 0.85rem; color: var(--sa-icon); margin-top: 0.1rem; }
 
     /* ── Template Preview ── */
 
     .template-preview {
-      background: #f7f3ee; border: 1px solid #e6ddd0; border-radius: 4px;
+      background: var(--sa-bg); border: 1px solid var(--sa-border); border-radius: 4px;
       padding: 0.75rem 1rem; font-family: "SF Mono", "Consolas", monospace;
-      font-size: 0.7rem; line-height: 1.6; color: #6b5e55; margin-top: 0.5rem;
+      font-size: 0.7rem; line-height: 1.6; color: var(--sa-text-secondary); margin-top: 0.5rem;
       overflow-x: auto;
     }
 
@@ -122,28 +108,21 @@
     }
 
     .shimmer {
-      background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+      background: linear-gradient(90deg, var(--sa-border-light) 25%, var(--sa-bg) 50%, var(--sa-border-light) 75%);
       background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 4px;
     }
 
     .done-state { text-align: center; padding: 1rem 0; }
 
-    .done-state i { font-size: 2.5rem; color: #4a8c4a; margin-bottom: 0.75rem; }
+    .done-state i { font-size: 2.5rem; color: var(--sa-success); margin-bottom: 0.75rem; }
 
-    .done-state h3 { font-size: 1.1rem; font-weight: 600; color: #3c3740; margin-bottom: 0.3rem; }
+    .done-state h3 { font-size: 1.1rem; font-weight: 600; color: var(--sa-text); margin-bottom: 0.3rem; }
 
-    .done-state p { font-size: 0.8rem; color: #a0938a; margin-bottom: 1.5rem; }
+    .done-state p { font-size: 0.8rem; color: var(--sa-text-muted); margin-bottom: 1.5rem; }
 
-    .error-banner {
-      display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.8rem 1rem;
-      background: #fdf0ee; border: 1px solid #dcc0bc; border-radius: 6px; margin-bottom: 1rem;
-    }
 
-    .error-banner i { font-size: 0.9rem; color: #b83a30; margin-top: 0.1rem; }
 
-    .error-banner h4 { font-size: 0.85rem; font-weight: 600; color: #b83a30; margin-bottom: 0.15rem; }
 
-    .error-banner p { font-size: 0.75rem; color: #8b5a50; }
 
     /* ── Responsive ── */
 
@@ -195,8 +174,8 @@
         </div>
 
         <div class="btn-row">
-          <a href="dashboard.html" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 创建项目</a>
-          <a href="dashboard.html" class="btn"><i class="fa-solid fa-arrow-left"></i> 取消</a>
+          <a href="dashboard.html" class="sa-btn sa-btn--primary"><i class="fa-solid fa-plus"></i> 创建项目</a>
+          <a href="dashboard.html" class="sa-btn"><i class="fa-solid fa-arrow-left"></i> 取消</a>
         </div>
       </div>
     </div>
@@ -229,10 +208,10 @@ gen01_张氏/<br>
 genealogy.yaml
           </div>
           <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem;">
-            <a href="generation-mgr.html" class="btn btn-primary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
+            <a href="generation-mgr.html" class="sa-btn sa-btn--primary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
               <i class="fa-solid fa-layer-group"></i> 添加世代
             </a>
-            <a href="dashboard.html" class="btn" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
+            <a href="dashboard.html" class="sa-btn" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
               <i class="fa-solid fa-compass"></i> 进入总览
             </a>
           </div>
@@ -247,7 +226,7 @@ genealogy.yaml
           <h1>样例</h1>
           <p>创建失败</p>
         </div>
-        <div class="error-banner">
+        <div class="sa-error-banner">
           <i class="fa-solid fa-circle-exclamation"></i>
           <div>
             <h4>目录已存在</h4>
@@ -255,7 +234,7 @@ genealogy.yaml
           </div>
         </div>
         <div class="btn-row">
-          <a href="#" class="btn" style="flex:1;"><i class="fa-solid fa-arrow-left"></i> 返回</a>
+          <a href="#" class="sa-btn" style="flex:1;"><i class="fa-solid fa-arrow-left"></i> 返回</a>
         </div>
       </div>
     </div>

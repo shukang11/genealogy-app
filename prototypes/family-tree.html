@@ -3,9 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>样例 — 世系图</title>
   <link rel="spec-anchor-spec" href="/docs/topics/artifacts/00-index" />
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <style>
     /* ── Reset & Base ── */
@@ -13,8 +15,8 @@
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
     }
@@ -28,8 +30,8 @@
     /* ── Sidebar ── */
     .sidebar {
       width: 220px;
-      background: #fffcf8;
-      border-right: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border-right: 1px solid var(--sa-border);
       display: flex;
       flex-direction: column;
       padding: 2rem 0;
@@ -38,20 +40,20 @@
 
     .sidebar-brand {
       padding: 0 1.5rem 1.5rem;
-      border-bottom: 1px solid #e6ddd0;
+      border-bottom: 1px solid var(--sa-border);
       margin-bottom: 1rem;
     }
 
     .sidebar-brand h1 {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #8b2500;
+      color: var(--sa-primary);
       letter-spacing: 0.08em;
     }
 
     .sidebar-brand p {
       font-size: 0.7rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       letter-spacing: 0.1em;
       margin-top: 0.15rem;
     }
@@ -66,7 +68,7 @@
       align-items: center;
       gap: 0.6rem;
       padding: 0.5rem 0.75rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       text-decoration: none;
       font-size: 0.85rem;
       border-radius: 4px;
@@ -77,22 +79,22 @@
       width: 1rem;
       text-align: center;
       font-size: 0.75rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     .sidebar nav a:hover {
-      background: #efe8df;
-      color: #3c3740;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text);
     }
 
     .sidebar nav a.active {
-      background: #f0e6d8;
-      color: #8b2500;
+      background: var(--sa-border-light);
+      color: var(--sa-primary);
       font-weight: 600;
     }
 
     .sidebar nav a.active i {
-      color: #8b2500;
+      color: var(--sa-primary);
     }
 
     .sidebar-section {
@@ -104,7 +106,7 @@
       font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.12em;
-      color: #b8a99c;
+      color: var(--sa-icon);
       padding: 0 0.75rem;
       margin-bottom: 0.4rem;
     }
@@ -112,7 +114,7 @@
     .sidebar-footer {
       padding: 0.75rem;
       margin-top: auto;
-      border-top: 1px solid #e6ddd0;
+      border-top: 1px solid var(--sa-border);
     }
 
     .sidebar-footer a {
@@ -120,15 +122,15 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.4rem 0.75rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       text-decoration: none;
       font-size: 0.75rem;
       border-radius: 4px;
     }
 
     .sidebar-footer a:hover {
-      background: #efe8df;
-      color: #3c3740;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text);
     }
 
     /* ── Main ── */
@@ -143,8 +145,8 @@
     /* ── Page Header ── */
     .page-header {
       padding: 1.25rem 2rem;
-      border-bottom: 1px solid #e6ddd0;
-      background: #f7f3ee;
+      border-bottom: 1px solid var(--sa-border);
+      background: var(--sa-bg);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -154,13 +156,13 @@
     .page-header h2 {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #3c3740;
+      color: var(--sa-text);
       letter-spacing: 0.04em;
     }
 
     .page-header .meta {
       font-size: 0.8rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
     }
 
     .page-header .meta span {
@@ -178,12 +180,12 @@
     }
 
     .header-right .search-box input {
-      background: #fffcf8;
-      border: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
       border-radius: 4px;
       padding: 0.4rem 0.75rem 0.4rem 2rem;
       font-size: 0.78rem;
-      color: #3c3740;
+      color: var(--sa-text);
       font-family: inherit;
       width: 200px;
       outline: none;
@@ -191,11 +193,11 @@
     }
 
     .header-right .search-box input:focus {
-      border-color: #cbb7a4;
+      border-color: var(--sa-border-dark);
     }
 
     .header-right .search-box input::placeholder {
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     .header-right .search-box i {
@@ -204,7 +206,7 @@
       top: 50%;
       transform: translateY(-50%);
       font-size: 0.7rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     /* ── Toolbar ── */
@@ -213,8 +215,8 @@
       align-items: center;
       gap: 0.4rem;
       padding: 0.5rem 2rem;
-      background: #fffcf8;
-      border-bottom: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border-bottom: 1px solid var(--sa-border);
       flex-shrink: 0;
     }
 
@@ -227,7 +229,7 @@
     .toolbar .btn-group + .btn-group {
       margin-left: 0.75rem;
       padding-left: 0.75rem;
-      border-left: 1px solid #e6ddd0;
+      border-left: 1px solid var(--sa-border);
     }
 
     .toolbar .btn {
@@ -239,7 +241,7 @@
       border: 1px solid transparent;
       border-radius: 4px;
       font-size: 0.72rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       cursor: pointer;
       font-family: inherit;
       transition: background 0.12s, border-color 0.12s;
@@ -247,22 +249,22 @@
 
     .toolbar .btn i {
       font-size: 0.65rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     .toolbar .btn:hover {
-      background: #efe8df;
-      border-color: #e6ddd0;
+      background: var(--sa-surface-hover);
+      border-color: var(--sa-border);
     }
 
     .toolbar .btn:active {
-      background: #e6ddd0;
+      background: var(--sa-border);
     }
 
     .toolbar .legend-sep {
       height: 1.2rem;
       width: 1px;
-      background: #e6ddd0;
+      background: var(--sa-border);
       margin: 0 0.5rem;
     }
 
@@ -272,7 +274,7 @@
       gap: 0.75rem;
       margin-left: auto;
       font-size: 0.7rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
     }
 
     .toolbar .legend-item {
@@ -285,20 +287,20 @@
       width: 10px;
       height: 10px;
       border-radius: 2px;
-      border: 1px solid #d6c9bc;
+      border: 1px solid var(--sa-border-mid);
     }
 
-    .toolbar .legend-dot.male { background: #d0dae8; border-color: #a0b4cc; }
-    .toolbar .legend-dot.female { background: #f0d8da; border-color: #d4a0a6; }
-    .toolbar .legend-dot.root { background: transparent; border-color: #8b2500; border-width: 2px; }
-    .toolbar .legend-dot.adopted { background: transparent; border-color: #b8a99c; border-style: dashed; }
+    .toolbar .legend-dot.male { background: var(--sa-chart-male); border-color: var(--sa-chart-male-deep); }
+    .toolbar .legend-dot.female { background: var(--sa-chart-female); border-color: var(--sa-chart-female-deep); }
+    .toolbar .legend-dot.root { background: transparent; border-color: var(--sa-primary); border-width: 2px; }
+    .toolbar .legend-dot.adopted { background: transparent; border-color: var(--sa-icon); border-style: dashed; }
 
     /* ── Tree Container ── */
     .tree-container {
       flex: 1;
       position: relative;
       overflow: hidden;
-      background: #f7f3ee;
+      background: var(--sa-bg);
       min-height: 300px;
     }
 
@@ -319,13 +321,13 @@
     }
 
     .node-card:hover .card-rect {
-      stroke: #8b2500 !important;
+      stroke: var(--sa-primary) !important;
       stroke-width: 1.5;
     }
 
     .node-card .card-rect {
-      fill: #fffcf8;
-      stroke: #e6ddd0;
+      fill: var(--sa-surface);
+      stroke: var(--sa-border);
       stroke-width: 1;
       rx: 6;
       ry: 6;
@@ -333,15 +335,15 @@
     }
 
     .node-card .card-rect.male {
-      stroke: #d0dae8;
+      stroke: var(--sa-chart-male);
     }
 
     .node-card .card-rect.female {
-      stroke: #f0d8da;
+      stroke: var(--sa-chart-female);
     }
 
     .node-card .card-rect.root {
-      stroke: #8b2500;
+      stroke: var(--sa-primary);
       stroke-width: 2;
     }
 
@@ -350,14 +352,14 @@
     }
 
     .node-card .name-text {
-      fill: #3c3740;
+      fill: var(--sa-text);
       font-size: 12px;
       font-weight: 600;
       font-family: inherit;
     }
 
     .node-card .life-text {
-      fill: #a0938a;
+      fill: var(--sa-text-muted);
       font-size: 10px;
       font-family: inherit;
     }
@@ -368,13 +370,13 @@
     }
 
     .node-card .order-tag rect {
-      fill: #f0e6d8;
+      fill: var(--sa-border-light);
       rx: 3;
       ry: 3;
     }
 
     .node-card .order-tag text {
-      fill: #6b5e55;
+      fill: var(--sa-text-secondary);
       font-size: 9px;
       font-family: inherit;
     }
@@ -382,14 +384,14 @@
     /* ── Tree Links ── */
     .tree-link {
       fill: none;
-      stroke: #d6c9bc;
+      stroke: var(--sa-border-mid);
       stroke-width: 1.5;
     }
 
     /* ── Spouse Link ── */
     .spouse-link {
       fill: none;
-      stroke: #b8a99c;
+      stroke: var(--sa-icon);
       stroke-width: 1;
       stroke-dasharray: 3 2;
     }
@@ -410,8 +412,8 @@
       right: 0;
       width: 320px;
       height: 100%;
-      background: #fffcf8;
-      border-left: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border-left: 1px solid var(--sa-border);
       transform: translateX(100%);
       transition: transform 0.25s ease;
       z-index: 100;
@@ -429,20 +431,20 @@
       align-items: center;
       justify-content: space-between;
       padding: 1rem 1.25rem;
-      border-bottom: 1px solid #e6ddd0;
+      border-bottom: 1px solid var(--sa-border);
     }
 
     .detail-panel .panel-header h3 {
       font-size: 1rem;
       font-weight: 700;
-      color: #3c3740;
+      color: var(--sa-text);
     }
 
     .detail-panel .panel-close {
       background: none;
       border: none;
       font-size: 1rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
       cursor: pointer;
       padding: 0.25rem;
       border-radius: 4px;
@@ -450,8 +452,8 @@
     }
 
     .detail-panel .panel-close:hover {
-      background: #efe8df;
-      color: #6b5e55;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text-secondary);
     }
 
     .detail-panel .panel-body {
@@ -467,27 +469,27 @@
     }
 
     .detail-panel .detail-grid .label {
-      color: #a0938a;
+      color: var(--sa-text-muted);
       font-size: 0.72rem;
     }
 
     .detail-panel .detail-grid .value {
-      color: #3c3740;
+      color: var(--sa-text);
     }
 
     .detail-panel .detail-grid .value .id-tag {
       font-size: 0.65rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
       font-family: monospace;
     }
 
     .detail-panel .detail-grid .value .tag {
       display: inline-block;
       padding: 0.1rem 0.4rem;
-      background: #f0e6d8;
+      background: var(--sa-border-light);
       border-radius: 3px;
       font-size: 0.7rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       margin-right: 0.3rem;
     }
 
@@ -498,10 +500,10 @@
     .detail-panel .relation-section h4 {
       font-size: 0.78rem;
       font-weight: 600;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       margin-bottom: 0.5rem;
       padding-bottom: 0.25rem;
-      border-bottom: 1px solid #f0e6d8;
+      border-bottom: 1px solid var(--sa-border-light);
     }
 
     .detail-panel .relation-list {
@@ -511,7 +513,7 @@
     .detail-panel .relation-list li {
       padding: 0.3rem 0;
       font-size: 0.78rem;
-      color: #3c3740;
+      color: var(--sa-text);
       display: flex;
       align-items: center;
       gap: 0.4rem;
@@ -519,15 +521,15 @@
 
     .detail-panel .relation-list li .rel-type {
       font-size: 0.65rem;
-      color: #a0938a;
-      background: #f7f3ee;
+      color: var(--sa-text-muted);
+      background: var(--sa-bg);
       padding: 0.05rem 0.35rem;
       border-radius: 3px;
     }
 
     .detail-panel .no-rel {
       font-size: 0.72rem;
-      color: #d6c9bc;
+      color: var(--sa-border-mid);
       font-style: italic;
     }
 
@@ -557,7 +559,7 @@
     }
 
     .shimmer {
-      background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+      background: linear-gradient(90deg, var(--sa-border-light) 25%, var(--sa-bg) 50%, var(--sa-border-light) 75%);
       background-size: 200% 100%;
       animation: shimmer 1.5s ease-in-out infinite;
       border-radius: 4px;
@@ -604,25 +606,25 @@
       justify-content: center;
       text-align: center;
       padding: 3rem 1.5rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
     }
 
     .empty-state i {
       font-size: 2.5rem;
-      color: #d6c9bc;
+      color: var(--sa-border-mid);
       margin-bottom: 0.75rem;
     }
 
     .empty-state h3 {
       font-size: 1rem;
       font-weight: 600;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       margin-bottom: 0.3rem;
     }
 
     .empty-state p {
       font-size: 0.8rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     /* ── Error state ── */
@@ -635,34 +637,9 @@
       padding: 2rem;
     }
 
-    .error-banner {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.75rem;
-      padding: 1rem 1.25rem;
-      background: #fdf0ee;
-      border: 1px solid #dcc0bc;
-      border-radius: 6px;
-      max-width: 480px;
-    }
 
-    .error-banner i {
-      font-size: 1rem;
-      color: #b83a30;
-      margin-top: 0.1rem;
-    }
 
-    .error-banner h4 {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: #b83a30;
-      margin-bottom: 0.15rem;
-    }
 
-    .error-banner p {
-      font-size: 0.78rem;
-      color: #8b5a50;
-    }
 
     /* ── Mobile ── */
     .mobile-header {
@@ -685,8 +662,8 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.75rem 1rem;
-        background: #fffcf8;
-        border-bottom: 1px solid #e6ddd0;
+        background: var(--sa-surface);
+        border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
 
@@ -695,14 +672,14 @@
         border: none;
         font-size: 1.2rem;
         cursor: pointer;
-        color: #6b5e55;
+        color: var(--sa-text-secondary);
         padding: 0.25rem;
       }
 
       .mobile-header span {
         font-size: 0.9rem;
         font-weight: 600;
-        color: #8b2500;
+        color: var(--sa-primary);
       }
     }
 
@@ -792,12 +769,12 @@
 
         <div class="toolbar">
           <div class="btn-group">
-            <button class="btn" id="zoom-in" title="放大"><i class="fa-solid fa-plus"></i> 放大</button>
-            <button class="btn" id="zoom-out" title="缩小"><i class="fa-solid fa-minus"></i> 缩小</button>
-            <button class="btn" id="zoom-fit" title="适合窗口"><i class="fa-solid fa-expand"></i> 适合</button>
+            <button class="sa-btn" id="zoom-in" title="放大"><i class="fa-solid fa-plus"></i> 放大</button>
+            <button class="sa-btn" id="zoom-out" title="缩小"><i class="fa-solid fa-minus"></i> 缩小</button>
+            <button class="sa-btn" id="zoom-fit" title="适合窗口"><i class="fa-solid fa-expand"></i> 适合</button>
           </div>
           <div class="btn-group">
-            <button class="btn" id="export-btn" title="导出"><i class="fa-solid fa-download"></i> 导出</button>
+            <button class="sa-btn" id="export-btn" title="导出"><i class="fa-solid fa-download"></i> 导出</button>
           </div>
           <div class="legend">
             <div class="legend-item"><span class="legend-dot male"></span> 男</div>
@@ -863,7 +840,7 @@
       <!-- ═══ Error State ═══ -->
       <div class="state-error">
         <div class="error-state">
-          <div class="error-banner">
+          <div class="sa-error-banner">
             <i class="fa-solid fa-circle-exclamation"></i>
             <div>
               <h4>数据加载错误</h4>

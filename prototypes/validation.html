@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>校验 — 样例</title>
   <link rel="spec-anchor-spec" href="/docs/topics/pipeline/00-index" />
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
     }
@@ -26,8 +28,8 @@
 
     .sidebar {
       width: 220px;
-      background: #fffcf8;
-      border-right: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border-right: 1px solid var(--sa-border);
       display: flex;
       flex-direction: column;
       padding: 2rem 0;
@@ -36,20 +38,20 @@
 
     .sidebar-brand {
       padding: 0 1.5rem 1.5rem;
-      border-bottom: 1px solid #e6ddd0;
+      border-bottom: 1px solid var(--sa-border);
       margin-bottom: 1rem;
     }
 
     .sidebar-brand h1 {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #8b2500;
+      color: var(--sa-primary);
       letter-spacing: 0.08em;
     }
 
     .sidebar-brand p {
       font-size: 0.7rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       letter-spacing: 0.1em;
       margin-top: 0.15rem;
     }
@@ -64,7 +66,7 @@
       align-items: center;
       gap: 0.6rem;
       padding: 0.5rem 0.75rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       text-decoration: none;
       font-size: 0.85rem;
       border-radius: 4px;
@@ -75,22 +77,22 @@
       width: 1rem;
       text-align: center;
       font-size: 0.75rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     .sidebar nav a:hover {
-      background: #efe8df;
-      color: #3c3740;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text);
     }
 
     .sidebar nav a.active {
-      background: #f0e6d8;
-      color: #8b2500;
+      background: var(--sa-border-light);
+      color: var(--sa-primary);
       font-weight: 600;
     }
 
     .sidebar nav a.active i {
-      color: #8b2500;
+      color: var(--sa-primary);
     }
 
     .sidebar-section {
@@ -102,7 +104,7 @@
       font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.12em;
-      color: #b8a99c;
+      color: var(--sa-icon);
       padding: 0 0.75rem;
       margin-bottom: 0.4rem;
     }
@@ -110,7 +112,7 @@
     .sidebar-footer {
       padding: 0.75rem;
       margin-top: auto;
-      border-top: 1px solid #e6ddd0;
+      border-top: 1px solid var(--sa-border);
     }
 
     .sidebar-footer a {
@@ -118,15 +120,15 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.4rem 0.75rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       text-decoration: none;
       font-size: 0.75rem;
       border-radius: 4px;
     }
 
     .sidebar-footer a:hover {
-      background: #efe8df;
-      color: #3c3740;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text);
     }
 
     /* ── Main ── */
@@ -144,13 +146,13 @@
     .page-header h2 {
       font-size: 1.5rem;
       font-weight: 700;
-      color: #3c3740;
+      color: var(--sa-text);
       letter-spacing: 0.04em;
     }
 
     .page-header .meta {
       font-size: 0.8rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       margin-top: 0.2rem;
     }
 
@@ -163,41 +165,11 @@
       margin-bottom: 1.5rem;
     }
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.55rem 1.2rem;
-      background: #fffcf8;
-      border: 1px solid #e6ddd0;
-      border-radius: 6px;
-      font-family: inherit;
-      font-size: 0.85rem;
-      color: #6b5e55;
-      cursor: default;
-      transition: border-color 0.15s;
-    }
 
-    .btn:hover {
-      border-color: #cbb7a4;
-    }
 
-    .btn-primary {
-      background: #8b2500;
-      border-color: #8b2500;
-      color: #fffcf8;
-    }
 
-    .btn-primary:hover {
-      background: #a02e00;
-      border-color: #a02e00;
-    }
 
-    .btn-primary i {
-      color: #fffcf8;
-    }
-
-    .btn .fa-spinner {
+.sa-btn .fa-spinner {
       animation: spin 1.2s linear infinite;
     }
 
@@ -207,14 +179,14 @@
 
     .toolbar .last-run {
       font-size: 0.75rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     /* ── Validation Level Cards ── */
 
     .level-card {
-      background: #fffcf8;
-      border: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
       border-radius: 6px;
       padding: 1.25rem 1.5rem;
       margin-bottom: 1rem;
@@ -222,7 +194,7 @@
     }
 
     .level-card:hover {
-      border-color: #cbb7a4;
+      border-color: var(--sa-border-dark);
     }
 
     .level-card .level-head {
@@ -234,7 +206,7 @@
     .level-card .level-head .level-label {
       font-size: 0.85rem;
       font-weight: 600;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
     }
 
     .level-card .level-head .level-status {
@@ -252,34 +224,21 @@
       font-weight: 600;
     }
 
-    .badge-pass {
-      background: #f0f7ee;
-      color: #3c6b3a;
-    }
 
-    .badge-warn {
-      background: #fcf6e8;
-      color: #7a6838;
-    }
 
-    .badge-fail {
-      background: #fdf0ee;
-      color: #8b3a30;
-    }
-
-    .level-card .level-head .status-icon {
+.level-card .level-head .status-icon {
       font-size: 0.85rem;
     }
 
-    .status-icon.pass { color: #4a8c4a; }
-    .status-icon.warn { color: #b89a30; }
+    .status-icon.pass { color: var(--sa-success); }
+    .status-icon.warn { color: var(--sa-warning); }
 
     .level-card .level-detail {
       margin-top: 0.6rem;
       padding-top: 0.6rem;
-      border-top: 1px solid #f0e6d8;
+      border-top: 1px solid var(--sa-border-light);
       font-size: 0.8rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
     }
 
     .level-card .level-detail ul {
@@ -292,7 +251,7 @@
       align-items: flex-start;
       gap: 0.5rem;
       padding: 0.4rem 0;
-      border-bottom: 1px solid #f5efe6;
+      border-bottom: 1px solid var(--sa-border-light);
     }
 
     .level-card .level-detail li:last-child {
@@ -303,16 +262,16 @@
       font-size: 0.65rem;
       display: inline-block;
       padding: 0.05rem 0.35rem;
-      background: #f0e6d8;
+      background: var(--sa-border-light);
       border-radius: 3px;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       font-family: "SF Mono", "Consolas", "Menlo", monospace;
       margin-right: 0.35rem;
       flex-shrink: 0;
     }
 
     .level-card .level-detail .warn-icon {
-      color: #b89a30;
+      color: var(--sa-warning);
       font-size: 0.7rem;
       margin-top: 0.2rem;
       flex-shrink: 0;
@@ -322,7 +281,7 @@
 
     .separator {
       height: 1px;
-      background: #e6ddd0;
+      background: var(--sa-border);
       margin: 1.5rem 0;
     }
 
@@ -336,8 +295,8 @@
 
     .summary-item {
       flex: 1;
-      background: #fffcf8;
-      border: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
       border-radius: 6px;
       padding: 0.8rem 1rem;
       text-align: center;
@@ -346,14 +305,14 @@
     .summary-item .num {
       font-size: 1.75rem;
       font-weight: 700;
-      color: #8b2500;
+      color: var(--sa-primary);
       line-height: 1.2;
       font-feature-settings: "tnum";
     }
 
     .summary-item .label {
       font-size: 0.75rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       margin-top: 0.1rem;
     }
 
@@ -372,9 +331,9 @@
   padding: 3rem 1.5rem;
 }
 
-.empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; display:block; }
-.empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
-.empty-state p { font-size: 0.8rem; color: #b8a99c; }
+.empty-state i { font-size: 2rem; color: var(--sa-border-mid); margin-bottom: 0.75rem; display:block; }
+.empty-state h3 { font-size: 1rem; font-weight: 600; color: var(--sa-text-secondary); margin-bottom: 0.3rem; }
+.empty-state p { font-size: 0.8rem; color: var(--sa-icon); }
 
 /* Loading overlay */
 .loading-overlay {
@@ -386,8 +345,8 @@
   display: inline-block;
   width: 1.5rem;
   height: 1.5rem;
-  border: 2px solid #e6ddd0;
-  border-top-color: #8b2500;
+  border: 2px solid var(--sa-border);
+  border-top-color: var(--sa-primary);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
   margin-bottom: 0.75rem;
@@ -395,9 +354,9 @@
 
 @keyframes spin { to { transform: rotate(360deg); } }
 
-.loading-overlay p { font-size: 0.85rem; color: #6b5e55; }
+.loading-overlay p { font-size: 0.85rem; color: var(--sa-text-secondary); }
 
-.summary-item.loading .num { color: #d6c9bc; }
+.summary-item.loading .num { color: var(--sa-border-mid); }
 
 
     /* ── Mobile ── */
@@ -416,8 +375,8 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.75rem 1rem;
-        background: #fffcf8;
-        border-bottom: 1px solid #e6ddd0;
+        background: var(--sa-surface);
+        border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
 
@@ -426,14 +385,14 @@
         border: none;
         font-size: 1.2rem;
         cursor: pointer;
-        color: #6b5e55;
+        color: var(--sa-text-secondary);
         padding: 0.25rem;
       }
 
       .mobile-header span {
         font-size: 0.9rem;
         font-weight: 600;
-        color: #8b2500;
+        color: var(--sa-primary);
       }
     }
   </style>
@@ -504,15 +463,15 @@
           <div class="summary-item"><div class="num" id="statError">0</div><div class="label">错误</div></div>
         </div>
         <div class="toolbar">
-          <span class="btn btn-primary" id="runBtn" onclick="runValidation()">
+          <span class="sa-btn sa-btn--primary" id="runBtn" onclick="runValidation()">
             <i class="fa-solid fa-play" id="runIcon"></i> <span id="runLabel">运行校验</span>
           </span>
           <span class="last-run" id="lastRun">尚未运行校验</span>
         </div>
         <div id="levelCards">
-          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L1 项目结构</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">3 项</span></span></div><div class="level-detail"><ul><li><span class="file-ref">genealogy.yaml</span> 配置文件存在且可读</li><li><span class="file-ref">gen01_* … gen05_*</span> 世代目录齐全（5 个世代，编号连续）</li><li><span class="file-ref">persons.toml</span> 每个世代目录均含族人数据文件</li></ul></div></div>
-          <div class="level-card"><div class="level-head"><span class="status-icon warn"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="level-label">L2 数据完整性</span><span class="level-status"><span class="badge badge-warn">1 项警告</span></span></div><div class="level-detail"><ul><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 所有族人 ID 格式有效且无重复</li><li><i class="fa-solid fa-circle-check pass" style="color:#4a8c4a;font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 姓名字段均已填写，性别值合法</li><li><span class="warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> <code style="font-size:0.75rem;color:#6b5e55;">gen04_zhangshifang_004</code> 出生年份不合理（超出世代对应区间） <span class="file-ref" style="margin-left:auto;">警告</span></li></ul></div></div>
-          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L3 关系一致性</span><span class="level-status"><span class="badge badge-pass">通过</span><span style="font-size:0.7rem;color:#a0938a;">0 项错误</span></span></div><div class="level-detail"><ul><li><span class="file-ref">亲子关系</span> 所有父子引用均指向存在的族人</li><li><span class="file-ref">配偶关系</span> 双方人物引用有效</li><li><span class="file-ref">孤儿记录</span> 无未关联关系的族人（gen01 始祖豁免）</li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L1 项目结构</span><span class="level-status"><span class="sa-badge sa-badge--success">通过</span><span style="font-size:0.7rem;color:#a0938a;">3 项</span></span></div><div class="level-detail"><ul><li><span class="file-ref">genealogy.yaml</span> 配置文件存在且可读</li><li><span class="file-ref">gen01_* … gen05_*</span> 世代目录齐全（5 个世代，编号连续）</li><li><span class="file-ref">persons.toml</span> 每个世代目录均含族人数据文件</li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon warn"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="level-label">L2 数据完整性</span><span class="level-status"><span class="sa-badge sa-badge--warning">1 项警告</span></span></div><div class="level-detail"><ul><li><i class="fa-solid fa-circle-check pass" style="color:var(--sa-success);font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 所有族人 ID 格式有效且无重复</li><li><i class="fa-solid fa-circle-check pass" style="color:var(--sa-success);font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 姓名字段均已填写，性别值合法</li><li><span class="warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> <code style="font-size:0.75rem;color:#6b5e55;">gen04_zhangshifang_004</code> 出生年份不合理（超出世代对应区间） <span class="file-ref" style="margin-left:auto;">警告</span></li></ul></div></div>
+          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L3 关系一致性</span><span class="level-status"><span class="sa-badge sa-badge--success">通过</span><span style="font-size:0.7rem;color:#a0938a;">0 项错误</span></span></div><div class="level-detail"><ul><li><span class="file-ref">亲子关系</span> 所有父子引用均指向存在的族人</li><li><span class="file-ref">配偶关系</span> 双方人物引用有效</li><li><span class="file-ref">孤儿记录</span> 无未关联关系的族人（gen01 始祖豁免）</li></ul></div></div>
         </div>
       </div>
       <div class="state-empty">
@@ -529,7 +488,7 @@
           <div class="summary-item loading"><div class="num">—</div><div class="label">告警</div></div>
           <div class="summary-item loading"><div class="num">—</div><div class="label">错误</div></div>
         </div>
-        <div class="toolbar"><span class="btn btn-primary"><i class="fa-solid fa-spinner fa-spin"></i> 校验中…</span></div>
+        <div class="toolbar"><span class="sa-btn sa-btn--primary"><i class="fa-solid fa-spinner fa-spin"></i> 校验中…</span></div>
         <div class="loading-overlay"><div class="spinner"></div><p>正在检查项目结构与数据一致性…</p></div>
       </div>
     </main>

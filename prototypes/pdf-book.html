@@ -3,22 +3,24 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>PDF 书册预览 — 样例</title>
   <link rel="spec-anchor-spec" href="/docs/topics/artifacts/00-index" />
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     /* ── 工作台：模拟浏览器外框，区分于纸张 ── */
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", Georgia, serif;
       background: #e9e2d8;
-      color: #3c3740;
+      color: var(--sa-text);
       padding-bottom: 4rem;
     }
 
     .toolbar {
-      background: #fffcf8;
-      border-bottom: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border-bottom: 1px solid var(--sa-border);
       padding: 1.25rem 2rem;
       display: flex;
       align-items: flex-end;
@@ -26,15 +28,15 @@
       gap: 1rem;
       flex-wrap: wrap;
     }
-    .toolbar h1 { font-size: 1.25rem; font-weight: 700; color: #3c3740; letter-spacing: 0.04em; }
-    .toolbar h1 i { color: #8b2500; margin-right: 0.5rem; font-size: 1rem; }
-    .toolbar .sub { font-size: 0.8rem; color: #a0938a; margin-top: 0.15rem; }
+    .toolbar h1 { font-size: 1.25rem; font-weight: 700; color: var(--sa-text); letter-spacing: 0.04em; }
+    .toolbar h1 i { color: var(--sa-primary); margin-right: 0.5rem; font-size: 1rem; }
+    .toolbar .sub { font-size: 0.8rem; color: var(--sa-text-muted); margin-top: 0.15rem; }
     .toolbar .badges { display: flex; gap: 0.5rem; }
     .badge {
-      padding: 0.25rem 0.7rem; background: #f0e6d8; border: 1px solid #e6ddd0;
-      border-radius: 4px; font-size: 0.75rem; color: #6b5e55;
+      padding: 0.25rem 0.7rem; background: var(--sa-border-light); border: 1px solid var(--sa-border);
+      border-radius: 4px; font-size: 0.75rem; color: var(--sa-text-secondary);
     }
-    .badge i { color: #8b2500; margin-right: 0.3rem; font-size: 0.7rem; }
+    .badge i { color: var(--sa-primary); margin-right: 0.3rem; font-size: 0.7rem; }
 
     .stage { padding: 2rem 1.5rem 0; }
 
@@ -45,12 +47,12 @@
       margin: 0 auto 2.5rem;
       background: #ffffff;
       padding: 51px 51px;   /* ≈ 18mm @96dpi */
-      border: 1px solid #d6c9bc;
+      border: 1px solid var(--sa-border-mid);
       position: relative;
     }
     .sheet .page-mark {
       position: absolute; bottom: 22px; right: 30px;
-      font-size: 0.7rem; color: #cbb7a4; letter-spacing: 0.08em;
+      font-size: 0.7rem; color: var(--sa-border-dark); letter-spacing: 0.08em;
     }
 
     /* ══ 以下复刻 renderer/src/pdf.tsx 的打印样式（A4 版式） ══ */
@@ -62,9 +64,9 @@
       display: flex; flex-direction: column;
       align-items: center; justify-content: center;
       text-align: center;
-      border-bottom: 1px dashed #e6ddd0;
+      border-bottom: 1px dashed var(--sa-border);
     }
-    .cover .brand { font-size: 10pt; letter-spacing: 0.2em; color: #8b2500; }
+    .cover .brand { font-size: 10pt; letter-spacing: 0.2em; color: var(--sa-primary); }
     .cover h1 { font-size: 40pt; font-weight: 700; color: #2b2b2b; margin: 24px 0 8px; }
     .cover .desc { font-size: 12pt; color: #666; max-width: 60%; }
     .cover .meta { margin-top: 40px; font-size: 12pt; color: #444; }

@@ -5,6 +5,9 @@
  */
 
 :root {
+  /* 浅色主题声明：告知浏览器勿在自动深色模式下反相本页（宣纸浅底为设计本色） */
+  color-scheme: light;
+
   /* ── 色板 ── */
   --sa-bg:                #f7f3ee;   /* 宣纸底 */
   --sa-surface:           #fffcf8;   /* 面板白 */
@@ -21,7 +24,33 @@
   --sa-primary:           #8b2500;   /* 朱红（强调/印章） */
   --sa-primary-hover:     #c63f17;   /* 淡朱（hover） */
   --sa-primary-contrast:  #fffcf8;   /* 朱红上的文字色 */
-  --sa-danger:            #b91c1c;   /* 危险 */
+  --sa-primary-active:    #6e1d00;   /* 深朱（按下瞬间） */
+  --sa-surface-hover:     #efe8df;   /* 面板 hover 底（侧栏/次按钮按下） */
+  --sa-disabled-bg:       #f0e6d8;   /* 禁用底 */
+  --sa-disabled-text:     #d6c9bc;   /* 禁用文字/图标 */
+  --sa-focus-ring:        rgba(139, 37, 0, 0.12);  /* 焦点环（2px） */
+
+  /* ── 状态色（UI 通用 · pass/warn/error） ── */
+  --sa-success:           #4a8c4a;   /* 通过/成功 */
+  --sa-warning:           #b89a30;   /* 警告 */
+  --sa-danger:            #b83a30;   /* 错误/危险（暖调，统一用此色） */
+  --sa-success-soft:      #f0f7ee;   /* 通过浅底 */
+  --sa-success-border:    #d4e6cc;   /* 通过浅边框 */
+  --sa-success-text:      #3c6b3a;   /* 通过文字 */
+  --sa-warning-soft:      #fcf6e8;   /* 警告浅底 */
+  --sa-warning-border:    #e6dbbc;   /* 警告浅边框 */
+  --sa-warning-text:      #7a6838;   /* 警告文字 */
+  --sa-danger-soft:       #fdf0ee;   /* 错误浅底 */
+  --sa-danger-border:     #dcc0bc;   /* 错误浅边框 */
+  --sa-danger-text:       #8b5a50;   /* 错误说明文字 */
+
+  /* ── 数据分类色（图表/世系图专用，勿用于 UI 状态） ── */
+  --sa-chart-male:        #d0dae8;   /* 世系图 · 男 */
+  --sa-chart-male-deep:   #a0b4cc;
+  --sa-chart-female:      #f0d8da;   /* 世系图 · 女 */
+  --sa-chart-female-deep: #d4a0a6;
+  --sa-gender-male:       #3c6b8a;   /* 性别标识 · 男（表格文字） */
+  --sa-gender-female:     #b85a6a;   /* 性别标识 · 女（表格文字） */
 
   /* ── 字体 ── */
   --sa-font: "Noto Serif SC", "Source Han Serif SC",
@@ -139,7 +168,7 @@ body {
 }
 
 .sa-nav-item:hover {
-  background: #efe8df;
+  background: var(--sa-surface-hover);
 }
 
 .sa-nav-item.active {
@@ -183,6 +212,11 @@ body {
   border-color: var(--sa-primary-hover);
 }
 
+.sa-btn--primary:active {
+  background: var(--sa-primary-active);
+  border-color: var(--sa-primary-active);
+}
+
 .sa-btn--ghost {
   background: transparent;
   border-color: transparent;
@@ -192,6 +226,38 @@ body {
 .sa-btn--ghost:hover {
   background: var(--sa-border-light);
   color: var(--sa-text);
+}
+
+/* ── 危险按钮（朱红字 + 边框；hover 浅红底） ── */
+.sa-btn--danger {
+  color: var(--sa-danger);
+  border-color: var(--sa-border);
+}
+.sa-btn--danger:hover {
+  background: var(--sa-danger-soft);
+  border-color: var(--sa-danger-border);
+  color: var(--sa-danger);
+}
+.sa-btn--danger i { color: var(--sa-danger); }
+
+/* ── 小按钮（列表行内操作） ── */
+.sa-btn--sm {
+  min-height: 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.7rem;
+}
+
+.sa-btn:disabled {
+  background: var(--sa-disabled-bg);
+  border-color: var(--sa-border);
+  color: var(--sa-disabled-text);
+  cursor: not-allowed;
+}
+
+.sa-btn:focus-visible,
+.sa-nav-item:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--sa-focus-ring);
 }
 
 /* ── 表单字段 ── */
@@ -227,7 +293,7 @@ body {
 .sa-field textarea:focus {
   outline: none;
   border-color: var(--sa-primary);
-  box-shadow: 0 0 0 2px rgba(139, 37, 0, 0.12);
+  box-shadow: 0 0 0 2px var(--sa-focus-ring);
 }
 
 /* ── 世代串接条 ── */
@@ -277,3 +343,32 @@ body {
   color: var(--sa-text-muted);
   white-space: nowrap;
 }
+
+/* ── 状态徽标 ── */
+.sa-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-4xs);
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+}
+.sa-badge--success { background: var(--sa-success-soft); color: var(--sa-success-text); }
+.sa-badge--warning { background: var(--sa-warning-soft); color: var(--sa-warning-text); }
+.sa-badge--danger  { background: var(--sa-danger-soft);  color: var(--sa-danger-text); }
+
+/* ── 错误横幅（报错 = 发生了什么 + 怎么办） ── */
+.sa-error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-sm);
+  padding: 0.8rem 1rem;
+  background: var(--sa-danger-soft);
+  border: 1px solid var(--sa-danger-border);
+  border-radius: var(--sa-radius);
+}
+.sa-error-banner i { color: var(--sa-danger); margin-top: 0.1rem; }
+.sa-error-banner h4 { margin: 0 0 0.15rem; font-size: var(--sa-text-base); font-weight: 600; color: var(--sa-danger); }
+.sa-error-banner p { margin: 0; font-size: 0.75rem; color: var(--sa-danger-text); }

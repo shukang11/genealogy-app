@@ -3,15 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>样例 — 编辑</title>
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
     }
@@ -21,47 +23,47 @@
     /* ── Sidebar ── */
 
     .sidebar {
-      width: 220px; background: #fffcf8; border-right: 1px solid #e6ddd0;
+      width: 220px; background: var(--sa-surface); border-right: 1px solid var(--sa-border);
       display: flex; flex-direction: column; padding: 2rem 0; flex-shrink: 0;
     }
 
-    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid #e6ddd0; margin-bottom: 1rem; }
+    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid var(--sa-border); margin-bottom: 1rem; }
 
-    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: #8b2500; letter-spacing: 0.08em; }
+    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.08em; }
 
-    .sidebar-brand p { font-size: 0.7rem; color: #a0938a; letter-spacing: 0.1em; margin-top: 0.15rem; }
+    .sidebar-brand p { font-size: 0.7rem; color: var(--sa-text-muted); letter-spacing: 0.1em; margin-top: 0.15rem; }
 
     .sidebar nav { flex: 1; padding: 0 0.75rem; }
 
     .sidebar nav a {
       display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem;
-      color: #6b5e55; text-decoration: none; font-size: 0.85rem;
+      color: var(--sa-text-secondary); text-decoration: none; font-size: 0.85rem;
       border-radius: 4px; transition: background 0.15s, color 0.15s;
     }
 
-    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: #b8a99c; }
+    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: var(--sa-icon); }
 
-    .sidebar nav a:hover { background: #efe8df; color: #3c3740; }
+    .sidebar nav a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
-    .sidebar nav a.active { background: #f0e6d8; color: #8b2500; font-weight: 600; }
+    .sidebar nav a.active { background: var(--sa-border-light); color: var(--sa-primary); font-weight: 600; }
 
-    .sidebar nav a.active i { color: #8b2500; }
+    .sidebar nav a.active i { color: var(--sa-primary); }
 
     .sidebar-section { margin-top: 1.5rem; padding: 0 0.75rem; }
 
     .sidebar-section .label {
       font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
-      color: #b8a99c; padding: 0 0.75rem; margin-bottom: 0.4rem;
+      color: var(--sa-icon); padding: 0 0.75rem; margin-bottom: 0.4rem;
     }
 
-    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid #e6ddd0; }
+    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid var(--sa-border); }
 
     .sidebar-footer a {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem;
-      color: #a0938a; text-decoration: none; font-size: 0.75rem; border-radius: 4px;
+      color: var(--sa-text-muted); text-decoration: none; font-size: 0.75rem; border-radius: 4px;
     }
 
-    .sidebar-footer a:hover { background: #efe8df; color: #3c3740; }
+    .sidebar-footer a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
     /* ── Main ── */
 
@@ -69,28 +71,28 @@
 
     .page-header { margin-bottom: 1.5rem; }
 
-    .page-header h2 { font-size: 1.5rem; font-weight: 700; color: #3c3740; letter-spacing: 0.04em; }
+    .page-header h2 { font-size: 1.5rem; font-weight: 700; color: var(--sa-text); letter-spacing: 0.04em; }
 
-    .page-header .meta { font-size: 0.8rem; color: #a0938a; margin-top: 0.2rem; }
+    .page-header .meta { font-size: 0.8rem; color: var(--sa-text-muted); margin-top: 0.2rem; }
 
     .page-header .meta .tag {
-      display: inline-block; padding: 0.1rem 0.5rem; background: #f0e6d8;
-      border-radius: 3px; font-size: 0.7rem; color: #6b5e55; margin-right: 0.5rem;
+      display: inline-block; padding: 0.1rem 0.5rem; background: var(--sa-border-light);
+      border-radius: 3px; font-size: 0.7rem; color: var(--sa-text-secondary); margin-right: 0.5rem;
     }
 
     /* ── Cards & Forms ── */
 
     .card {
-      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
       padding: 1.5rem 2rem; margin-bottom: 1rem;
     }
 
     .card h3 {
-      font-size: 0.95rem; font-weight: 600; color: #3c3740;
-      margin-bottom: 1.25rem; padding-bottom: 0.6rem; border-bottom: 1px solid #e6ddd0;
+      font-size: 0.95rem; font-weight: 600; color: var(--sa-text);
+      margin-bottom: 1.25rem; padding-bottom: 0.6rem; border-bottom: 1px solid var(--sa-border);
     }
 
-    .card .card-sub { font-size: 0.75rem; color: #a0938a; margin: -0.75rem 0 1rem; }
+    .card .card-sub { font-size: 0.75rem; color: var(--sa-text-muted); margin: -0.75rem 0 1rem; }
 
     .form-row { display: flex; gap: 1rem; margin-bottom: 0; flex-wrap: wrap; }
 
@@ -101,7 +103,7 @@
     .form-group:last-child { margin-bottom: 0; }
 
     .form-group label {
-      display: block; font-size: 0.8rem; color: #6b5e55; margin-bottom: 0.3rem; font-weight: 500;
+      display: block; font-size: 0.8rem; color: var(--sa-text-secondary); margin-bottom: 0.3rem; font-weight: 500;
     }
 
     .form-group input,
@@ -109,7 +111,7 @@
     .form-group textarea {
       width: 100%; padding: 0.55rem 0.75rem;
       font-family: "Noto Serif SC", "Songti SC", serif; font-size: 0.85rem;
-      color: #3c3740; background: #f7f3ee; border: 1px solid #e6ddd0;
+      color: var(--sa-text); background: var(--sa-bg); border: 1px solid var(--sa-border);
       border-radius: 4px; outline: none; transition: border-color 0.15s;
     }
 
@@ -117,9 +119,9 @@
 
     .form-group textarea { resize: vertical; min-height: 60px; }
 
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #cbb7a4; }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--sa-border-dark); }
 
-    .field-hint { font-size: 0.7rem; color: #b8a99c; font-weight: 400; }
+    .field-hint { font-size: 0.7rem; color: var(--sa-icon); font-weight: 400; }
 
     .field-hint.block { display: block; margin-bottom: 0.25rem; }
 
@@ -128,23 +130,23 @@
     .life-row { display: flex; gap: 1rem; margin-bottom: 1rem; }
 
     .life-group {
-      flex: 1; min-width: 0; background: #faf6f1; border: 1px solid #efe6da;
+      flex: 1; min-width: 0; background: var(--sa-surface); border: 1px solid var(--sa-border);
       border-radius: 6px; padding: 0.85rem 1rem;
     }
 
     .life-title {
-      font-size: 0.78rem; font-weight: 600; color: #6b5e55; letter-spacing: 0.04em;
+      font-size: 0.78rem; font-weight: 600; color: var(--sa-text-secondary); letter-spacing: 0.04em;
       margin-bottom: 0.6rem;
     }
 
     .life-group input {
       width: 100%; padding: 0.5rem 0.6rem; font-family: "Noto Serif SC", "Songti SC", serif;
-      font-size: 0.85rem; color: #3c3740; background: #f7f3ee;
-      border: 1px solid #e6ddd0; border-radius: 4px; outline: none;
+      font-size: 0.85rem; color: var(--sa-text); background: var(--sa-bg);
+      border: 1px solid var(--sa-border); border-radius: 4px; outline: none;
       transition: border-color 0.15s;
     }
 
-    .life-group input:focus { border-color: #cbb7a4; }
+    .life-group input:focus { border-color: var(--sa-border-dark); }
 
     .date-row { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; }
 
@@ -153,7 +155,7 @@
     .date-row .date-md { flex: 1; }
 
     .date-label {
-      display: block; font-size: 0.75rem; color: #6b5e55;
+      display: block; font-size: 0.75rem; color: var(--sa-text-secondary);
       margin-bottom: 0.25rem; font-weight: 500;
     }
 
@@ -165,7 +167,7 @@
 
     .direction-row label {
       display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem;
-      color: #6b5e55; cursor: pointer; font-weight: 400; margin-bottom: 0;
+      color: var(--sa-text-secondary); cursor: pointer; font-weight: 400; margin-bottom: 0;
     }
 
     /* ── Photos ── */
@@ -174,58 +176,44 @@
 
     .photo-thumb {
       position: relative; width: 72px; height: 72px; border-radius: 4px;
-      border: 1px solid #e6ddd0; overflow: hidden; background: #f0e6d8;
+      border: 1px solid var(--sa-border); overflow: hidden; background: var(--sa-border-light);
     }
 
     .photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
     .photo-thumb .remove {
       position: absolute; top: 2px; right: 2px; width: 18px; height: 18px;
-      border-radius: 50%; background: rgba(60, 55, 64, 0.75); color: #fffcf8;
+      border-radius: 50%; background: rgba(60, 55, 64, 0.75); color: var(--sa-surface);
       border: none; font-size: 0.65rem; line-height: 1; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
     }
 
     /* ── Buttons ── */
 
-    .btn-row { display: flex; gap: 0.75rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #f0e6d8; }
+    .btn-row { display: flex; gap: 0.75rem; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--sa-border-light); }
 
-    .btn {
-      display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.45rem 1rem;
-      font-family: "Noto Serif SC", "Songti SC", serif; font-size: 0.8rem;
-      border: 1px solid #e6ddd0; border-radius: 4px; background: #fffcf8;
-      color: #6b5e55; cursor: pointer; transition: background 0.15s, border-color 0.15s, color 0.15s;
-      text-decoration: none;
-    }
 
-    .btn:hover { background: #f0e6d8; border-color: #cbb7a4; color: #3c3740; }
 
-    .btn-primary { background: #8b2500; border-color: #8b2500; color: #fffcf8; }
 
-    .btn-primary:hover { background: #c63f17; border-color: #c63f17; color: #fffcf8; }
 
-    .btn-primary i { color: #fffcf8; }
 
-    .btn-danger { color: #b83a30; border-color: #e6ddd0; }
 
-    .btn-danger:hover { background: #fdf0ee; border-color: #d4a098; color: #b83a30; }
 
-    .btn-danger i { color: #b83a30; }
 
     /* ── Edit identity (locked fields) ── */
 
     .edit-identity {
-      background: #faf6f1; border: 1px solid #efe6da; border-radius: 6px;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
       padding: 0.85rem 1rem; margin-bottom: 1.25rem;
     }
 
     .edit-identity-row { display: flex; gap: 0.75rem; align-items: baseline; flex-wrap: wrap; }
 
-    .edit-identity-row .k { font-size: 0.75rem; color: #a0938a; }
+    .edit-identity-row .k { font-size: 0.75rem; color: var(--sa-text-muted); }
 
-    .edit-identity-row .v { font-size: 0.95rem; font-weight: 600; color: #3c3740; margin-right: 0.5rem; }
+    .edit-identity-row .v { font-size: 0.95rem; font-weight: 600; color: var(--sa-text); margin-right: 0.5rem; }
 
-    .identity-hint { font-size: 0.72rem; color: #b8a99c; margin-top: 0.4rem; }
+    .identity-hint { font-size: 0.72rem; color: var(--sa-icon); margin-top: 0.4rem; }
 
     /* ── Feedback ── */
 
@@ -236,13 +224,13 @@
 
     .feedback.show { display: flex; }
 
-    .feedback.success { background: #eef5ec; border: 1px solid #cfe0ca; color: #3c6b34; }
+    .feedback.success { background: var(--sa-success-soft); border: 1px solid var(--sa-success-border); color: var(--sa-success-text); }
 
-    .feedback.success i { color: #3c6b34; margin-top: 0.15rem; }
+    .feedback.success i { color: var(--sa-success-text); margin-top: 0.15rem; }
 
-    .feedback.error { background: #fdf0ee; border: 1px solid #dcc0bc; color: #b83a30; }
+    .feedback.error { background: var(--sa-danger-soft); border: 1px solid var(--sa-danger-border); color: var(--sa-danger); }
 
-    .feedback.error i { color: #b83a30; margin-top: 0.15rem; }
+    .feedback.error i { color: var(--sa-danger); margin-top: 0.15rem; }
 
     /* ── Mobile ── */
 
@@ -256,13 +244,13 @@
 
       .mobile-header {
         display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
-        background: #fffcf8; border-bottom: 1px solid #e6ddd0;
+        background: var(--sa-surface); border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
 
-      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #6b5e55; padding: 0.25rem; }
+      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--sa-text-secondary); padding: 0.25rem; }
 
-      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: #8b2500; }
+      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: var(--sa-primary); }
     }
   </style>
 </head>
@@ -314,7 +302,7 @@
         <h3 id="add-card-title">新增族人</h3>
         <div class="form-row" id="add-gen-name-row">
           <div class="form-group">
-            <label for="ap-generation">世代 <span style="color:#b83a30;">*</span> <span class="field-hint">必填 · 登记关系时可自动推导</span></label>
+            <label for="ap-generation">世代 <span style="color:var(--sa-danger);">*</span> <span class="field-hint">必填 · 登记关系时可自动推导</span></label>
             <select id="ap-generation">
               <option value="">选择世代</option>
               <option value="1">第一世</option>
@@ -326,7 +314,7 @@
             <p id="gen-hint" class="field-hint"></p>
           </div>
           <div class="form-group">
-            <label for="ap-name">姓名 <span style="color:#b83a30;">*</span> <span class="field-hint">必填</span></label>
+            <label for="ap-name">姓名 <span style="color:var(--sa-danger);">*</span> <span class="field-hint">必填</span></label>
             <input type="text" id="ap-name" placeholder="输入族人姓名">
           </div>
         </div>
@@ -342,7 +330,7 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label for="ap-gender">性别 <span style="color:#b83a30;">*</span> <span class="field-hint">必填</span></label>
+            <label for="ap-gender">性别 <span style="color:var(--sa-danger);">*</span> <span class="field-hint">必填</span></label>
             <select id="ap-gender">
               <option value="">—</option>
               <option value="男">男</option>
@@ -439,13 +427,13 @@
       </div>
 
       <div class="btn-row" style="margin-top:0;" id="btn-row-add">
-        <button class="btn btn-primary" onclick="return submitForm()"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
-        <button class="btn" onclick="return resetForm()"><i class="fa-solid fa-rotate-left"></i> 重置</button>
+        <button class="sa-btn sa-btn--primary" onclick="return submitForm()"><i class="fa-solid fa-floppy-disk"></i> 保存</button>
+        <button class="sa-btn" onclick="return resetForm()"><i class="fa-solid fa-rotate-left"></i> 重置</button>
       </div>
       <div class="btn-row" style="margin-top:0; display:none;" id="btn-row-edit">
-        <button class="btn btn-primary" onclick="return submitEdit()"><i class="fa-solid fa-floppy-disk"></i> 保存更改</button>
-        <button class="btn btn-danger" onclick="return confirmDelete()"><i class="fa-solid fa-trash-can"></i> 删除…</button>
-        <button class="btn" onclick="return cancelEdit()"><i class="fa-solid fa-rotate-left"></i> 取消</button>
+        <button class="sa-btn sa-btn--primary" onclick="return submitEdit()"><i class="fa-solid fa-floppy-disk"></i> 保存更改</button>
+        <button class="sa-btn sa-btn--danger" onclick="return confirmDelete()"><i class="fa-solid fa-trash-can"></i> 删除…</button>
+        <button class="sa-btn" onclick="return cancelEdit()"><i class="fa-solid fa-rotate-left"></i> 取消</button>
       </div>
 
     </main>

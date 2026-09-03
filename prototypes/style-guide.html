@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>样式组件指南 — 样例</title>
+
+  <!-- 视觉基线：古典简约风变量与组件类 -->
+  <link rel="stylesheet" href="_tokens.css" />
+
+  <!-- Font Awesome 6（图标 · 本地加载） -->
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" />
+
+  <!-- 本页实现的规格（机读契约，不在界面显示） -->
+  <link rel="spec-anchor-spec" href="/docs/architecture" />
+
+  <!--
+    展示页布局类（flex/grid 排版）允许内联定义；
+    所有颜色/字号/间距/圆角一律取 --sa-* token，禁止魔法值。
+    本页为「标准实现样板」：各页面组件应以本页所示 sa-* 类为准。
+  -->
+  <style>
+    .sg-grid { display: grid; gap: var(--sa-space-md); }
+    .sg-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sa-space-md); }
+    .sg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sa-space-md); }
+    .sg-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--sa-space-md); }
+    .sg-row { display: flex; align-items: center; gap: var(--sa-space-md); flex-wrap: wrap; }
+    .sg-stack { display: flex; flex-direction: column; gap: var(--sa-space-sm); }
+    .sg-swatch { border: 1px solid var(--sa-border); border-radius: var(--sa-radius); overflow: hidden; }
+    .sg-swatch .sw { height: 3rem; border-bottom: 1px solid var(--sa-border); }
+    .sg-swatch .meta { padding: var(--sa-space-xs) var(--sa-space-sm); font-size: var(--sa-text-sm); color: var(--sa-text-secondary); }
+    .sg-swatch .meta code { font-size: 0.65rem; color: var(--sa-text-muted); }
+    .sg-bar { height: 1.25rem; background: var(--sa-border-light); border: 1px solid var(--sa-border); border-radius: var(--sa-radius-sm); display: inline-block; vertical-align: middle; }
+    .sg-caption { font-size: var(--sa-text-sm); color: var(--sa-text-muted); margin: 0; }
+    .sg-bad { color: var(--sa-danger); }
+    .sg-good { color: var(--sa-success); }
+    .sg-note { font-size: var(--sa-text-sm); color: var(--sa-text-secondary); margin: var(--sa-space-2xs) 0 0; }
+  </style>
+</head>
+<body>
+  <div class="sa-screen">
+
+    <!-- ====== 侧栏导航 ====== -->
+    <aside class="sa-sidebar">
+      <div style="padding: var(--sa-space-md); border-bottom: 1px solid var(--sa-border);">
+        <h1 style="font-size: var(--sa-text-lg); font-weight: 700; margin: 0; line-height: 1.4;">
+          <i class="fa-solid fa-pen-to-square" style="margin-right: var(--sa-space-2xs); color: var(--sa-primary);"></i>
+          样例
+        </h1>
+        <p style="font-size: var(--sa-text-sm); color: var(--sa-text-muted); margin: var(--sa-space-4xs) 0 0;">
+          样式组件指南
+        </p>
+      </div>
+
+      <nav style="flex: 1; overflow-y: auto; padding: var(--sa-space-sm);">
+        <a href="#" class="sa-nav-item active"><i class="fa-solid fa-compass"></i>样式概览</a>
+        <a href="#colors" class="sa-nav-item"><i class="fa-regular fa-circle-dot"></i>色板</a>
+        <a href="#type" class="sa-nav-item"><i class="fa-regular fa-text-height"></i>字体层级</a>
+        <a href="#space" class="sa-nav-item"><i class="fa-regular fa-table-cells"></i>间距阶梯</a>
+        <a href="#buttons" class="sa-nav-item"><i class="fa-regular fa-square-check"></i>按钮</a>
+        <a href="#cards" class="sa-nav-item"><i class="fa-regular fa-window-maximize"></i>卡片</a>
+        <a href="#forms" class="sa-nav-item"><i class="fa-regular fa-keyboard"></i>表单</a>
+        <a href="#status" class="sa-nav-item"><i class="fa-regular fa-bell"></i>状态徽标</a>
+        <a href="#icons" class="sa-nav-item"><i class="fa-regular fa-star"></i>图标</a>
+        <a href="#copy" class="sa-nav-item"><i class="fa-regular fa-file-lines"></i>动效与文案</a>
+      </nav>
+
+      <div style="padding: var(--sa-space-sm); border-top: 1px solid var(--sa-border);">
+        <a href="dashboard.html" class="sa-btn sa-btn--ghost" style="width: 100%;">
+          <i class="fa-solid fa-arrow-left"></i>
+          返回总览
+        </a>
+      </div>
+    </aside>
+
+    <!-- ====== 主内容区 ====== -->
+    <main class="sa-main">
+
+      <h1>样式组件指南</h1>
+      <p style="color: var(--sa-text-secondary); font-size: var(--sa-text-base);">
+        本页是标准实现样板：展示 <code>_tokens.css</code> 的全部 token 与组件类。新页面组件以此为准。<br />
+        完整规范见 <code>prototypes/design.md</code>（色板 §2 · 字体 §3 · 间距 §4 · 组件 §5 · 动效 §6 · 文案 §9）。
+      </p>
+
+      <!-- ══ 1. 色板 ══ -->
+      <section id="colors" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">色板</h2>
+
+        <h3 style="margin: 0 0 var(--sa-space-xs); font-size: var(--sa-text-base); color: var(--sa-text-secondary);">基调</h3>
+        <div class="sg-grid-4">
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-bg);"></div><div class="meta">宣纸底 <code>--sa-bg #f7f3ee</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-surface);"></div><div class="meta">面板白 <code>--sa-surface #fffcf8</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-surface-hover);"></div><div class="meta">面板 hover <code>--sa-surface-hover #efe8df</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-border-light);"></div><div class="meta">浅暖灰 <code>--sa-border-light #f0e6d8</code></div></div>
+        </div>
+        <div class="sg-grid-4" style="margin-top: var(--sa-space-sm);">
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-border);"></div><div class="meta">边框 <code>--sa-border #e6ddd0</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-border-mid);"></div><div class="meta">中灰 <code>--sa-border-mid #d6c9bc</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-border-dark);"></div><div class="meta">深暖灰 <code>--sa-border-dark #cbb7a4</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-icon);"></div><div class="meta">图标色 <code>--sa-icon #b8a99c</code></div></div>
+        </div>
+
+        <h3 style="margin: var(--sa-space-md) 0 var(--sa-space-xs); font-size: var(--sa-text-base); color: var(--sa-text-secondary);">文字</h3>
+        <div class="sg-grid-3">
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-text);"></div><div class="meta">主文字 <code>--sa-text #3c3740</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-text-secondary);"></div><div class="meta">辅助 <code>--sa-text-secondary #6b5e55</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-text-muted);"></div><div class="meta">淡化（仅装饰）<code>--sa-text-muted #a0938a</code></div></div>
+        </div>
+
+        <h3 style="margin: var(--sa-space-md) 0 var(--sa-space-xs); font-size: var(--sa-text-base); color: var(--sa-text-secondary);">主色（朱红 · 少量使用）</h3>
+        <div class="sg-grid-3">
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-primary);"></div><div class="meta">朱红 <code>--sa-primary #8b2500</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-primary-hover);"></div><div class="meta">淡朱 hover <code>#c63f17</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-primary-active);"></div><div class="meta">深朱 按下 <code>--sa-primary-active #6e1d00</code></div></div>
+        </div>
+
+        <h3 style="margin: var(--sa-space-md) 0 var(--sa-space-xs); font-size: var(--sa-text-base); color: var(--sa-text-secondary);">状态色（pass / warn / error）</h3>
+        <div class="sg-grid-3">
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-success);"></div><div class="meta">通过 <code>--sa-success #4a8c4a</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-warning);"></div><div class="meta">警告 <code>--sa-warning #b89a30</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-danger);"></div><div class="meta">错误 <code>--sa-danger #b83a30</code></div></div>
+        </div>
+
+        <h3 style="margin: var(--sa-space-md) 0 var(--sa-space-xs); font-size: var(--sa-text-base); color: var(--sa-text-secondary);">数据分类色（仅图表/世系图）</h3>
+        <div class="sg-grid-3">
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-chart-male);"></div><div class="meta">世系 · 男 <code>--sa-chart-male #d0dae8</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-chart-female);"></div><div class="meta">世系 · 女 <code>--sa-chart-female #f0d8da</code></div></div>
+          <div class="sg-swatch"><div class="sw" style="background: var(--sa-chart-female-deep); border: 1px solid var(--sa-border-dark);"></div><div class="meta">深档 <code>*-deep</code> 用于描边</div></div>
+        </div>
+        <p class="sg-note">状态色一律取 token，禁止另写红绿金色值；分类色不得用于 UI 状态语义。淡化色（muted/icon）仅限装饰，不承载关键信息（§10 无障碍）。</p>
+      </section>
+
+      <!-- ══ 2. 字体层级 ══ -->
+      <section id="type" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">字体层级（角色五维）</h2>
+        <div class="sg-stack">
+          <div><span style="font-size: var(--sa-text-xl); font-weight: 700; line-height: 1.4; letter-spacing: 0.02em;">页面标题 h1</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">1.5rem / 700 / 1.4 / 0.02em</span></div>
+          <div><span style="font-size: var(--sa-text-lg); font-weight: 700; line-height: 1.4; letter-spacing: 0.02em;">区块标题 h2</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">1.15rem / 700 / 1.4 / 0.02em</span></div>
+          <div><span style="font-family: var(--sa-font-ui); font-weight: 500; letter-spacing: 0.01em;">按钮文字 button</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">0.875rem / 500 / sans</span></div>
+          <div><span style="font-size: 1rem;">正文 copy：谱牒所录，皆一族之血脉。</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">0.875–1rem / 400 / 1.75 / 0</span></div>
+          <div><span style="font-size: 0.75rem; color: var(--sa-text-secondary);">辅助文字：续修于丙午年</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">0.75–0.8rem / 400 / 1.6 / 0.01em</span></div>
+          <div><span style="font-size: 0.65rem; color: var(--sa-text-muted); letter-spacing: 0.05em;">极小标签 · 角标</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">0.65–0.7rem / 400 / 1.5 / 0.05em</span></div>
+          <div><span class="sa-stat-number">1,286</span> <span class="sg-caption" style="margin-left: var(--sa-space-sm);">统计数字 1.75rem / 700 / tnum 等宽</span></div>
+        </div>
+        <p class="sg-note">主体必须 serif（Noto Serif SC 系）；按钮与侧栏小字例外可用 sans。</p>
+      </section>
+
+      <!-- ══ 3. 间距阶梯 ══ -->
+      <section id="space" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">间距阶梯（4px 基数）</h2>
+        <div class="sg-stack">
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">4xs 0.25rem</span><span class="sg-bar" style="width: 0.25rem;"></span><span class="sg-caption">极小间隙</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">2xs 0.4rem</span><span class="sg-bar" style="width: 0.4rem;"></span><span class="sg-caption">generation 方块间距</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">xs 0.5rem</span><span class="sg-bar" style="width: 0.5rem;"></span><span class="sg-caption">图标与文字间距</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">sm 0.75rem</span><span class="sg-bar" style="width: 0.75rem;"></span><span class="sg-caption">侧栏导航项 padding</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">md 1rem</span><span class="sg-bar" style="width: 1rem;"></span><span class="sg-caption">卡片间距、网格 gap</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">lg 1.25rem</span><span class="sg-bar" style="width: 1.25rem;"></span><span class="sg-caption">卡片内 padding</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">xl 2rem</span><span class="sg-bar" style="width: 2rem;"></span><span class="sg-caption">大区块间距</span></div>
+          <div class="sg-row"><span class="sg-caption" style="width: 4.5rem;">2xl 2.5rem</span><span class="sg-bar" style="width: 2.5rem;"></span><span class="sg-caption">主内容区 padding</span></div>
+        </div>
+        <p class="sg-note">节奏：组内 4–8px · 组间 12–16px · 板块间 20–32px · 页面留白 32–40px。禁止中间值（如 0.6rem）。</p>
+      </section>
+
+      <!-- ══ 4. 按钮 ══ -->
+      <section id="buttons" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">按钮（sa-btn · 四态）</h2>
+        <div class="sg-stack">
+          <div class="sg-row">
+            <button class="sa-btn">次按钮</button>
+            <button class="sa-btn sa-btn--primary">主按钮</button>
+            <button class="sa-btn sa-btn--ghost"><i class="fa-solid fa-arrow-left"></i>Ghost 按钮</button>
+            <button class="sa-btn sa-btn--primary" disabled>禁用态</button>
+            <button class="sa-btn" disabled><i class="fa-solid fa-lock"></i>禁用次按钮</button>
+          </div>
+          <div class="sg-row">
+            <span class="sg-caption">默认：面板白 + 边框</span>
+            <span class="sg-caption">hover：浅暖灰底 + 深灰边（朱红按钮变淡朱）</span>
+            <span class="sg-caption">按下：深朱（朱红按钮）/ 略深一档</span>
+            <span class="sg-caption">禁用：灰底灰字 not-allowed</span>
+          </div>
+          <p class="sg-note">按钮文案 = 动作 + 对象（§9）：✓ 收录族人 · 导出谱牒 ✗ 删除 · 确定</p>
+        </div>
+      </section>
+
+      <!-- ══ 5. 卡片 ══ -->
+      <section id="cards" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">卡片（sa-card）</h2>
+        <div class="sg-grid-3">
+          <div class="sa-card" style="margin: 0;">
+            <h3 style="margin: 0 0 var(--sa-space-xs); font-size: 0.85rem; color: var(--sa-text-secondary);">普通卡片</h3>
+            <p style="margin: 0; font-size: var(--sa-text-base);">边框线分层，无投影；hover 时边框加深。</p>
+          </div>
+          <div class="sa-card" style="margin: 0;">
+            <h3 style="margin: 0 0 var(--sa-space-xs); font-size: 0.85rem; color: var(--sa-text-secondary);">世代串接条</h3>
+            <div class="sg-row" style="gap: var(--sa-space-2xs);">
+              <span class="gen-block">第一世</span>
+              <i class="fa-solid fa-greater-than gen-arrow"></i>
+              <span class="gen-block active">第二世</span>
+              <i class="fa-solid fa-greater-than gen-arrow"></i>
+              <span class="gen-block">第三世</span>
+            </div>
+          </div>
+          <div class="sa-card" style="margin: 0;">
+            <h3 style="margin: 0 0 var(--sa-space-xs); font-size: 0.85rem; color: var(--sa-text-secondary);">数据卡片</h3>
+            <p style="margin: 0;"><span class="sa-stat-number">1,286</span></p>
+            <p class="sg-caption" style="margin-top: var(--sa-space-2xs);">收录族人</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 6. 表单 ══ -->
+      <section id="forms" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">表单（sa-field）</h2>
+        <div class="sg-grid-2">
+          <div class="sg-stack">
+            <label class="sa-field" style="margin: 0;">
+              <span>姓名</span>
+              <input type="text" placeholder="张××" />
+            </label>
+            <label class="sa-field" style="margin: 0;">
+              <span>性别</span>
+              <select><option>男</option><option>女</option></select>
+            </label>
+          </div>
+          <div class="sg-stack">
+            <label class="sa-field" style="margin: 0;">
+              <span>备注</span>
+              <textarea rows="3" placeholder="卒葬、行谊、轶事……"></textarea>
+            </label>
+          </div>
+        </div>
+        <p class="sg-note">焦点态：1px 朱红边框 + 2px 焦点环（--sa-focus-ring）；禁用态灰底灰字。</p>
+      </section>
+
+      <!-- ══ 7. 状态徽标 & 报错横幅 ══ -->
+      <section id="status" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">状态徽标与报错横幅</h2>
+        <div class="sg-stack">
+          <div class="sg-row">
+            <span class="sa-badge sa-badge--success"><i class="fa-solid fa-circle-check"></i>通过</span>
+            <span class="sa-badge sa-badge--warning"><i class="fa-solid fa-triangle-exclamation"></i>1 项警告</span>
+            <span class="sa-badge sa-badge--danger"><i class="fa-solid fa-circle-xmark"></i>2 项错误</span>
+          </div>
+          <div class="sa-error-banner">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <div>
+              <h4>第 3 代条目「张××」缺生辰，无法编入谱书</h4>
+              <p>请在编辑页补全后重新校验。</p>
+            </div>
+          </div>
+          <div class="sa-error-banner">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <div>
+              <h4>打包文件超出大小限制（当前 12MB / 上限 10MB）</h4>
+              <p>请压缩图片或调整上限后重试。</p>
+            </div>
+          </div>
+          <p class="sg-note">报错 = 先发生了什么 + 再怎么办（§9）；状态必须 icon + 文字双通道，不单靠颜色（§10）。</p>
+        </div>
+      </section>
+
+      <!-- ══ 8. 导航项 ══ -->
+      <section id="nav" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">侧栏导航（sa-nav-item）</h2>
+        <div class="sg-grid-2">
+          <div class="sg-stack" style="max-width: 220px;">
+            <a href="#" class="sa-nav-item active"><i class="fa-regular fa-compass"></i>当前页（active）</a>
+            <a href="#" class="sa-nav-item"><i class="fa-regular fa-file-lines"></i>普通项</a>
+            <a href="#" class="sa-nav-item"><i class="fa-regular fa-gear"></i>另一项</a>
+          </div>
+          <div class="sg-stack">
+            <p class="sg-note" style="margin: 0;">active = 浅暖灰底 + 朱红字 + 600 字重（三通道，非纯颜色）。</p>
+            <p class="sg-note" style="margin: 0;">hover = --sa-surface-hover；键盘焦点 = 2px 焦点环。</p>
+            <p class="sg-note" style="margin: 0;">侧栏宽 220px，≤720px 时收起为汉堡浮层（§8）。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ══ 9. 图标 ══ -->
+      <section id="icons" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">图标规则</h2>
+        <div class="sg-row">
+          <span style="font-size: 0.75rem; color: var(--sa-icon);"><i class="fa-regular fa-compass"></i> 侧栏 0.75rem</span>
+          <span class="sg-caption" style="display: inline-flex; align-items: center; gap: var(--sa-space-xs); padding: var(--sa-space-sm); background: var(--sa-border-light); border-radius: var(--sa-radius);">
+            <i class="fa-regular fa-users" style="font-size: 1rem; color: var(--sa-text-secondary);"></i> 操作卡片 1rem · 浅底框
+          </span>
+          <span style="font-size: 1rem; color: var(--sa-success);"><i class="fa-solid fa-circle-check"></i></span>
+          <span class="sg-caption">实心图标仅用于状态指示（校验通过/失败）</span>
+        </div>
+        <p class="sg-note">统一 fa-regular（空心）· 淡化色；避免 solid 实心用于装饰。</p>
+      </section>
+
+      <!-- ══ 10. 动效与文案速查 ══ -->
+      <section id="copy" class="sa-card" style="margin-top: var(--sa-space-lg);">
+        <h2 style="margin: 0 0 var(--sa-space-sm);">动效与文案速查</h2>
+        <div class="sg-grid-2">
+          <div class="sg-stack">
+            <h3 style="margin: 0; font-size: var(--sa-text-base); color: var(--sa-text-secondary);">动效（§6）</h3>
+            <p class="sg-note" style="margin: 0;">状态变化 150ms · 弹出层 200ms · 模态/整屏 300ms</p>
+            <p class="sg-note" style="margin: 0;">曲线 ease-out；禁 spring/缩放弹跳；出现用 opacity ± 6–8px 微位移。</p>
+            <p class="sg-note" style="margin: 0;">reduced-motion 时全部降为 0ms 或仅保留微淡入。</p>
+          </div>
+          <div class="sg-stack">
+            <h3 style="margin: 0; font-size: var(--sa-text-base); color: var(--sa-text-secondary);">文案（§9）</h3>
+            <p class="sg-note" style="margin: 0;"><span class="sg-good">✓</span> 收录族人 <span class="sg-bad">✗</span> 删除</p>
+            <p class="sg-note" style="margin: 0;"><span class="sg-good">✓</span> 谱牒已导出 <span class="sg-bad">✗</span> 导出成功</p>
+            <p class="sg-note" style="margin: 0;"><span class="sg-good">✓</span> 报错先说"发生了什么"，再说"怎么办"</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+</body>
+</html>

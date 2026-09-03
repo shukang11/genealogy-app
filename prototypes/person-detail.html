@@ -3,17 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>张守荣 — 族人详情 | 样例</title>
   <link rel="spec-anchor-spec" href="/docs/topics/data-model/00-index" />
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     /* ── Reset & Base ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
     }
@@ -29,8 +31,8 @@
 
     .sidebar {
       width: 220px;
-      background: #fffcf8;
-      border-right: 1px solid #e6ddd0;
+      background: var(--sa-surface);
+      border-right: 1px solid var(--sa-border);
       display: flex;
       flex-direction: column;
       padding: 2rem 0;
@@ -39,20 +41,20 @@
 
     .sidebar-brand {
       padding: 0 1.5rem 1.5rem;
-      border-bottom: 1px solid #e6ddd0;
+      border-bottom: 1px solid var(--sa-border);
       margin-bottom: 1rem;
     }
 
     .sidebar-brand h1 {
       font-size: 1.15rem;
       font-weight: 700;
-      color: #8b2500;
+      color: var(--sa-primary);
       letter-spacing: 0.08em;
     }
 
     .sidebar-brand p {
       font-size: 0.7rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       letter-spacing: 0.1em;
       margin-top: 0.15rem;
     }
@@ -67,7 +69,7 @@
       align-items: center;
       gap: 0.6rem;
       padding: 0.5rem 0.75rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       text-decoration: none;
       font-size: 0.85rem;
       border-radius: 4px;
@@ -78,22 +80,22 @@
       width: 1rem;
       text-align: center;
       font-size: 0.75rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
     }
 
     .sidebar nav a:hover {
-      background: #efe8df;
-      color: #3c3740;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text);
     }
 
     .sidebar nav a.active {
-      background: #f0e6d8;
-      color: #8b2500;
+      background: var(--sa-border-light);
+      color: var(--sa-primary);
       font-weight: 600;
     }
 
     .sidebar nav a.active i {
-      color: #8b2500;
+      color: var(--sa-primary);
     }
 
     .sidebar-section {
@@ -105,7 +107,7 @@
       font-size: 0.65rem;
       text-transform: uppercase;
       letter-spacing: 0.12em;
-      color: #b8a99c;
+      color: var(--sa-icon);
       padding: 0 0.75rem;
       margin-bottom: 0.4rem;
     }
@@ -113,7 +115,7 @@
     .sidebar-footer {
       padding: 0.75rem;
       margin-top: auto;
-      border-top: 1px solid #e6ddd0;
+      border-top: 1px solid var(--sa-border);
     }
 
     .sidebar-footer a {
@@ -121,15 +123,15 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.4rem 0.75rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
       text-decoration: none;
       font-size: 0.75rem;
       border-radius: 4px;
     }
 
     .sidebar-footer a:hover {
-      background: #efe8df;
-      color: #3c3740;
+      background: var(--sa-surface-hover);
+      color: var(--sa-text);
     }
 
     /* ── Main ── */
@@ -147,13 +149,13 @@
       align-items: center;
       gap: 0.4rem;
       font-size: 0.8rem;
-      color: #8b2500;
+      color: var(--sa-primary);
       text-decoration: none;
       margin-bottom: 1rem;
     }
 
     .back-link:hover {
-      color: #c63f17;
+      color: var(--sa-primary-hover);
     }
 
     .back-link i {
@@ -170,7 +172,7 @@
       flex-wrap: wrap;
       margin-bottom: 2rem;
       padding-bottom: 1.5rem;
-      border-bottom: 1px solid #e6ddd0;
+      border-bottom: 1px solid var(--sa-border);
     }
 
     .person-header .name-row {
@@ -192,18 +194,18 @@
       border-radius: 50%;
       overflow: hidden;
       flex-shrink: 0;
-      background: #8b2500;
+      background: var(--sa-primary);
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 2px solid #f0e6d8;
+      border: 2px solid var(--sa-border-light);
       box-shadow: 0 2px 6px rgba(60, 55, 64, 0.14);
     }
 
     .person-avatar .avatar-fallback {
       font-size: 1.7rem;
       font-weight: 700;
-      color: #fffcf8;
+      color: var(--sa-surface);
       letter-spacing: 0.05em;
     }
 
@@ -220,13 +222,13 @@
     .person-header .name {
       font-size: 2rem;
       font-weight: 700;
-      color: #3c3740;
+      color: var(--sa-text);
       letter-spacing: 0.06em;
     }
 
     .person-header .zi {
       font-size: 1.1rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       font-weight: 400;
     }
 
@@ -240,24 +242,24 @@
 
     .person-header .life {
       font-size: 0.85rem;
-      color: #a0938a;
+      color: var(--sa-text-muted);
     }
 
     .person-header .id-tag {
       display: inline-block;
       padding: 0.12rem 0.6rem;
-      background: #f0e6d8;
+      background: var(--sa-border-light);
       border-radius: 999px;
       font-size: 0.7rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       font-family: "SF Mono", "Cascadia Code", "Consolas", monospace;
     }
 
     /* ── Card ── */
 
     .card {
-      background: #fffcf8;
-      border: 1px solid #ede4d6;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
       border-radius: 8px;
       padding: 1.75rem 2rem;
       margin-bottom: 1.5rem;
@@ -267,7 +269,7 @@
     .card-title {
       font-size: 0.85rem;
       font-weight: 600;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       margin-bottom: 1.25rem;
       letter-spacing: 0.05em;
       display: flex;
@@ -276,7 +278,7 @@
     }
 
     .card-title i {
-      color: #8b2500;
+      color: var(--sa-primary);
       font-size: 0.8rem;
       opacity: 0.7;
     }
@@ -291,14 +293,14 @@
 
     .info-field .f-label {
       font-size: 0.7rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
       letter-spacing: 0.08em;
       margin-bottom: 0.25rem;
     }
 
     .info-field .f-value {
       font-size: 0.88rem;
-      color: #3c3740;
+      color: var(--sa-text);
       line-height: 1.5;
     }
 
@@ -310,12 +312,12 @@
     .story-block {
       margin-top: 1.5rem;
       padding-top: 1.25rem;
-      border-top: 1px solid #f0e6d8;
+      border-top: 1px solid var(--sa-border-light);
     }
 
     .story-block .story-label {
       font-size: 0.7rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
       letter-spacing: 0.08em;
       margin-bottom: 0.5rem;
     }
@@ -323,7 +325,7 @@
     .story-block .story {
       font-size: 0.88rem;
       line-height: 1.9;
-      color: #4a4450;
+      color: var(--sa-text);
       text-align: justify;
     }
 
@@ -332,12 +334,12 @@
     .photos-block {
       margin-top: 1.5rem;
       padding-top: 1.25rem;
-      border-top: 1px solid #f0e6d8;
+      border-top: 1px solid var(--sa-border-light);
     }
 
     .photos-block .photos-label {
       font-size: 0.7rem;
-      color: #b8a99c;
+      color: var(--sa-icon);
       letter-spacing: 0.08em;
       margin-bottom: 0.6rem;
       display: flex;
@@ -345,7 +347,7 @@
       gap: 0.4rem;
     }
 
-    .photos-block .photos-label i { color: #8b2500; opacity: 0.7; }
+    .photos-block .photos-label i { color: var(--sa-primary); opacity: 0.7; }
 
     .photo-grid {
       display: flex;
@@ -359,7 +361,7 @@
       height: 96px;
       border-radius: 6px;
       overflow: hidden;
-      border: 1px solid #ede4d6;
+      border: 1px solid var(--sa-border);
       transition: transform 0.15s, box-shadow 0.15s;
     }
 
@@ -394,10 +396,10 @@
       position: relative;
       max-width: min(860px, 90vw);
       max-height: 88vh;
-      background: #fffcf8;
+      background: var(--sa-surface);
       border-radius: 10px;
       padding: 0.5rem;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 12px 40px rgba(60, 55, 64, 0.4);
     }
 
     .photo-modal .modal-frame img {
@@ -416,25 +418,25 @@
       height: 2rem;
       border-radius: 50%;
       border: none;
-      background: #3c3740;
-      color: #fffcf8;
+      background: var(--sa-text);
+      color: var(--sa-surface);
       font-size: 1rem;
       line-height: 1;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 2px 6px rgba(60, 55, 64, 0.3);
       transition: background 0.15s, transform 0.15s;
     }
 
-    .photo-modal .modal-close:hover { background: #8b2500; transform: scale(1.08); }
+    .photo-modal .modal-close:hover { background: var(--sa-primary); transform: scale(1.08); }
 
     /* ── Separator ── */
 
     .separator {
       height: 1px;
-      background: #e6ddd0;
+      background: var(--sa-border);
       margin: 0 0 1.5rem;
     }
 
@@ -450,7 +452,7 @@
 
     .relation-section .relation-label {
       font-size: 0.75rem;
-      color: #8b2500;
+      color: var(--sa-primary);
       font-weight: 600;
       margin-bottom: 0.4rem;
       letter-spacing: 0.04em;
@@ -471,7 +473,7 @@
       padding: 0.55rem 0.6rem;
       margin: 0 -0.6rem;
       border-radius: 6px;
-      border-bottom: 1px solid #f5ede2;
+      border-bottom: 1px solid var(--sa-border-light);
       font-size: 0.85rem;
       transition: background 0.12s;
     }
@@ -481,16 +483,16 @@
     }
 
     .relation-item:hover {
-      background: #faf5ee;
+      background: var(--sa-surface-hover);
     }
 
     .relation-item .rel-name {
-      color: #3c3740;
+      color: var(--sa-text);
       font-weight: 500;
     }
 
     .relation-item .rel-name a {
-      color: #8b2500;
+      color: var(--sa-primary);
       text-decoration: none;
     }
 
@@ -499,7 +501,7 @@
     }
 
     .relation-item .rel-meta {
-      color: #a0938a;
+      color: var(--sa-text-muted);
       font-size: 0.75rem;
       margin-left: auto;
       white-space: nowrap;
@@ -508,19 +510,19 @@
     .relation-item .rel-tag {
       display: inline-block;
       padding: 0.08rem 0.5rem;
-      background: #f0e6d8;
+      background: var(--sa-border-light);
       border-radius: 999px;
       font-size: 0.65rem;
-      color: #6b5e55;
+      color: var(--sa-text-secondary);
       flex-shrink: 0;
     }
 
     .relations-empty {
-      color: #a0938a;
+      color: var(--sa-text-muted);
       font-size: 0.82rem;
       padding: 1.5rem 0;
       text-align: center;
-      border: 1px dashed #e6ddd0;
+      border: 1px dashed var(--sa-border);
       border-radius: 6px;
     }
 
@@ -550,7 +552,7 @@
 }
 
 .shimmer {
-  background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+  background: linear-gradient(90deg, var(--sa-border-light) 25%, var(--sa-bg) 50%, var(--sa-border-light) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
   border-radius: 4px;
@@ -561,50 +563,21 @@
   margin-bottom: 1.5rem;
 }
 
-.error-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.75rem;
-  padding: 1rem 1.25rem;
-  background: #fdf0ee;
-  border: 1px solid #dcc0bc;
-  border-radius: 6px;
-  margin-bottom: 1.5rem;
-}
-
-.error-banner i {
-  font-size: 1rem;
-  color: #b83a30;
-  margin-top: 0.1rem;
-}
-
-.error-banner h4 {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: #b83a30;
-  margin-bottom: 0.15rem;
-}
-
-.error-banner p {
-  font-size: 0.78rem;
-  color: #8b5a50;
-}
-
 .empty-state {
   text-align: center;
   padding: 3rem 1.5rem;
-  color: #a0938a;
+  color: var(--sa-text-muted);
 }
 
 .empty-state i {
   font-size: 2rem;
-  color: #d6c9bc;
+  color: var(--sa-border-mid);
   margin-bottom: 0.75rem;
 }
 
 .empty-state p {
   font-size: 0.8rem;
-  color: #b8a99c;
+  color: var(--sa-icon);
 }
 
     /* ── Mobile ── */
@@ -624,8 +597,8 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.75rem 1rem;
-        background: #fffcf8;
-        border-bottom: 1px solid #e6ddd0;
+        background: var(--sa-surface);
+        border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
 
@@ -634,14 +607,14 @@
         border: none;
         font-size: 1.2rem;
         cursor: pointer;
-        color: #6b5e55;
+        color: var(--sa-text-secondary);
         padding: 0.25rem;
       }
 
       .mobile-header span {
         font-size: 0.9rem;
         font-weight: 600;
-        color: #8b2500;
+        color: var(--sa-primary);
       }
     }
   </style>
@@ -786,7 +759,7 @@
 
       <!-- ═══ Error ═══ -->
       <div class="state-error">
-        <div class="error-banner">
+        <div class="sa-error-banner">
           <i class="fa-solid fa-circle-exclamation"></i>
           <div>
             <h4>无法加载族人详情</h4>

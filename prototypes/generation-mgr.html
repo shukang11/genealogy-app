@@ -3,16 +3,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
   <title>世代管理 — 样例</title>
   <link rel="spec-anchor-spec" href="/docs/topics/data-model/00-index" />
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+    <link rel="stylesheet" href="_tokens.css" />
+<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
-      background: #f7f3ee;
-      color: #3c3740;
+      background: var(--sa-bg);
+      color: var(--sa-text);
       line-height: 1.75;
       min-height: 100vh;
     }
@@ -22,47 +24,47 @@
     /* ── Sidebar ── */
 
     .sidebar {
-      width: 220px; background: #fffcf8; border-right: 1px solid #e6ddd0;
+      width: 220px; background: var(--sa-surface); border-right: 1px solid var(--sa-border);
       display: flex; flex-direction: column; padding: 2rem 0; flex-shrink: 0;
     }
 
-    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid #e6ddd0; margin-bottom: 1rem; }
+    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid var(--sa-border); margin-bottom: 1rem; }
 
-    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: #8b2500; letter-spacing: 0.08em; }
+    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.08em; }
 
-    .sidebar-brand p { font-size: 0.7rem; color: #a0938a; letter-spacing: 0.1em; margin-top: 0.15rem; }
+    .sidebar-brand p { font-size: 0.7rem; color: var(--sa-text-muted); letter-spacing: 0.1em; margin-top: 0.15rem; }
 
     .sidebar nav { flex: 1; padding: 0 0.75rem; }
 
     .sidebar nav a {
       display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem;
-      color: #6b5e55; text-decoration: none; font-size: 0.85rem;
+      color: var(--sa-text-secondary); text-decoration: none; font-size: 0.85rem;
       border-radius: 4px; transition: background 0.15s, color 0.15s;
     }
 
-    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: #b8a99c; }
+    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: var(--sa-icon); }
 
-    .sidebar nav a:hover { background: #efe8df; color: #3c3740; }
+    .sidebar nav a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
-    .sidebar nav a.active { background: #f0e6d8; color: #8b2500; font-weight: 600; }
+    .sidebar nav a.active { background: var(--sa-border-light); color: var(--sa-primary); font-weight: 600; }
 
-    .sidebar nav a.active i { color: #8b2500; }
+    .sidebar nav a.active i { color: var(--sa-primary); }
 
     .sidebar-section { margin-top: 1.5rem; padding: 0 0.75rem; }
 
     .sidebar-section .label {
       font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
-      color: #b8a99c; padding: 0 0.75rem; margin-bottom: 0.4rem;
+      color: var(--sa-icon); padding: 0 0.75rem; margin-bottom: 0.4rem;
     }
 
-    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid #e6ddd0; }
+    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid var(--sa-border); }
 
     .sidebar-footer a {
       display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.75rem;
-      color: #a0938a; text-decoration: none; font-size: 0.75rem; border-radius: 4px;
+      color: var(--sa-text-muted); text-decoration: none; font-size: 0.75rem; border-radius: 4px;
     }
 
-    .sidebar-footer a:hover { background: #efe8df; color: #3c3740; }
+    .sidebar-footer a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
     /* ── Main ── */
 
@@ -72,69 +74,53 @@
       display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 1.5rem;
     }
 
-    .page-header-left h2 { font-size: 1.5rem; font-weight: 700; color: #3c3740; letter-spacing: 0.04em; }
+    .page-header-left h2 { font-size: 1.5rem; font-weight: 700; color: var(--sa-text); letter-spacing: 0.04em; }
 
-    .page-header-left .meta { font-size: 0.8rem; color: #a0938a; margin-top: 0.2rem; }
+    .page-header-left .meta { font-size: 0.8rem; color: var(--sa-text-muted); margin-top: 0.2rem; }
 
     .page-header-left .meta span { margin-right: 1rem; }
 
     .page-header-left .meta .num-em {
-      font-size: 1.75rem; font-weight: 700; color: #8b2500;
+      font-size: 1.75rem; font-weight: 700; color: var(--sa-primary);
       font-feature-settings: "tnum"; line-height: 1;
     }
 
     /* ── Buttons ── */
 
-    .btn {
-      display: inline-flex; align-items: center; gap: 0.4rem;
-      padding: 0.5rem 1rem; font-family: inherit; font-size: 0.8rem;
-      border: 1px solid #e6ddd0; border-radius: 4px;
-      background: #fffcf8; color: #6b5e55; cursor: default; text-decoration: none;
-      transition: background 0.15s, border-color 0.15s;
-    }
 
-    .btn:hover { background: #f0e6d8; border-color: #cbb7a4; }
 
-    .btn-primary { background: #8b2500; border-color: #8b2500; color: #fffcf8; }
 
-    .btn-primary:hover { background: #a02e00; border-color: #a02e00; }
 
-    .btn-primary i { color: #fffcf8; }
 
-    .btn i { font-size: 0.75rem; color: #b8a99c; }
 
-    .btn-primary i { color: #fffcf8; }
 
-    .btn-danger { color: #b83a30; border-color: #e6ddd0; }
 
-    .btn-danger:hover { background: #fdf0ee; border-color: #d4a098; }
-
-    /* ── Generation List ── */
+/* ── Generation List ── */
 
     .gen-list { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 1.5rem; }
 
     .gen-card {
-      background: #fffcf8; border: 1px solid #e6ddd0; border-radius: 6px;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
       padding: 1rem 1.25rem; display: flex; align-items: center; gap: 1rem;
       transition: border-color 0.15s;
     }
 
-    .gen-card:hover { border-color: #cbb7a4; }
+    .gen-card:hover { border-color: var(--sa-border-dark); }
 
     .gen-card .gen-num {
-      width: 2.5rem; height: 2.5rem; border-radius: 50%; background: #f0e6d8;
+      width: 2.5rem; height: 2.5rem; border-radius: 50%; background: var(--sa-border-light);
       display: flex; align-items: center; justify-content: center;
-      font-size: 0.85rem; font-weight: 700; color: #8b2500; flex-shrink: 0;
+      font-size: 0.85rem; font-weight: 700; color: var(--sa-primary); flex-shrink: 0;
     }
 
     .gen-card .gen-info { flex: 1; min-width: 0; }
 
     .gen-card .gen-info .gen-name {
-      font-size: 0.9rem; font-weight: 600; color: #3c3740;
+      font-size: 0.9rem; font-weight: 600; color: var(--sa-text);
     }
 
     .gen-card .gen-info .gen-meta {
-      font-size: 0.75rem; color: #a0938a; margin-top: 0.1rem;
+      font-size: 0.75rem; color: var(--sa-text-muted); margin-top: 0.1rem;
     }
 
     .gen-card .gen-info .gen-meta span { margin-right: 0.75rem; }
@@ -146,11 +132,11 @@
     }
 
     .gen-card .gen-character {
-      display: inline-block; padding: 0.1rem 0.5rem; background: #f0e6d8;
-      border-radius: 3px; font-size: 0.7rem; color: #6b5e55; margin-right: 0.3rem;
+      display: inline-block; padding: 0.1rem 0.5rem; background: var(--sa-border-light);
+      border-radius: 3px; font-size: 0.7rem; color: var(--sa-text-secondary); margin-right: 0.3rem;
     }
 
-    .gen-arrow { color: #d6c9bc; font-size: 0.7rem; padding: 0 0.2rem; }
+    .gen-arrow { color: var(--sa-border-mid); font-size: 0.7rem; padding: 0 0.2rem; }
 
     /* ── States ── */
 
@@ -167,32 +153,25 @@
     }
 
     .shimmer {
-      background: linear-gradient(90deg, #f0e6d8 25%, #f7f3ee 50%, #f0e6d8 75%);
+      background: linear-gradient(90deg, var(--sa-border-light) 25%, var(--sa-bg) 50%, var(--sa-border-light) 75%);
       background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 4px;
     }
 
     .shimmer-card { height: 4rem; margin-bottom: 0.75rem; }
 
     .empty-state {
-      text-align: center; padding: 3rem 1.5rem; color: #a0938a;
+      text-align: center; padding: 3rem 1.5rem; color: var(--sa-text-muted);
     }
 
-    .empty-state i { font-size: 2rem; color: #d6c9bc; margin-bottom: 0.75rem; }
+    .empty-state i { font-size: 2rem; color: var(--sa-border-mid); margin-bottom: 0.75rem; }
 
-    .empty-state h3 { font-size: 1rem; font-weight: 600; color: #6b5e55; margin-bottom: 0.3rem; }
+    .empty-state h3 { font-size: 1rem; font-weight: 600; color: var(--sa-text-secondary); margin-bottom: 0.3rem; }
 
-    .empty-state p { font-size: 0.8rem; color: #b8a99c; margin-bottom: 1rem; }
+    .empty-state p { font-size: 0.8rem; color: var(--sa-icon); margin-bottom: 1rem; }
 
-    .error-banner {
-      display: flex; align-items: flex-start; gap: 0.6rem; padding: 0.8rem 1rem;
-      background: #fdf0ee; border: 1px solid #dcc0bc; border-radius: 6px; margin-bottom: 1rem;
-    }
 
-    .error-banner i { font-size: 0.9rem; color: #b83a30; margin-top: 0.1rem; }
 
-    .error-banner h4 { font-size: 0.85rem; font-weight: 600; color: #b83a30; margin-bottom: 0.15rem; }
 
-    .error-banner p { font-size: 0.75rem; color: #8b5a50; }
 
     /* ── Modal ── */
 
@@ -206,34 +185,34 @@
 
     .modal-box {
       width: 100%; max-width: 420px;
-      background: #fffcf8; border-radius: 10px;
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+      background: var(--sa-surface); border-radius: 10px;
+      box-shadow: 0 12px 40px rgba(60, 55, 64, 0.3);
       padding: 1.5rem 1.75rem;
     }
 
     .modal-box h3 {
-      font-size: 1rem; font-weight: 600; color: #3c3740;
+      font-size: 1rem; font-weight: 600; color: var(--sa-text);
       margin-bottom: 0.4rem; letter-spacing: 0.03em;
     }
 
     .modal-box .modal-desc {
-      font-size: 0.78rem; color: #a0938a; margin-bottom: 1.25rem;
+      font-size: 0.78rem; color: var(--sa-text-muted); margin-bottom: 1.25rem;
     }
 
-    .modal-box .modal-desc.warn { color: #b83a30; }
+    .modal-box .modal-desc.warn { color: var(--sa-danger); }
 
     .modal-box .form-group label {
-      display: block; font-size: 0.75rem; color: #6b5e55; margin-bottom: 0.25rem; font-weight: 500;
+      display: block; font-size: 0.75rem; color: var(--sa-text-secondary); margin-bottom: 0.25rem; font-weight: 500;
     }
 
     .modal-box .form-group input {
       width: 100%; padding: 0.5rem 0.7rem; font-family: "Noto Serif SC", "Songti SC", serif;
-      font-size: 0.85rem; color: #3c3740; background: #f7f3ee;
-      border: 1px solid #e6ddd0; border-radius: 4px; outline: none;
+      font-size: 0.85rem; color: var(--sa-text); background: var(--sa-bg);
+      border: 1px solid var(--sa-border); border-radius: 4px; outline: none;
       transition: border-color 0.15s;
     }
 
-    .modal-box .form-group input:focus { border-color: #cbb7a4; }
+    .modal-box .form-group input:focus { border-color: var(--sa-border-dark); }
 
     .modal-box .form-group input.small { width: 120px; }
 
@@ -241,7 +220,7 @@
 
     .modal-box .modal-actions {
       display: flex; gap: 0.6rem; justify-content: flex-end;
-      margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid #f0e6d8;
+      margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--sa-border-light);
     }
 
     /* ── Mobile ── */
@@ -257,13 +236,13 @@
 
       .mobile-header {
         display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 1rem;
-        background: #fffcf8; border-bottom: 1px solid #e6ddd0;
+        background: var(--sa-surface); border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
 
-      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: #6b5e55; padding: 0.25rem; }
+      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--sa-text-secondary); padding: 0.25rem; }
 
-      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: #8b2500; }
+      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: var(--sa-primary); }
     }
   </style>
 </head>
@@ -315,7 +294,7 @@
             </div>
           </div>
           <div>
-            <a href="#" class="btn btn-primary" onclick="return openAddModal()"><i class="fa-solid fa-plus"></i> 添加世代</a>
+            <a href="#" class="sa-btn sa-btn--primary" onclick="return openAddModal()"><i class="fa-solid fa-plus"></i> 添加世代</a>
           </div>
         </div>
 
@@ -334,8 +313,8 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -351,8 +330,8 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -368,8 +347,8 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -385,8 +364,8 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -402,8 +381,8 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
 
@@ -423,7 +402,7 @@
           <i class="fa-solid fa-layer-group"></i>
           <h3>还没有世代</h3>
           <p>添加第一个世代开始编纂族谱。</p>
-          <a href="#" class="btn btn-primary" onclick="return openAddModal()"><i class="fa-solid fa-plus"></i> 添加第一世</a>
+          <a href="#" class="sa-btn sa-btn--primary" onclick="return openAddModal()"><i class="fa-solid fa-plus"></i> 添加第一世</a>
         </div>
       </div>
 
@@ -451,14 +430,14 @@
             <div class="meta">加载失败</div>
           </div>
         </div>
-        <div class="error-banner">
+        <div class="sa-error-banner">
           <i class="fa-solid fa-circle-exclamation"></i>
           <div>
             <h4>无法读取项目目录</h4>
             <p><code>genNN_*</code> 目录结构损坏或缺少 genealogy.yaml 配置文件。</p>
           </div>
         </div>
-        <a href="validation.html" class="btn"><i class="fa-solid fa-circle-check"></i> 运行诊断</a>
+        <a href="validation.html" class="sa-btn"><i class="fa-solid fa-circle-check"></i> 运行诊断</a>
       </div>
 
     </main>
@@ -577,8 +556,8 @@
           +   '</div>'
           + '</div>'
           + '<div class="gen-actions">'
-          +   '<a href="editor.html" class="btn btn-sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>'
-          +   '<a href="#" class="btn btn-sm btn-danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>'
+          +   '<a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>'
+          +   '<a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>'
           + '</div>'
           + '</div>';
       }).join("");
@@ -615,10 +594,10 @@
         <label for="add-gen-char">辈分用字（可选）</label>
         <input type="text" id="add-gen-char" class="small" maxlength="1" placeholder="如 光">
       </div>
-      <p id="add-gen-msg" style="color:#b83a30; font-size:0.75rem; min-height:1rem;"></p>
+      <p id="add-gen-msg" style="color:var(--sa-danger); font-size:0.75rem; min-height:1rem;"></p>
       <div class="modal-actions">
-        <a href="#" class="btn" onclick="return closeAddModal()">取消</a>
-        <a href="#" class="btn btn-primary" onclick="return confirmAdd()"><i class="fa-solid fa-plus"></i> 添加</a>
+        <a href="#" class="sa-btn" onclick="return closeAddModal()">取消</a>
+        <a href="#" class="sa-btn sa-btn--primary" onclick="return confirmAdd()"><i class="fa-solid fa-plus"></i> 添加</a>
       </div>
     </div>
   </div>
@@ -630,8 +609,8 @@
       <p class="modal-desc">即将删除 <strong id="del-gen-name"></strong>（<span id="del-gen-summary"></span>）</p>
       <p class="modal-desc" id="del-gen-warn"></p>
       <div class="modal-actions">
-        <a href="#" class="btn" onclick="return closeDeleteModal()">取消</a>
-        <a href="#" class="btn btn-danger" onclick="return confirmDelete()"><i class="fa-solid fa-trash-can"></i> 确认删除</a>
+        <a href="#" class="sa-btn" onclick="return closeDeleteModal()">取消</a>
+        <a href="#" class="sa-btn sa-btn--danger" onclick="return confirmDelete()"><i class="fa-solid fa-trash-can"></i> 确认删除</a>
       </div>
     </div>
   </div>
