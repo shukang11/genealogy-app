@@ -42,7 +42,7 @@ export default function SettingsPage() {
         </button>
       </div>
 
-      <div class="card" style="max-width: 500px; border-color: var(--error-border, #f5c6cb);">
+      <div class="card" style="max-width: 500px; border-color: var(--error-border);">
         <h3 style="color: var(--error);">危险操作</h3>
         <p style="color: var(--text-secondary); font-size: var(--text-sm); margin-bottom: var(--space-sm);">
           删除项目将永久移除所有数据，此操作不可撤销。

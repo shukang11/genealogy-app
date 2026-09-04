@@ -216,7 +216,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
 
         <div class="detail-columns">
           <div class="card">
-            <div class="card-title"><i class="fa-solid fa-address-card"></i> 基本信息</div>
+            <div class="card-title"><i class="fa-regular fa-address-card"></i> 基本信息</div>
             <div class="info-fields">
               <div class="info-field"><div class="f-label">ID</div><div class="f-value mono">{escapeHtml(person.id)}</div></div>
               <div class="info-field"><div class="f-label">世代</div><div class="f-value">{genText}</div></div>
@@ -231,13 +231,13 @@ export default function PersonDetailPage({ id }: { id: string }) {
 
             {person.story && (
               <div class="story-block">
-                <div class="story-label"><i class="fa-solid fa-feather"></i> 生平</div>
+                <div class="story-label"><i class="fa-regular fa-note-sticky"></i> 生平</div>
                 <div class="story">{escapeHtml(person.story)}</div>
               </div>
             )}
 
             <div class="photos-block">
-              <div class="photos-label"><i class="fa-solid fa-images"></i> 照片</div>
+              <div class="photos-label"><i class="fa-regular fa-images"></i> 照片</div>
               {Array.isArray(person.photos) && person.photos.length > 0 ? (
                 <div class="photo-row">
                   {person.photos.map((p: string) => {

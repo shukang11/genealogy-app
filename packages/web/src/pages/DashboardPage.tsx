@@ -144,7 +144,7 @@ export default function DashboardPage() {
       </div>
 
       {genList.length > 0 && (
-        <div class="gen-bar" style="display: flex; align-items: center; gap: var(--space-2xs); flex-wrap: wrap; margin-bottom: var(--space-xl);">
+        <div class="gen-bar">
           {genList.map((g, i) => (
             <>
               {i > 0 && <span class="gen-arrow">→</span>}
@@ -159,28 +159,28 @@ export default function DashboardPage() {
       <h2>快捷操作</h2>
       <div class="actions-grid">
         <a href="/editor" class="action-card">
-          <div class="icon-box"><i class="fa-solid fa-user-plus"></i></div>
+          <div class="icon-box"><i class="fa-regular fa-user"></i></div>
           <div class="action-text">
             <h4>新增族人</h4>
             <p>添加一位新的家族成员</p>
           </div>
         </a>
         <a href="/validation" class="action-card">
-          <div class="icon-box"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="icon-box"><i class="fa-regular fa-circle-check"></i></div>
           <div class="action-text">
             <h4>校验数据</h4>
             <p>三层递进验证，检查数据完整性</p>
           </div>
         </a>
         <a href="/generate" class="action-card">
-          <div class="icon-box"><i class="fa-solid fa-file-export"></i></div>
+          <div class="icon-box"><i class="fa-regular fa-file-lines"></i></div>
           <div class="action-text">
             <h4>生成输出</h4>
             <p>将编纂数据编译为 HTML 族谱</p>
           </div>
         </a>
         <a href="/generations" class="action-card">
-          <div class="icon-box"><i class="fa-solid fa-layer-group"></i></div>
+          <div class="icon-box"><i class="fa-regular fa-object-group"></i></div>
           <div class="action-text">
             <h4>世代管理</h4>
             <p>查看与管理世代结构</p>

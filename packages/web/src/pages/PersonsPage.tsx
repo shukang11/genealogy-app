@@ -262,7 +262,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
 
     htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">后代影响</p>';
     if (data.descendantCount === 0) {
-      htmlStr += '<p style="color: var(--success, #2e7d32); font-size: var(--text-sm); margin: 0;">无后代，仅影响本人</p>';
+      htmlStr += '<p style="color: var(--success); font-size: var(--text-sm); margin: 0;">无后代，仅影响本人</p>';
     } else {
       htmlStr += '<p style="color: var(--error); font-size: var(--text-sm); margin: 0;">' + data.descendantCount + ' 名后代将失去祖先关联</p>';
     }

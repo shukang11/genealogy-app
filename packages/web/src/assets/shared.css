@@ -5,11 +5,11 @@
  * Import on every SSR page via <link rel="stylesheet" href="/assets/shared.css">.
  */
 
-/* ── Google Fonts ──────────────────────────────────────────────── */
-@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap");
-
 /* ── Design Tokens ─────────────────────────────────────────────── */
 :root {
+  /* 浅色主题声明：阻止浏览器自动深色模式反相宣纸浅底（design.md §10） */
+  color-scheme: light;
+
   /* Palette */
   --bg:                #f7f3ee;
   --surface:           #fffcf8;
@@ -24,14 +24,31 @@
   --accent:            #8b2500;
   --accent-hover:      #c63f17;
   --accent-contrast:   #fffcf8;
-  --error:             #b83a30;
+  --accent-active:     #6e1d00;   /* 深朱（按下） */
+  --surface-hover:     #efe8df;   /* 面板 hover 底 */
+  --disabled-bg:       #f0e6d8;   /* 禁用底 */
+  --disabled-text:     #d6c9bc;   /* 禁用文字/图标 */
+  --focus-ring:        rgba(139, 37, 0, 0.12);  /* 焦点环（2px） */
+  --error:             #b83a30;   /* 统一暖调红（旧 #b91c1c 已弃用） */
   --error-bg:          #fdf0ee;
   --error-border:      #dcc0bc;
-  --danger:            #b91c1c;
+  --error-text:        #8b5a50;   /* 错误说明文字 */
   --success:           #4a8c4a;
+  --success-soft:      #f0f7ee;
+  --success-border:    #d4e6cc;
+  --success-text:      #3c6b3a;
   --warning:           #b89a30;
+  --warning-soft:      #fcf6e8;
+  --warning-border:    #e6dbbc;
+  --warning-text:      #7a6838;
   --gender-male:       #3c6b8a;
   --gender-female:     #b85a6a;
+
+  /* ── 数据分类色（世系图/性别标识专用，勿用于 UI 状态） ── */
+  --chart-male:        #d0dae8;
+  --chart-male-deep:   #a0b4cc;
+  --chart-female:      #f0d8da;
+  --chart-female-deep: #d4a0a6;
 
   /* Fonts */
   --font: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
@@ -142,7 +159,7 @@ body {
 }
 
 .nav-link:hover {
-  background: #efe8df;
+  background: var(--surface-hover);
 }
 
 .nav-link.active {
@@ -187,7 +204,7 @@ body {
 }
 
 .sidebar-footer a:hover {
-  background: #efe8df;
+  background: var(--surface-hover);
   color: var(--text);
 }
 
@@ -311,13 +328,13 @@ body {
 }
 
 .btn-danger {
-  color: var(--danger);
+  color: var(--error);
 }
 
 .btn-danger:hover {
-  background: #fef2f2;
-  border-color: var(--danger);
-  color: var(--danger);
+  background: var(--error-bg);
+  border-color: var(--error-border);
+  color: var(--error);
 }
 
 .btn-ghost {
@@ -338,8 +355,27 @@ body {
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  background: var(--disabled-bg);
+  border-color: var(--border);
+  color: var(--disabled-text);
   cursor: not-allowed;
+}
+
+/* ── 焦点可见（design.md §10：统一 2px 焦点环；禁止裸 outline:none） ── */
+.btn:focus-visible,
+.nav-link:focus-visible,
+.action-card:focus-visible,
+.quality-item:focus-visible,
+.status-banner:focus-visible,
+.add-btn:focus-visible,
+.gen-block:focus-visible,
+.tab:focus-visible,
+.page-btn:focus-visible,
+.row-btn:focus-visible,
+.panel-close:focus-visible,
+.back-link:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 /* ── Form Fields ───────────────────────────────────────────────── */
@@ -388,7 +424,7 @@ body {
 .field textarea:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(139, 37, 0, 0.12);
+  box-shadow: 0 0 0 2px var(--focus-ring);
 }
 
 .field .field-error {
@@ -482,18 +518,59 @@ table.data-table .col-actions {
   margin: 0;
 }
 
-/* ── Error Banner ──────────────────────────────────────────────── */
+/* ── 状态徽标（design.md §5） ── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-4xs);
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.badge--success { background: var(--success-soft); color: var(--success-text); }
+.badge--warning { background: var(--warning-soft); color: var(--warning-text); }
+.badge--danger  { background: var(--error-bg);    color: var(--error-text); }
+
+/* ── 错误横幅（报错 = 发生了什么 + 怎么办，design.md §5/§9） ── */
 .error-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
   background: var(--error-bg);
   border: 1px solid var(--error-border);
   border-radius: var(--radius);
-  padding: var(--space-md) var(--space-lg);
+  padding: 0.8rem 1rem;
   color: var(--error);
   font-size: var(--text-base);
 }
 
 .error-banner i {
-  margin-right: var(--space-2xs);
+  color: var(--error);
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+}
+
+.error-banner h4 {
+  margin: 0 0 0.15rem;
+  font-size: var(--text-base);
+  font-weight: 600;
+  color: var(--error);
+}
+
+.error-banner p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--error-text);
+}
+
+/* ── 主内容区限制宽度：保证长行可读（原型 dashboard；世系图页例外） ── */
+.main > *:not(.tree-card) {
+  max-width: 960px;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 /* ── Loading State ──────────────────────────────────────────────── */
@@ -570,9 +647,9 @@ table.data-table .col-actions {
 }
 
 .status-banner.pass {
-  background: #f0f7ee;
-  border: 1px solid #d4e6cc;
-  color: #3c6b3a;
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  color: var(--success-text);
 }
 
 .status-banner.pass i {
@@ -580,9 +657,9 @@ table.data-table .col-actions {
 }
 
 .status-banner.warn {
-  background: #fcf6e8;
-  border: 1px solid #e6dbbc;
-  color: #7a6838;
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
 }
 
 .status-banner.warn i {
@@ -593,6 +670,23 @@ table.data-table .col-actions {
   margin-left: auto;
   font-size: 0.7rem;
   color: var(--text-muted);
+}
+
+/* ── 成功横幅（success-banner：提示完成态，design.md §5） ── */
+.success-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  padding: 0.7rem 1rem;
+  background: var(--success-soft);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius);
+  color: var(--success-text);
+  font-size: var(--text-sm);
+}
+
+.success-banner i {
+  color: var(--success);
 }
 
 /* ── Data Quality Row ──────────────────────────────────────────── */
@@ -617,7 +711,7 @@ table.data-table .col-actions {
 }
 
 .quality-item:hover {
-  background: #fcf8f2;
+  background: var(--surface-hover);
   border-color: var(--border-dark);
 }
 
@@ -818,6 +912,15 @@ table.data-table .col-actions {
   background: var(--border-light);
   border-radius: var(--radius-sm);
   padding: 0.1rem 0.4rem;
+}
+
+/* ── 世代串接条（design.md §5） ── */
+.gen-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2xs);
+  margin-bottom: var(--space-xl);
+  flex-wrap: wrap;
 }
 
 /* ── Generation Blocks ─────────────────────────────────────────── */
@@ -1100,6 +1203,11 @@ table.data-table .col-actions {
   min-width: 180px;
 }
 
+.search-bar:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
 .search-bar input::placeholder {
   color: var(--border-dark);
 }
@@ -1119,7 +1227,7 @@ table.data-table .col-actions {
 
 .add-btn:hover {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-contrast);
 }
 
 /* ── Persons: generation filter tabs ───────────────────────────── */
@@ -1215,7 +1323,7 @@ table.data-table .row-btn-danger {
 
 table.data-table .row-btn-danger:hover {
   background: var(--error-bg);
-  border-color: #d4a098;
+  border-color: var(--error-border);
   color: var(--error);
 }
 
@@ -1249,7 +1357,7 @@ table.data-table .row-btn-danger i {
 .dialog-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.4);
+  background: rgba(60, 55, 64, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1311,8 +1419,8 @@ table.data-table .row-btn-danger i {
   position: absolute;
   top: 2px;
   right: 2px;
-  background: rgba(0, 0, 0, 0.5);
-  color: #fff;
+  background: rgba(60, 55, 64, 0.5);
+  color: var(--surface);
   border: none;
   border-radius: 50%;
   width: 18px;
@@ -1627,7 +1735,7 @@ table.data-table .row-btn-danger i {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(30, 26, 22, 0.72);
+  background: rgba(60, 55, 64, 0.6);
   display: none;
   align-items: center;
   justify-content: center;
@@ -1643,7 +1751,7 @@ table.data-table .row-btn-danger i {
   background: var(--surface);
   border-radius: var(--radius-lg);
   padding: var(--space-2xs);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 12px 40px rgba(60, 55, 64, 0.4); /* 暖黑投影 */
 }
 
 .photo-modal .modal-frame img {
@@ -1670,7 +1778,7 @@ table.data-table .row-btn-danger i {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 2px 6px rgba(60, 55, 64, 0.3);
 }
 
 .photo-modal .modal-close:hover { background: var(--accent); }
@@ -1740,6 +1848,11 @@ table.data-table .row-btn-danger i {
   outline: none;
 }
 
+.tree-search:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--focus-ring);
+}
+
 .tree-toolbar .legend {
   display: flex;
   align-items: center;
@@ -1762,8 +1875,8 @@ table.data-table .row-btn-danger i {
   border: 1px solid var(--border-mid);
 }
 
-.tree-toolbar .legend-dot.male { background: #d0dae8; border-color: #a0b4cc; }
-.tree-toolbar .legend-dot.female { background: #f0d8da; border-color: #d4a0a6; }
+.tree-toolbar .legend-dot.male { background: var(--chart-male); border-color: var(--chart-male-deep); }
+.tree-toolbar .legend-dot.female { background: var(--chart-female); border-color: var(--chart-female-deep); }
 .tree-toolbar .legend-dot.root { background: transparent; border-color: var(--accent); border-width: 2px; }
 .tree-toolbar .legend-dot.adopted { background: transparent; border-color: var(--text-light); border-style: dashed; }
 
@@ -1809,8 +1922,8 @@ table.data-table .row-btn-danger i {
   transition: stroke 0.12s, stroke-width 0.12s;
 }
 
-.node-card .card-rect.male { stroke: #d0dae8; }
-.node-card .card-rect.female { stroke: #f0d8da; }
+.node-card .card-rect.male { stroke: var(--chart-male); }
+.node-card .card-rect.female { stroke: var(--chart-female); }
 .node-card .card-rect.root { stroke: var(--accent); stroke-width: 2; }
 .node-card .card-rect.adopted { stroke-dasharray: 5 3; }
 
@@ -1999,7 +2112,7 @@ table.data-table .row-btn-danger i {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  background: rgba(30, 26, 22, 0.55);
+  background: rgba(60, 55, 64, 0.55);
   display: none;
   align-items: center;
   justify-content: center;
@@ -2013,7 +2126,7 @@ table.data-table .row-btn-danger i {
   max-width: 420px;
   background: var(--surface);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 12px 40px rgba(60, 55, 64, 0.3); /* 暖黑投影，禁纯黑（design.md §5） */
   padding: var(--space-lg) var(--space-xl);
 }
 

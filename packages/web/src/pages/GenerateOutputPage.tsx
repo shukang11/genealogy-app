@@ -19,7 +19,7 @@ export default function GenerateOutputPage() {
   if (!getProjectPath()) {
     return (
       <Layout title="生成输出" currentPage="generate">
-        <div class="empty-state"><i class="fa-solid fa-file-export"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-regular fa-file-lines"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -72,7 +72,7 @@ export default function GenerateOutputPage() {
         <div id="generate-status" style="margin-top: var(--space-sm);"></div>
         <div id="generate-result" style="display: none; margin-top: var(--space-md);">
           <div class="success-banner">
-            <i class="fa-solid fa-check-circle"></i> 生成成功
+            <i class="fa-solid fa-circle-check"></i> 生成成功
           </div>
           <div style="margin: var(--space-sm) 0;">
             <a id="output-link" class="btn" href="#" target="_blank" style="display: none;"><i class="fa-solid fa-eye"></i> 在新标签打开</a>
@@ -82,7 +82,7 @@ export default function GenerateOutputPage() {
           <iframe
             id="output-frame"
             title="生成输出预览"
-            style="width: 100%; height: 600px; border: 1px solid var(--border); border-radius: 6px; background: #fff;"
+            style="width: 100%; height: 600px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface);"
           ></iframe>
         </div>
       </div>

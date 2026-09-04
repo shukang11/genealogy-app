@@ -28,7 +28,7 @@ export default function InitPage() {
             <div class="card" style="max-width: 440px; width: 100%; padding: var(--space-xl);">
               <div style="text-align: center; margin-bottom: var(--space-lg);">
                 <h1 style="font-size: var(--text-xl); margin: 0;">
-                  <i class="fa-solid fa-pen-to-square" style="color: var(--accent);"></i>
+                  <i class="fa-regular fa-pen-to-square" style="color: var(--accent);"></i>
                   样例
                 </h1>
                 <p style="color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2xs);">家谱管理系统</p>

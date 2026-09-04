@@ -11,20 +11,22 @@ interface NavLink {
 }
 
 const PRIMARY_LINKS: NavLink[] = [
-  { href: "/", label: "总览", icon: "fa-solid fa-compass", page: "dashboard" },
-  { href: "/generations", label: "世代管理", icon: "fa-solid fa-layer-group", page: "generations" },
-  { href: "/persons", label: "族人", icon: "fa-solid fa-users", page: "persons" },
+  { href: "/", label: "总览", icon: "fa-regular fa-compass", page: "dashboard" },
+  { href: "/generations", label: "世代管理", icon: "fa-regular fa-object-group", page: "generations" },
+  { href: "/persons", label: "族人", icon: "fa-regular fa-address-book", page: "persons" },
+  // 世系图：fa-sitemap 无免费 regular 字形，保留实心（淡化色处理，见 notes）
   { href: "/family-tree", label: "世系图", icon: "fa-solid fa-sitemap", page: "family-tree" },
 ];
 
 const TOOL_LINKS: NavLink[] = [
-  { href: "/validation", label: "校验", icon: "fa-solid fa-circle-check", page: "validation" },
-  { href: "/generate", label: "生成输出", icon: "fa-solid fa-file-export", page: "generate" },
+  { href: "/validation", label: "校验", icon: "fa-regular fa-circle-check", page: "validation" },
+  { href: "/generate", label: "生成输出", icon: "fa-regular fa-file-lines", page: "generate" },
 ];
 
 const FOOTER_LINKS: NavLink[] = [
+  // 设置：fa-gear 无免费 regular 字形，保留实心（淡化色处理，见 notes）
   { href: "/settings", label: "设置", icon: "fa-solid fa-gear", page: "settings" },
-  { href: "/about", label: "关于", icon: "fa-solid fa-circle-info", page: "about" },
+  { href: "/about", label: "关于", icon: "fa-regular fa-circle-question", page: "about" },
 ];
 
 function NavLinks({ links, currentPage, activePage }: {
@@ -57,7 +59,7 @@ export function Sidebar({ currentPage, activePage = "" }: SidebarProps) {
     <>
       <aside class="sidebar">
         <div class="sidebar-brand">
-          <h1><i class="fa-solid fa-pen-to-square"></i>样例</h1>
+          <h1><i class="fa-regular fa-pen-to-square"></i>样例</h1>
           <p>续修于丙午年</p>
         </div>
         <nav class="sidebar-nav">

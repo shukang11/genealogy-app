@@ -15,7 +15,7 @@ export default function ValidationPage() {
   if (!projectPath) {
     return (
       <Layout title="校验" currentPage="validation">
-        <div class="empty-state"><i class="fa-solid fa-circle-check"></i><p>请加载项目后查看</p></div>
+        <div class="empty-state"><i class="fa-regular fa-circle-check"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
   }
@@ -64,7 +64,7 @@ async function runValidation() {
       const infos = data.results.filter(function(r) { return r.type === 'info'; }).length;
       const allClear = errors === 0 && warnings === 0;
       if (allClear) {
-        html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-solid fa-check-circle"></i> 校验通过，未发现问题</p>';
+        html += '<p style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
       } else {
         html += '<div style="margin-bottom: var(--space-sm);">';
         if (errors > 0) html += '<span class="tag tag-primary" style="margin-right: var(--space-2xs); background: var(--error-bg); color: var(--error); border-color: var(--error-border);">错误: ' + errors + '</span> ';
@@ -79,7 +79,7 @@ async function runValidation() {
       });
       html += '</tbody></table>';
     } else {
-      html += '<p style="color: #2e7d32; font-weight: 600;"><i class="fa-solid fa-check-circle"></i> 校验通过，未发现问题</p>';
+      html += '<p style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
     }
     html += '</div>';
     results.innerHTML = html;
