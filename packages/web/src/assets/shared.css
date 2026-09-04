@@ -1,13 +1,13 @@
 /*
  * Shared Design Tokens — Classical Minimalist Style (样例)
  *
- * Follows prototypes/_tokens.css and prototypes/design.md specifications.
+ * Follows prototypes/_tokens.css variables and root DESIGN.md specifications.
  * Import on every SSR page via <link rel="stylesheet" href="/assets/shared.css">.
  */
 
 /* ── Design Tokens ─────────────────────────────────────────────── */
 :root {
-  /* 浅色主题声明：阻止浏览器自动深色模式反相宣纸浅底（design.md §10） */
+  /* 浅色主题声明：阻止浏览器自动深色模式反相宣纸浅底（DESIGN.md 第七章） */
   color-scheme: light;
 
   /* Palette */
@@ -361,7 +361,7 @@ body {
   cursor: not-allowed;
 }
 
-/* ── 焦点可见（design.md §10：统一 2px 焦点环；禁止裸 outline:none） ── */
+/* ── 焦点可见（DESIGN.md 第六章 §3：统一 2px 焦点环；禁止裸 outline:none） ── */
 .btn:focus-visible,
 .nav-link:focus-visible,
 .action-card:focus-visible,
@@ -518,7 +518,7 @@ table.data-table .col-actions {
   margin: 0;
 }
 
-/* ── 状态徽标（design.md §5） ── */
+/* ── 状态徽标（DESIGN.md 4.2） ── */
 .badge {
   display: inline-flex;
   align-items: center;
@@ -534,7 +534,7 @@ table.data-table .col-actions {
 .badge--warning { background: var(--warning-soft); color: var(--warning-text); }
 .badge--danger  { background: var(--error-bg);    color: var(--error-text); }
 
-/* ── 错误横幅（报错 = 发生了什么 + 怎么办，design.md §5/§9） ── */
+/* ── 错误横幅（报错 = 发生了什么 + 怎么办，DESIGN.md 4.2/第五章） ── */
 .error-banner {
   display: flex;
   align-items: flex-start;
@@ -672,7 +672,7 @@ table.data-table .col-actions {
   color: var(--text-muted);
 }
 
-/* ── 成功横幅（success-banner：提示完成态，design.md §5） ── */
+/* ── 成功横幅（success-banner：提示完成态，DESIGN.md 4.2/第五章） ── */
 .success-banner {
   display: flex;
   align-items: center;
@@ -914,7 +914,7 @@ table.data-table .col-actions {
   padding: 0.1rem 0.4rem;
 }
 
-/* ── 世代串接条（design.md §5） ── */
+/* ── 世代串接条（DESIGN.md 4.3） ── */
 .gen-bar {
   display: flex;
   align-items: center;
@@ -2126,7 +2126,7 @@ table.data-table .row-btn-danger i {
   max-width: 420px;
   background: var(--surface);
   border-radius: var(--radius-lg);
-  box-shadow: 0 12px 40px rgba(60, 55, 64, 0.3); /* 暖黑投影，禁纯黑（design.md §5） */
+  box-shadow: 0 12px 40px rgba(60, 55, 64, 0.3); /* 暖黑投影，禁纯黑（DESIGN.md 3.4） */
   padding: var(--space-lg) var(--space-xl);
 }
 
