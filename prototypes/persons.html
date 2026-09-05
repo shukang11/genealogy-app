@@ -139,7 +139,7 @@
     .main {
       flex: 1;
       padding: 2.5rem 3rem;
-      max-width: 960px;
+      max-width: 960px; margin: 0 auto; /* 宽屏：限宽后居中，避免内容左挤 */
     }
     .page-header {
       display: flex;
@@ -480,6 +480,7 @@
     @media (max-width: 720px) {
       .sidebar { display: none; }
       .main { padding: 1.5rem; }
+      .state-normal { overflow-x: auto; } /* 窄屏：表格可横向滚动，避免挤压 */
 
       .page-header {
         flex-direction: column;

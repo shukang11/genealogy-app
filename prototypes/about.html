@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light" />
   <title>关于 — 样例</title>
+  <link rel="spec-anchor-spec" href="/docs/architecture" />
     <link rel="stylesheet" href="_tokens.css" />
 <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
@@ -67,7 +68,7 @@
 
     /* ── Main ── */
 
-    .main { flex: 1; padding: 2.5rem 3rem; max-width: 960px; }
+    .main { flex: 1; padding: 2.5rem 3rem; max-width: 960px; margin: 0 auto; } /* 宽屏：限宽后居中，避免内容左挤 */
 
     .page-header { margin-bottom: 1.5rem; }
 
@@ -108,6 +109,19 @@
     .about-row a { color: var(--sa-primary); text-decoration: none; }
 
     .about-row a:hover { text-decoration: underline; }
+
+    /* ── 宽屏适配：基本信息 / 关联 双栏；窄屏自动堆叠为单栏 ── */
+
+    .about-grid {
+      display: grid;
+      gap: var(--sa-space-lg);
+      border-top: 1px solid var(--sa-border-light);
+      padding-top: var(--sa-space-md);
+    }
+
+    @media (min-width: 1100px) {
+      .about-grid { grid-template-columns: 1fr 1fr; }
+    }
 
     /* ── Mobile ── */
 
@@ -182,11 +196,23 @@
           面向传统族谱编纂工作流的本地化工具，围绕「录入 → 校验 → 生成」三步展开，
           以世代（genNN）目录结构组织族人数据，最终编译为可发布的 HTML 族谱。
         </div>
-        <div class="about-row"><span class="k">产品</span><span class="v">样例 · 家谱管理系统</span></div>
-        <div class="about-row"><span class="k">版本</span><span class="v">v0.1.0</span></div>
-        <div class="about-row"><span class="k">数据格式</span><span class="v">TOML（genealogy.yaml + genNN_*/persons.toml）</span></div>
-        <div class="about-row"><span class="k">输出格式</span><span class="v">静态 HTML 族谱</span></div>
-        <div class="about-row"><span class="k">文档</span><span class="v"><a href="../README.md">项目说明 →</a></span></div>
+
+        <div class="about-grid">
+          <div class="about-col">
+            <div class="card-title">基本信息</div>
+            <div class="about-row"><span class="k">产品</span><span class="v">样例 · 家谱管理系统</span></div>
+            <div class="about-row"><span class="k">版本</span><span class="v">v0.1.0</span></div>
+            <div class="about-row"><span class="k">数据格式</span><span class="v">TOML（genealogy.yaml + genNN_*/persons.toml）</span></div>
+            <div class="about-row"><span class="k">输出格式</span><span class="v">静态 HTML 族谱</span></div>
+          </div>
+          <div class="about-col">
+            <div class="card-title">关联</div>
+            <div class="about-row"><span class="k">项目说明</span><span class="v"><a href="../README.md">README →</a></span></div>
+            <div class="about-row"><span class="k">数据模型</span><span class="v"><a href="../docs/topics/data-model/00-index.md">data-model →</a></span></div>
+            <div class="about-row"><span class="k">系统架构</span><span class="v"><a href="../docs/architecture.md">architecture →</a></span></div>
+            <div class="about-row"><span class="k">设计规范</span><span class="v"><a href="../DESIGN.md">DESIGN →</a></span></div>
+          </div>
+        </div>
       </div>
 
     </main>

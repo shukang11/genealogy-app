@@ -1,10 +1,11 @@
 /**
- * Generate output page tests — format/style controls SSR render, and
- * POST /api/generate with format=html produces output/index.html.
+ * Generate output page tests — wizard SSR (选择 → 预览 → 下载) renders,
+ * and POST /api/generate with format=html produces output/index.html and
+ * returns the real generated file list.
  *
  * Uses app.request() to test the Hono SSR/API routes without a real server.
  * PDF generation requires a Node.js + Playwright runtime, covered by
- * core/renderer plugin tests; here only the html/both contract is exercised.
+ * core/renderer plugin tests; here only the html contract is exercised.
  */
 
 import { describe, test, expect, beforeAll, afterAll } from "bun:test";
@@ -13,16 +14,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "../src/server";
 import { setProjectPath } from "../src/lib/state";
-import { Project } from "@genealogy/core";
+import { Project, TomlDataSource } from "@genealogy/core";
 
 let root: string;
 let projectDir: string;
 
-beforeAll(() => {
+beforeAll(async () => {
   root = mkdtempSync(join(tmpdir(), "genealogy-generate-"));
   projectDir = join(root, "project");
   const proj = new Project(projectDir);
   expect(proj.createProject("测试谱", "测试")).toBe(true);
+  // 至少一名族人，避免空态（暂无谱牒数据）分支
+  const gen = await new TomlDataSource(projectDir).loadGeneration(1);
+  gen.persons.push({ id: "gen01_测试_001", name: "测试祖", gender: "male" });
+  await new TomlDataSource(projectDir).saveGeneration(1, gen);
   setProjectPath(projectDir);
 });
 
@@ -32,30 +37,73 @@ afterAll(() => {
 });
 
 describe("generate output SSR", () => {
-  test("renders format radios, style options and preview frame", async () => {
+  test("renders wizard stepper, artifact cards and config rows", async () => {
     const res = await app.request("/generate");
     expect(res.status).toBe(200);
     const html = await res.text();
 
-    // 格式单选：仅 HTML / HTML + PDF / 仅 PDF
-    expect(html).toContain('name="format" value="html"');
-    expect(html).toContain('name="format" value="both"');
-    expect(html).toContain('name="format" value="pdf"');
+    // 向导步骤条（三阶段：选择产物 / 预览 / 下载）
+    expect(html).toContain('id="stepper"');
+    expect(html).toContain('id="step-1"');
+    expect(html).toContain('id="step-2"');
+    expect(html).toContain('id="step-3"');
+    expect(html).toContain(">下载<");
 
-    // 风格下拉两个模板 + 提示
-    expect(html).toContain('<option value="modern">现代风格 (modern)</option>');
-    expect(html).toContain('<option value="generation">传统世代风格 (generation)</option>');
+    // 产物单选卡片：HTML 站点 / PDF 书册
+    expect(html).toContain('id="card-html"');
+    expect(html).toContain('name="artifact" value="html"');
+    expect(html).toContain('id="card-pdf"');
+    expect(html).toContain('name="artifact" value="pdf"');
+
+    // 生成配置：待编数据（真实统计）+ 双模板（模板提示走 data-hint，不进脚本）
+    expect(html).toContain("待编数据");
+    expect(html).toContain("现代风格 (modern)");
+    expect(html).toContain("传统世代风格 (generation)");
+    expect(html).toContain('data-hint=');
     expect(html).toContain('id="template-hint"');
 
-    // 内嵌预览 iframe（无需下载即可看）
-    expect(html).toContain('id="output-frame"');
-    expect(html).toContain('id="output-link"');
-    expect(html).toContain('id="pdf-link"');
+    // 真实产物预览 iframe（生成后注入 src）
+    expect(html).toContain('id="preview-frame"');
+    expect(html).toContain('id="preview-frame-pdf"');
+    expect(html).toContain('id="download-section"');
+  });
+
+  test("inline script parses without syntax error (no HTML-escaped interpolation)", async () => {
+    const res = await app.request("/generate");
+    expect(res.status).toBe(200);
+    const html = await res.text();
+
+    const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+    const target = scripts.find((s) => s.includes("generatePreview"));
+    expect(target).toBeDefined();
+    // 内联脚本若被 hono/html 转义（如 &quot;）会抛 SyntaxError → 页面交互全部失效
+    expect(() => new Function(target as string)).not.toThrow();
+    // 回归：脚本块不得出现 HTML 实体（此前注入 JSON 时引号被转义成 &quot;）
+    expect(target).not.toContain("&quot;");
+  });
+
+  test("empty project renders 暂无谱牒数据 with 前往校验 link", async () => {
+    const empty = mkdtempSync(join(tmpdir(), "genealogy-generate-empty-"));
+    const emptyProjectDir = join(empty, "project");
+    expect(new Project(emptyProjectDir).createProject("空谱", "测试")).toBe(true);
+    setProjectPath(emptyProjectDir);
+    try {
+      const res = await app.request("/generate");
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(html).toContain("暂无谱牒数据");
+      expect(html).toContain("href=\"/validation\"");
+      expect(html).not.toContain('id="stepper"');
+    } finally {
+      // 恢复主测试项目路径，避免后续用例指向已删除的临时目录
+      setProjectPath(projectDir);
+      rmSync(empty, { recursive: true, force: true });
+    }
   });
 });
 
 describe("POST /api/generate", () => {
-  test("format=html generates output/index.html", async () => {
+  test("format=html generates output/index.html and returns file list", async () => {
     const res = await app.request("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -70,9 +118,15 @@ describe("POST /api/generate", () => {
     expect(existsSync(indexHtml)).toBe(true);
     const content = readFileSync(indexHtml, "utf8");
     expect(content).toContain("测试谱");
+
+    // 真实文件清单：包含 index.html（及静态资源）
+    expect(Array.isArray(data.files)).toBe(true);
+    expect(data.files.length).toBeGreaterThan(0);
+    const paths = (data.files as Array<{ path: string; size: number }>).map((f) => f.path);
+    expect(paths).toContain("index.html");
   });
 
-  test("legacy pdf:true maps to both format", async () => {
+  test("legacy pdf:true maps to both format (html contract preserved)", async () => {
     const res = await app.request("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

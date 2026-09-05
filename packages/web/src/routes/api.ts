@@ -20,6 +20,7 @@ import {
 import type { Relationship } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 import { join, resolve, sep } from "node:path";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import { getProjectPath, setProjectPath } from "../lib/state";
 
 /** Get the active project path or throw (→ onError 500). */
@@ -104,6 +105,21 @@ function countDescendants(allRelationships: Relationship[], startId: string): nu
     }
   }
   return count;
+}
+
+/** 递归收集目录下全部文件（相对路径 + 字节大小，按路径排序）。 */
+function listFiles(root: string): Array<{ path: string; size: number }> {
+  const out: Array<{ path: string; size: number }> = [];
+  const walk = (dir: string, rel: string) => {
+    for (const ent of readdirSync(dir, { withFileTypes: true })) {
+      const abs = join(dir, ent.name);
+      const relPath = rel ? `${rel}/${ent.name}` : ent.name;
+      if (ent.isDirectory()) walk(abs, relPath);
+      else if (ent.isFile()) out.push({ path: relPath, size: statSync(abs).size });
+    }
+  };
+  if (existsSync(root)) walk(root, "");
+  return out.sort((a, b) => a.path.localeCompare(b.path));
 }
 
 export function registerApiRoutes(app: Hono): void {
@@ -332,7 +348,9 @@ export function registerApiRoutes(app: Hono): void {
       generator.registerPlugin(new PdfOutputPlugin(reactRenderer));
     }
     await generator.generateAll(outputDir);
-    return c.json({ success: true, outputDir, format, message: "生成成功." });
+    // 返回真实生成文件清单：预览/下载列表直接使用，不额外造假文件
+    const files = listFiles(outputDir);
+    return c.json({ success: true, outputDir, format, template, message: "生成成功.", files });
   });
 
   // ─── GET /api/editor/list ─────────────────────────────────────────────────

@@ -4,13 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light" />
-  <title>样例 — 生成输出</title>
+  <title>生成输出 — 样例</title>
   <link rel="spec-anchor-spec" href="/docs/topics/artifacts/00-index" />
-    <link rel="stylesheet" href="_tokens.css" />
-<link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
+  <link rel="stylesheet" href="_tokens.css" />
+  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css">
   <style>
     /* ── Reset & Base ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
 
     body {
       font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
@@ -21,14 +22,9 @@
     }
 
     /* ── Layout ── */
+    .app { display: flex; min-height: 100vh; }
 
-    .app {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* ── Sidebar ── */
-
+    /* ── Sidebar（与原型族一致） ── */
     .sidebar {
       width: 220px;
       background: var(--sa-surface);
@@ -38,483 +34,423 @@
       padding: 2rem 0;
       flex-shrink: 0;
     }
-
-    .sidebar-brand {
-      padding: 0 1.5rem 1.5rem;
-      border-bottom: 1px solid var(--sa-border);
-      margin-bottom: 1rem;
-    }
-
-    .sidebar-brand h1 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: var(--sa-primary);
-      letter-spacing: 0.08em;
-    }
-
-    .sidebar-brand p {
-      font-size: 0.7rem;
-      color: var(--sa-text-muted);
-      letter-spacing: 0.1em;
-      margin-top: 0.15rem;
-    }
-
-    .sidebar nav {
-      flex: 1;
-      padding: 0 0.75rem;
-    }
-
+    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid var(--sa-border); margin-bottom: 1rem; }
+    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.08em; }
+    .sidebar-brand p { font-size: 0.7rem; color: var(--sa-text-muted); letter-spacing: 0.1em; margin-top: 0.15rem; }
+    .sidebar nav { flex: 1; padding: 0 0.75rem; }
     .sidebar nav a {
-      display: flex;
-      align-items: center;
-      gap: 0.6rem;
+      display: flex; align-items: center; gap: 0.6rem;
       padding: 0.5rem 0.75rem;
-      color: var(--sa-text-secondary);
-      text-decoration: none;
-      font-size: 0.85rem;
-      border-radius: 4px;
+      color: var(--sa-text-secondary); text-decoration: none;
+      font-size: 0.85rem; border-radius: 4px;
       transition: background 0.15s, color 0.15s;
     }
-
-    .sidebar nav a i {
-      width: 1rem;
-      text-align: center;
-      font-size: 0.75rem;
-      color: var(--sa-icon);
-    }
-
-    .sidebar nav a:hover {
-      background: var(--sa-surface-hover);
-      color: var(--sa-text);
-    }
-
-    .sidebar nav a.active {
-      background: var(--sa-border-light);
-      color: var(--sa-primary);
-      font-weight: 600;
-    }
-
-    .sidebar nav a.active i {
-      color: var(--sa-primary);
-    }
-
-    .sidebar-section {
-      margin-top: 1.5rem;
-      padding: 0 0.75rem;
-    }
-
+    .sidebar nav a i { width: 1rem; text-align: center; font-size: 0.75rem; color: var(--sa-icon); }
+    .sidebar nav a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
+    .sidebar nav a.active { background: var(--sa-border-light); color: var(--sa-primary); font-weight: 600; }
+    .sidebar nav a.active i { color: var(--sa-primary); }
+    .sidebar-section { margin-top: 1.5rem; padding: 0 0.75rem; }
     .sidebar-section .label {
-      font-size: 0.65rem;
-      text-transform: uppercase;
-      letter-spacing: 0.12em;
-      color: var(--sa-icon);
-      padding: 0 0.75rem;
-      margin-bottom: 0.4rem;
+      font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.12em;
+      color: var(--sa-icon); padding: 0 0.75rem; margin-bottom: 0.4rem;
     }
-
-    .sidebar-footer {
-      padding: 0.75rem;
-      margin-top: auto;
-      border-top: 1px solid var(--sa-border);
-    }
-
+    .sidebar-footer { padding: 0.75rem; margin-top: auto; border-top: 1px solid var(--sa-border); }
     .sidebar-footer a {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      padding: 0.4rem 0.75rem;
-      color: var(--sa-text-muted);
-      text-decoration: none;
-      font-size: 0.75rem;
-      border-radius: 4px;
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.4rem 0.75rem; color: var(--sa-text-muted); text-decoration: none;
+      font-size: 0.75rem; border-radius: 4px;
     }
-
-    .sidebar-footer a:hover {
-      background: var(--sa-surface-hover);
-      color: var(--sa-text);
-    }
+    .sidebar-footer a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
 
     /* ── Main ── */
-
-    .main {
-      flex: 1;
-      padding: 2.5rem 3rem;
-      max-width: 960px;
-    }
-
-    .page-header {
-      margin-bottom: 2rem;
-    }
-
-    .page-header h2 {
-      font-size: 1.5rem;
-      font-weight: 700;
-      color: var(--sa-text);
-      letter-spacing: 0.04em;
-    }
-
-    .page-header .meta {
-      font-size: 0.8rem;
-      color: var(--sa-text-muted);
-      margin-top: 0.2rem;
-    }
-
-    /* ── Section Title ── */
-
+    .main { flex: 1; padding: 2.5rem 3rem; max-width: 960px; margin: 0 auto; /* 宽屏：限宽后居中，避免内容左挤 */ }
+    .page-header { margin-bottom: 1.5rem; }
+    .page-header h2 { font-size: 1.5rem; font-weight: 700; color: var(--sa-text); letter-spacing: 0.04em; }
+    .page-header .meta { font-size: 0.8rem; color: var(--sa-text-muted); margin-top: 0.2rem; }
     .section-title {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--sa-text-secondary);
-      margin-bottom: 0.75rem;
-      letter-spacing: 0.03em;
+      font-size: 0.85rem; font-weight: 600; color: var(--sa-text-secondary);
+      margin-bottom: 0.75rem; letter-spacing: 0.03em;
     }
 
-    /* ── Config Card ── */
+    /* ── 步骤条（选择 → 预览 → 导出） ── */
+    .stepper { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 1.75rem; padding: 0; list-style: none; }
+    .step {
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      padding: 0.3rem 0.9rem;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 999px;
+      font-size: 0.8rem; color: var(--sa-text-secondary);
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .step:hover:not([aria-disabled="true"]) { background: var(--sa-surface-hover); border-color: var(--sa-border-dark); }
+    .step:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--sa-focus-ring); }
+    .step[aria-disabled="true"] { cursor: default; opacity: 0.55; }
+    .step .step-no { color: var(--sa-icon); font-size: 0.7rem; }
+    .step.done { color: var(--sa-text-muted); }
+    .step.done .step-no { color: var(--sa-success); }
+    .step.active { border-color: var(--sa-primary); color: var(--sa-primary); font-weight: 600; }
+    .step.active .step-no { color: var(--sa-primary); }
+    .step-arrow { color: var(--sa-border-mid); font-size: 0.7rem; }
+    .stepper-wrap { margin: 0 0 1.75rem; }
+    .stepper-wrap .stepper { margin-bottom: 0.55rem; }
+    .stepper-progress { height: 4px; background: var(--sa-border); border-radius: 2px; overflow: hidden; }
+    .stepper-progress-fill {
+      height: 100%; width: 33%; background: var(--sa-primary); border-radius: 2px;
+      transition: width 0.4s ease;
+    }
 
+    /* ── 选择产物 ── */
+    .artifact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sa-space-md); margin-bottom: 1.25rem; }
+    .artifact-card {
+      position: relative; display: block;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
+      padding: 1rem 1.25rem 0.9rem;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .artifact-card:hover { border-color: var(--sa-border-dark); }
+    .artifact-card.selected { background: var(--sa-border-light); border-color: var(--sa-border-mid); }
+    .artifact-card input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+    .artifact-card input:focus-visible { outline: 2px solid var(--sa-primary); outline-offset: -2px; border-radius: 6px; }
+    .artifact-card .check {
+      position: absolute; top: 0.75rem; right: 0.85rem;
+      color: var(--sa-primary); font-size: 0.85rem;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .artifact-card.selected .check { opacity: 1; }
+    .artifact-head { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+    .artifact-icon {
+      display: flex; align-items: center; justify-content: center;
+      width: 2rem; height: 2rem; flex-shrink: 0;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
+      color: var(--sa-text-secondary); font-size: 0.9rem;
+    }
+    .artifact-card.selected .artifact-icon { background: var(--sa-surface); }
+    .artifact-head h5 { font-size: 0.95rem; font-weight: 700; color: var(--sa-text); margin: 0; }
+    .artifact-desc { font-size: 0.78rem; color: var(--sa-text-secondary); margin-bottom: 0.5rem; }
+    .artifact-feats { list-style: none; margin: 0 0 0.6rem; padding: 0; }
+    .artifact-feats li { font-size: 0.75rem; color: var(--sa-text-secondary); padding: 0.15rem 0; display: flex; gap: 0.35rem; }
+    .artifact-feats li i { color: var(--sa-icon); font-size: 0.65rem; margin-top: 0.35rem; }
+    .artifact-fit { font-size: 0.7rem; color: var(--sa-text-muted); }
+    .artifact-fit i { color: var(--sa-icon); margin-right: 0.25rem; }
+
+    /* ── 配置卡片 ── */
     .config-card {
-      background: var(--sa-surface);
-      border: 1px solid var(--sa-border);
-      border-radius: 6px;
-      padding: 1.25rem 1.5rem;
-      margin-bottom: 1.5rem;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
+      padding: 1.25rem 1.5rem; margin-bottom: 1.25rem;
     }
-
     .config-row {
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.6rem 0;
-      border-bottom: 1px solid var(--sa-border-light);
+      display: flex; align-items: flex-start; gap: 1rem;
+      padding: 0.6rem 0; border-bottom: 1px solid var(--sa-border-light);
     }
-
-    .config-row:last-child {
-      border-bottom: none;
-    }
-
-    .config-row .config-label {
-      font-size: 0.8rem;
-      color: var(--sa-text-secondary);
-      min-width: 80px;
-    }
-
-    .config-row .config-value {
-      font-size: 0.85rem;
-      color: var(--sa-text);
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-    }
-
-    .config-row .config-value i {
-      color: var(--sa-icon);
-      font-size: 0.75rem;
-    }
-
+    .config-row:last-child { border-bottom: none; }
+    .config-row .config-label { font-size: 0.8rem; color: var(--sa-text-secondary); min-width: 80px; padding-top: 0.3rem; }
+    .config-row .config-value { font-size: 0.85rem; color: var(--sa-text); display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .config-row .config-value i { color: var(--sa-icon); font-size: 0.75rem; }
     .config-tag {
-      display: inline-block;
-      padding: 0.15rem 0.5rem;
-      background: var(--sa-border-light);
-      border-radius: 3px;
-      font-size: 0.75rem;
-      color: var(--sa-text-secondary);
+      display: inline-block; padding: 0.15rem 0.5rem;
+      background: var(--sa-border-light); border-radius: 3px;
+      font-size: 0.75rem; color: var(--sa-text-secondary);
     }
-
-    .config-tag.active-tag {
-      background: var(--sa-primary);
-      color: var(--sa-surface);
+    .config-tag.active-tag { background: var(--sa-primary); color: var(--sa-surface); }
+    .tag-planned {
+      display: inline-block; padding: 0.1rem 0.4rem;
+      background: var(--sa-warning-soft); border: 1px solid var(--sa-warning-border);
+      border-radius: 3px; font-size: 0.65rem; color: var(--sa-warning-text);
+      vertical-align: 1px;
     }
+    .config-select {
+      min-height: 2.1rem; padding: 0 0.6rem;
+      border: 1px solid var(--sa-border); border-radius: 4px;
+      background: var(--sa-surface); color: var(--sa-text);
+      font-family: var(--sa-font); font-size: 0.8rem;
+    }
+    .config-select:focus { outline: none; border-color: var(--sa-primary); box-shadow: 0 0 0 2px var(--sa-focus-ring); }
+    .config-hint { font-size: 0.7rem; color: var(--sa-text-muted); width: 100%; }
+    .config-note { font-size: 0.75rem; color: var(--sa-text-muted); margin-left: auto; }
 
-    .theme-option {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.4rem;
-      padding: 0.3rem 0.7rem;
+    /* ── 操作区 ── */
+    .gen-actions { display: flex; gap: 0.75rem; margin-bottom: 0.25rem; }
+    .export-actions { display: flex; gap: 0.6rem; margin-bottom: 1.25rem; }
+
+    /* ── 预览面板 ── */
+    .preview-panel {
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px;
+      margin-bottom: 1.5rem; overflow: hidden;
+    }
+    .preview-header {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.6rem 1.25rem; border-bottom: 1px solid var(--sa-border-light);
+      font-size: 0.8rem; color: var(--sa-text-secondary); font-weight: 600;
+    }
+    .preview-header i { color: var(--sa-icon); font-size: 0.75rem; }
+    .preview-header .preview-meta { margin-left: auto; font-size: 0.7rem; font-weight: 400; color: var(--sa-text-muted); }
+    .preview-frame {
+      border-bottom: 1px solid var(--sa-border-light);
+      padding: 1.25rem;
+      display: flex; justify-content: center;
+      background: repeating-linear-gradient(45deg, transparent, transparent 18px, rgba(240,230,216,0.35) 18px, rgba(240,230,216,0.35) 36px);
+    }
+    .preview-caption { font-size: 0.7rem; color: var(--sa-text-muted); text-align: center; padding: 0.5rem 1.25rem 0.75rem; }
+    .preview-loading { padding: 1.5rem 1.25rem 1.75rem; }
+    .preview-loading .shimmer-line { margin-bottom: 0.6rem; }
+    .preview-loading-text { font-size: 0.78rem; color: var(--sa-text-muted); text-align: center; margin-top: 0.6rem; }
+
+    /* ── 真实产物预览 · HTML 站点（modern 模板同款：顶栏 + D3 世系图 + 缩放） ── */
+    .site-preview {
+      width: min(660px, 100%);
+      background: #fff;
       border: 1px solid var(--sa-border);
-      border-radius: 4px;
-      font-size: 0.8rem;
-      color: var(--sa-text-secondary);
-      cursor: default;
+      border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(60, 55, 64, 0.1);
+      overflow: hidden;
+      text-align: left;
     }
-
-    .theme-option.selected {
+    .browser-bar {
+      display: flex; align-items: center; gap: 0.35rem;
+      padding: 0.45rem 0.75rem;
       background: var(--sa-border-light);
-      border-color: var(--sa-border-dark);
-      color: var(--sa-text);
-      font-weight: 600;
+      border-bottom: 1px solid var(--sa-border);
     }
-
-    /* ── Generate Button ── */
-
-    .gen-actions {
-      margin-bottom: 1.5rem;
+    .browser-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sa-border-mid); }
+    .browser-bar .browser-url {
+      margin-left: 0.5rem;
+      background: #fff; border: 1px solid var(--sa-border); border-radius: 999px;
+      font-size: 0.62rem; color: var(--sa-text-muted); padding: 0.1rem 0.6rem;
     }
-
-
-
-
-
-/* ── Output Preview ── */
-
-    .preview-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 1rem;
-      margin-bottom: 1.5rem;
+    .browser-bar .browser-url i { font-size: 0.55rem; margin-right: 0.3rem; color: var(--sa-success); }
+    .site {
+      background: #f8fafc;
+      font-family: var(--sa-font-ui);
     }
-
-    .preview-card {
-      background: var(--sa-surface);
-      border: 1px solid var(--sa-border);
-      border-radius: 6px;
-      padding: 1.25rem 1.5rem;
-    }
-
-    .preview-card .card-header {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      margin-bottom: 0.75rem;
-      padding-bottom: 0.5rem;
+    .site-topbar {
+      position: relative; z-index: 2;
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
+      padding: 0.7rem 0.9rem;
+      background: rgba(255, 255, 255, 0.92);
       border-bottom: 1px solid var(--sa-border-light);
     }
-
-    .preview-card .card-header i {
-      font-size: 0.8rem;
-      color: var(--sa-icon);
+    .site-brand h1 { font-size: 0.95rem; font-weight: 700; color: #334155; margin: 0; display: flex; align-items: center; gap: 0.4rem; }
+    .site-brand h1 i { color: #2563eb; font-size: 0.8rem; }
+    .site-brand p { font-size: 0.68rem; color: #64748b; margin: 0.15rem 0 0; }
+    .site-search {
+      display: flex; align-items: center; gap: 0.4rem;
+      background: #f1f5f9; border-radius: 6px;
+      padding: 0.3rem 0.65rem; font-size: 0.7rem; color: #94a3b8;
+      white-space: nowrap;
+    }
+    .site-search i { font-size: 0.65rem; color: #9ca3af; }
+    .site-tree { position: relative; height: 250px; overflow-x: auto; }
+    .tree-links { position: absolute; inset: 0; width: 600px; height: 250px; }
+    .tree-links path { fill: none; stroke: #b8a99c; stroke-width: 1.5; }
+    .tnode {
+      position: absolute; width: 118px; height: 58px; box-sizing: border-box;
+      background: #fffcf8; border: 1px solid #d6c9bc; border-radius: 6px;
+      padding: 0.45rem 0.55rem;
+      display: flex; flex-direction: column; justify-content: center; gap: 0.1rem;
+      font-size: 0.68rem; line-height: 1.3;
+    }
+    .tnode.t-male { background: #eef2f8; border-color: #a0b4cc; }
+    .tnode.t-female { background: #faf0f1; border-color: #d4a0a6; }
+    .tnode.t-root { border-color: var(--sa-primary); border-width: 2px; }
+    .tnode.t-adopted { border-style: dashed; }
+    .tnode .t-order {
+      align-self: flex-start;
+      background: #efe8df; color: #6b5e55; border-radius: 3px;
+      font-size: 0.55rem; padding: 0 0.3rem; line-height: 1.4;
+    }
+    .tnode .t-name { font-weight: 600; color: #3c3740; display: flex; align-items: center; gap: 0.3rem; }
+    .tnode .t-name i { font-size: 0.6rem; color: #3c6b8a; }
+    .tnode.t-female .t-name i { color: #b85a6a; }
+    .tnode .t-life { font-size: 0.58rem; color: #6b5e55; }
+    .site-zoom {
+      position: absolute; right: 0.75rem; bottom: 0.75rem; z-index: 3;
+      display: flex; flex-direction: column; gap: 0.35rem;
+    }
+    .site-zoom button {
+      width: 1.6rem; height: 1.6rem;
+      background: #fff; border: 1px solid var(--sa-border); border-radius: 50%;
+      color: #475569; font-size: 0.6rem; cursor: pointer;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+      display: flex; align-items: center; justify-content: center;
     }
 
-    .preview-card .card-header h4 {
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--sa-text);
+    /* ── 真实产物预览 · HTML 站点（generation 模板：传统世代名录） ── */
+    .site-list {
+      width: min(560px, 100%);
+      background: #fffdf8; border: 1px solid var(--sa-border); border-radius: 8px;
+      box-shadow: 0 4px 14px rgba(60, 55, 64, 0.1);
+      text-align: left; overflow: hidden;
+    }
+    .sl-head { padding: 0.9rem 1.1rem; border-bottom: 2px solid var(--sa-primary); background: var(--sa-surface); }
+    .sl-brand { font-size: 1rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.05em; }
+    .sl-sub { font-size: 0.68rem; color: var(--sa-text-muted); margin-top: 0.1rem; }
+    .sl-body { padding: 0.9rem 1.1rem 1.1rem; }
+    .sl-gen h3 {
+      font-size: 0.8rem; font-weight: 700; color: var(--sa-text);
+      border-bottom: 1px solid var(--sa-border-mid);
+      padding-bottom: 0.25rem; margin: 0.8rem 0 0.4rem;
+    }
+    .sl-gen:first-child h3 { margin-top: 0; }
+    .sl-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
+    .sl-table td {
+      padding: 0.28rem 0.4rem; border-bottom: 1px dashed var(--sa-border-light);
+      color: var(--sa-text-secondary);
+    }
+    .sl-table .sl-ord { width: 3.4em; color: var(--sa-primary); font-weight: 600; }
+    .sl-table .sl-name { color: var(--sa-text); font-weight: 600; width: 7em; }
+    .sl-table .sl-zi { color: var(--sa-text-muted); }
+    .sl-table .sl-life { text-align: right; color: var(--sa-text-muted); }
+
+    /* ── 真实产物预览 · PDF 书册（A4 打印版式，同 pdf.tsx） ── */
+    .pdf-sheets { display: flex; gap: 1.25rem; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
+    .sheet {
+      position: relative; width: 340px;
+      background: #fff; border: 1px solid var(--sa-border-mid);
+      box-shadow: 0 2px 8px rgba(60, 55, 64, 0.08);
+      padding: 21px 21px;                 /* ≈ 18mm @96dpi */
+      text-align: left;
+    }
+    .sheet .page-mark {
+      position: absolute; bottom: 8px; right: 14px;
+      font-size: 0.6rem; color: var(--sa-border-dark); letter-spacing: 0.08em;
+    }
+    .pdf { color: #2b2b2b; font-size: 9pt; line-height: 1.7; }
+    .cover {
+      min-height: 415px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      border-bottom: 1px dashed var(--sa-border);
+    }
+    .cover .brand { font-size: 8pt; letter-spacing: 0.2em; color: var(--sa-primary); }
+    .cover h1 { font-size: 26pt; font-weight: 700; color: #2b2b2b; margin: 14px 0 6px; }
+    .cover .desc { font-size: 9pt; color: #666; max-width: 82%; }
+    .cover .meta { margin-top: 22px; font-size: 9pt; color: #444; }
+    .cover .version { margin-top: 6px; font-size: 7pt; color: #999; }
+    .roster-title { font-size: 14pt; font-weight: 700; text-align: center; margin-bottom: 12px; }
+    .roster-legend {
+      display: flex; gap: 0.8rem; flex-wrap: wrap;
+      font-size: 8pt; color: #4a4a4a;
+      margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #c9c2b8;
+    }
+    .gen-head {
+      font-size: 11pt; font-weight: 700; color: #1a1a1a;
+      border-bottom: 2px solid #7a7a7a;
+      padding-bottom: 3px; margin: 12px 0 8px;
+    }
+    .person-block {
+      margin-bottom: 10px; padding: 7px 9px;
+      border: 1px solid #c9c2b8; border-left: 4px solid #7a7a7a;
+    }
+    .pb-head { display: flex; align-items: baseline; gap: 0.5em; flex-wrap: wrap; }
+    .pb-head .ord { font-size: 8pt; font-weight: 700; }
+    .pb-head .name { font-weight: 700; font-size: 10pt; }
+    .pb-head .zi, .pb-head .life { font-size: 8pt; }
+    .pb-row { margin-top: 4px; font-size: 8.5pt; }
+    .pb-row .label { font-weight: 700; }
+    .pb-children { margin: 4px 0 0 0.9em; list-style: none; padding: 0; font-size: 8.5pt; }
+    .pb-children li { padding: 1px 0; }
+    .sheet-note {
+      margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--sa-border-mid);
+      font-size: 7pt; color: var(--sa-text-muted); text-align: center;
     }
 
-    .preview-card .card-header .count {
-      margin-left: auto;
-      font-size: 0.7rem;
-      color: var(--sa-text-muted);
+    /* 预览工具条 */
+    .preview-toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; }
+    .preview-toolbar .spacer { flex: 1; }
+    .preview-toolbar .sa-btn--sm { min-height: 0; padding: 0.35rem 0.7rem; font-size: 0.75rem; }
+
+    /* ── 成功横幅 ── */
+    .success-banner {
+      display: flex; align-items: flex-start; gap: 0.5rem;
+      padding: 0.8rem 1rem; margin-bottom: 1.5rem;
+      background: var(--sa-success-soft); border: 1px solid var(--sa-success-border); border-radius: 6px;
+      font-size: 0.85rem; color: var(--sa-success-text);
     }
+    .success-banner i { margin-top: 0.15rem; }
 
-    /* ── Directory Tree ── */
+    /* ── 输出文件列表 ── */
+    .file-list { background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px; margin-bottom: 1.5rem; }
+    .file-item {
+      display: flex; align-items: center; gap: 0.75rem;
+      padding: 0.6rem 1.25rem; border-bottom: 1px solid var(--sa-border-light);
+      font-size: 0.8rem; color: var(--sa-text-secondary);
+    }
+    .file-item:last-child { border-bottom: none; }
+    .file-item i { font-size: 0.75rem; color: var(--sa-icon); width: 1rem; text-align: center; }
+    .file-item .file-path { color: var(--sa-text); }
+    .file-item .file-size { margin-left: auto; font-size: 0.7rem; color: var(--sa-text-muted); }
+    .file-item .file-action { margin-left: 1rem; font-size: 0.7rem; color: var(--sa-primary); text-decoration: none; }
 
+    /* 目录树（导出结果） */
     .dir-tree {
       font-family: "Menlo", "Consolas", "Courier New", monospace;
-      font-size: 0.78rem;
-      line-height: 1.8;
-      color: var(--sa-text-secondary);
+      font-size: 0.78rem; line-height: 1.8; color: var(--sa-text-secondary);
     }
-
-    .dir-tree .dir {
-      color: var(--sa-primary);
-      font-weight: 600;
-    }
-
-    .dir-tree .file {
-      color: var(--sa-text-secondary);
-      padding-left: 1.2rem;
-    }
-
-    .dir-tree .file i {
-      font-family: "Font Awesome 6 Free";
-      font-size: 0.65rem;
-      color: var(--sa-icon);
-      margin-right: 0.4rem;
-    }
-
+    .dir-tree .dir { color: var(--sa-primary); font-weight: 600; }
+    .dir-tree .file { color: var(--sa-text-secondary); padding-left: 1.2rem; }
+    .dir-tree .file i { font-family: "Font Awesome 6 Free"; font-size: 0.65rem; color: var(--sa-icon); margin-right: 0.4rem; }
     .dir-tree .indent-1 { padding-left: 1.6rem; }
     .dir-tree .indent-2 { padding-left: 3.2rem; }
+    .dir-tree .tree-line { display: block; }
 
-    .dir-tree .tree-line {
-      display: block;
+    /* ── States ── */
+    .state-empty, .state-error { display: none; }
+    .main[data-state="normal"] .state-normal { display: block; }
+    .main[data-state="empty"]  .state-empty  { display: block; }
+    .main[data-state="error"]  .state-error  { display: block; }
+
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    .shimmer {
+      background: linear-gradient(90deg, var(--sa-border-light) 25%, var(--sa-bg) 50%, var(--sa-border-light) 75%);
+      background-size: 200% 100%; animation: shimmer 1.5s ease-in-out infinite; border-radius: 6px;
+    }
+    .shimmer-line { height: 1rem; margin-bottom: 0.5rem; width: 80%; }
+    .shimmer-line.w40 { width: 40%; }
+    .shimmer-line.w60 { width: 60%; }
+
+    .empty-state { text-align: center; padding: 3rem 1.5rem; color: var(--sa-text-muted); }
+    .empty-state i { font-size: 2rem; color: var(--sa-border-mid); margin-bottom: 0.75rem; }
+    .empty-state h3 { font-size: 1rem; font-weight: 600; color: var(--sa-text-secondary); margin-bottom: 0.3rem; }
+    .empty-state p { font-size: 0.8rem; color: var(--sa-icon); }
+    .empty-state .sa-btn { margin-top: 1rem; }
+
+    .progress-bar { height: 4px; background: var(--sa-border); border-radius: 2px; overflow: hidden; margin-top: 0.75rem; }
+    .progress-bar .fill {
+      height: 100%; width: 60%; background: var(--sa-primary); border-radius: 2px;
+      animation: progress-indeterminate 2s ease-in-out infinite;
+    }
+    @keyframes progress-indeterminate {
+      0% { width: 0%; margin-left: 0; }
+      50% { width: 60%; }
+      100% { width: 0%; margin-left: 100%; }
     }
 
-    /* ── HTML Thumbnail ── */
-
-    .thumb-html {
-      background: var(--sa-bg);
-      border: 1px solid var(--sa-border);
-      border-radius: 4px;
-      padding: 0.8rem;
-      font-size: 0.72rem;
-      line-height: 1.6;
-      color: var(--sa-text-secondary);
-      min-height: 120px;
-    }
-
-    .thumb-html .thumb-title {
-      font-weight: 700;
-      color: var(--sa-primary);
-      font-size: 0.8rem;
-      margin-bottom: 0.3rem;
-    }
-
-    .thumb-html .thumb-meta {
-      color: var(--sa-text-muted);
-      font-size: 0.7rem;
-    }
-
-    .thumb-html .thumb-body {
-      margin-top: 0.5rem;
-      padding-top: 0.5rem;
-      border-top: 1px solid var(--sa-border);
-    }
-
-    .thumb-html .thumb-body .person-row {
-      display: flex;
-      justify-content: space-between;
-      padding: 0.05rem 0;
-    }
-
-    .thumb-html .thumb-body .person-row .gen {
-      color: var(--sa-icon);
-    }
-
-    /* ── File List ── */
-
-    .file-list {
-      background: var(--sa-surface);
-      border: 1px solid var(--sa-border);
-      border-radius: 6px;
-    }
-
-    .file-item {
-      display: flex;
-      align-items: center;
-      gap: 0.75rem;
-      padding: 0.6rem 1.25rem;
-      border-bottom: 1px solid var(--sa-border-light);
-      font-size: 0.8rem;
-      color: var(--sa-text-secondary);
-    }
-
-    .file-item:last-child {
-      border-bottom: none;
-    }
-
-    .file-item i {
-      font-size: 0.75rem;
-      color: var(--sa-icon);
-      width: 1rem;
-      text-align: center;
-    }
-
-    .file-item .file-path {
-      color: var(--sa-text);
-    }
-
-    .file-item .file-size {
-      margin-left: auto;
-      font-size: 0.7rem;
-      color: var(--sa-text-muted);
-    }
-
-    /* ── Separator ── */
-
-    .separator {
-      height: 1px;
-      background: var(--sa-border);
-      margin: 1.5rem 0;
-    }
-
-/* ── States ── */
-
-.state-normal,
-.state-empty,
-.state-loading,
-.state-error { display: none; }
-
-.main[data-state="normal"] .state-normal { display: block; }
-.main[data-state="empty"]  .state-empty  { display: block; }
-.main[data-state="loading"] .state-loading { display: block; }
-.main[data-state="error"]  .state-error  { display: block; }
-
-@keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
-}
-
-.shimmer {
-  background: linear-gradient(90deg, var(--sa-border-light) 25%, var(--sa-bg) 50%, var(--sa-border-light) 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s ease-in-out infinite;
-  border-radius: 6px;
-}
-
-.shimmer-line { height: 1rem; margin-bottom: 0.5rem; width: 80%; }
-.shimmer-line.w40 { width: 40%; }
-.shimmer-line.w60 { width: 60%; }
-
-.empty-state {
-  text-align: center;
-  padding: 3rem 1.5rem;
-  color: var(--sa-text-muted);
-}
-
-.empty-state i { font-size: 2rem; color: var(--sa-border-mid); margin-bottom: 0.75rem; }
-.empty-state h3 { font-size: 1rem; font-weight: 600; color: var(--sa-text-secondary); margin-bottom: 0.3rem; }
-.empty-state p { font-size: 0.8rem; color: var(--sa-icon); }
-
-.progress-bar {
-  height: 4px;
-  background: var(--sa-border);
-  border-radius: 2px;
-  overflow: hidden;
-  margin-top: 0.75rem;
-}
-
-.progress-bar .fill {
-  height: 100%;
-  width: 60%;
-  background: var(--sa-primary);
-  border-radius: 2px;
-  animation: progress-indeterminate 2s ease-in-out infinite;
-}
-
-@keyframes progress-indeterminate {
-  0% { width: 0%; margin-left: 0; }
-  50% { width: 60%; }
-  100% { width: 0%; margin-left: 100%; }
-}
+    /* 格式相关显隐（JS 控制） */
+    .html-only, .pdf-only { display: none; }
+    body[data-format="html"] .html-only { display: flex; }
+    body[data-format="html"] .html-only.block { display: block; }
+    body[data-format="pdf"]  .pdf-only  { display: flex; }
+    body[data-format="pdf"]  .pdf-only.block { display: block; }
 
     /* ── Mobile ── */
-
-    .mobile-header {
-      display: none;
-    }
-
+    .mobile-header { display: none; }
     @media (max-width: 720px) {
       .sidebar { display: none; }
       .main { padding: 1.5rem; }
-      .preview-grid { grid-template-columns: 1fr; }
+      .artifact-grid { grid-template-columns: 1fr; }
+      .pdf-pages { flex-wrap: wrap; }
 
       .mobile-header {
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.75rem 1rem;
-        background: var(--sa-surface);
-        border-bottom: 1px solid var(--sa-border);
+        display: flex; align-items: center; gap: 0.75rem;
+        padding: 0.75rem 1rem; background: var(--sa-surface); border-bottom: 1px solid var(--sa-border);
         font-family: "Noto Serif SC", "Songti SC", serif;
       }
-
-      .mobile-header button {
-        background: none;
-        border: none;
-        font-size: 1.2rem;
-        cursor: pointer;
-        color: var(--sa-text-secondary);
-        padding: 0.25rem;
-      }
-
-      .mobile-header span {
-        font-size: 0.9rem;
-        font-weight: 600;
-        color: var(--sa-primary);
-      }
+      .mobile-header button { background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--sa-text-secondary); padding: 0.25rem; }
+      .mobile-header span { font-size: 0.9rem; font-weight: 600; color: var(--sa-primary); }
     }
   </style>
 </head>
-<body>
+<body data-format="html">
 
   <!-- ─── Mobile Header ─── -->
   <header class="mobile-header">
@@ -532,37 +468,21 @@
       </div>
 
       <nav>
-        <a href="dashboard.html">
-          <i class="fa-solid fa-compass"></i> 总览
-        </a>
-        <a href="generation-mgr.html">
-          <i class="fa-solid fa-layer-group"></i> 世代管理
-        </a>
-        <a href="persons.html">
-          <i class="fa-solid fa-users"></i> 族人
-        </a>
-        <a href="family-tree.html">
-          <i class="fa-solid fa-sitemap"></i> 世系图
-        </a>
+        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
+        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
 
         <div class="sidebar-section">
           <div class="label">工具</div>
-          <a href="validation.html">
-            <i class="fa-solid fa-circle-check"></i> 校验
-          </a>
-          <a href="generate-output.html" class="active">
-            <i class="fa-solid fa-file-export"></i> 生成输出
-          </a>
+          <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html" class="active"><i class="fa-solid fa-file-export"></i> 生成输出</a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
-        <a href="settings.html">
-          <i class="fa-solid fa-gear"></i> 设置
-        </a>
-        <a href="about.html">
-          <i class="fa-solid fa-circle-info"></i> 关于
-        </a>
+        <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
+        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
       </div>
     </aside>
 
@@ -571,11 +491,68 @@
 
       <div class="page-header">
         <h2>生成输出</h2>
-        <div class="meta">将编纂数据编译为可发布的 HTML 族谱</div>
+        <div class="meta">将编纂数据编译为可发布的族谱产物</div>
       </div>
 
-      <!-- ═══ Normal ═══ -->
+      <!-- ═══ 正常态：选择 → 预览 → 导出 ═══ -->
       <div class="state-normal">
+
+        <!-- 步骤条（向导 + 顶部进度条） -->
+        <div class="stepper-wrap">
+          <ol class="stepper" id="stepper" aria-label="生成输出流程">
+            <li class="step active" id="step-1" role="button" tabindex="0" aria-current="step" onclick="goToStep(1)" onkeydown="stepKey(event, 1)">
+              <span class="step-no">一</span>选择产物
+            </li>
+            <li class="step-arrow">›</li>
+            <li class="step" id="step-2" role="button" tabindex="0" onclick="goToStep(2)" onkeydown="stepKey(event, 2)">
+              <span class="step-no">二</span>预览
+            </li>
+            <li class="step-arrow">›</li>
+            <li class="step" id="step-3" role="button" tabindex="0" aria-disabled="true" onclick="goToStep(3)" onkeydown="stepKey(event, 3)">
+              <span class="step-no">三</span>导出
+            </li>
+          </ol>
+          <div class="stepper-progress" id="stepper-progress" role="progressbar" aria-label="生成进度" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1">
+            <div class="stepper-progress-fill" id="stepper-progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- ═══ 第 1 步 · 选择产物（向导式：与后续步骤互斥显示） ═══ -->
+        <div class="step-panel" id="panel-1">
+        <div class="section-title">选择产物</div>
+        <div class="artifact-grid" role="radiogroup" aria-label="输出产物格式">
+          <label class="artifact-card selected" id="card-html">
+            <input type="radio" name="artifact" value="html" checked onchange="selectFormat('html')">
+            <span class="check" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+            <div class="artifact-head">
+              <span class="artifact-icon"><i class="fa-regular fa-window-maximize"></i></span>
+              <h5>HTML 站点</h5>
+            </div>
+            <p class="artifact-desc">多文件网站，可交互、可部署到任意静态托管。</p>
+            <ul class="artifact-feats">
+              <li><i class="fa-solid fa-circle"></i> index.html 与分页站点（含资源共 12 个文件）</li>
+              <li><i class="fa-solid fa-circle"></i> 模板可选：现代风格 / 传统世代</li>
+            </ul>
+            <div class="artifact-fit"><i class="fa-regular fa-moon"></i>适合：线上传阅 · 家庭网站</div>
+          </label>
+
+          <label class="artifact-card" id="card-pdf">
+            <input type="radio" name="artifact" value="pdf" onchange="selectFormat('pdf')">
+            <span class="check" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>
+            <div class="artifact-head">
+              <span class="artifact-icon"><i class="fa-regular fa-file-pdf"></i></span>
+              <h5>PDF 书册</h5>
+            </div>
+            <p class="artifact-desc">单文件 A4 书册，版式固定，适合打印与存档。</p>
+            <ul class="artifact-feats">
+              <li><i class="fa-solid fa-circle"></i> 封面 + 族人名录（世代分组的表格）</li>
+              <li><i class="fa-solid fa-circle"></i> 按印刷优化排版，黑白打印清晰</li>
+            </ul>
+            <div class="artifact-fit"><i class="fa-regular fa-moon"></i>适合：打印装订 · 纸质存档</div>
+          </label>
+        </div>
+
+        <!-- ═══ 第 2 步 · 生成配置（随产物切换） ═══ -->
         <div class="section-title">生成配置</div>
         <div class="config-card">
           <div class="config-row">
@@ -584,14 +561,24 @@
             <span class="config-tag">可配置</span>
           </div>
           <div class="config-row">
-            <span class="config-label">主题</span>
-            <span class="config-value">
-              <span class="theme-option selected"><i class="fa-solid fa-leaf"></i> 古典</span>
-              <span class="theme-option"><i class="fa-solid fa-window-maximize"></i> 现代</span>
-            </span>
+            <span class="config-label">待编数据</span>
+            <span class="config-value"><i class="fa-solid fa-database"></i> 127 名族人 · 十一代入谱</span>
+            <span class="config-note">来自演示项目</span>
           </div>
-          <div class="config-row">
-            <span class="config-label">包含内容</span>
+          <!-- HTML 专属：模板 -->
+          <div class="config-row html-only">
+            <span class="config-label">模板</span>
+            <span class="config-value">
+              <select class="config-select" id="template-select" onchange="updateHint()">
+                <option value="modern">现代风格 (modern)</option>
+                <option value="generation">传统世代风格 (generation)</option>
+              </select>
+            </span>
+            <span class="config-hint" id="template-hint">现代简洁版式，交互式世系图，适合年轻一代阅读</span>
+          </div>
+          <!-- HTML 专属：内容开关（审计缺口，标注规划中） -->
+          <div class="config-row html-only">
+            <span class="config-label">包含内容 <span class="tag-planned">规划中</span></span>
             <span class="config-value">
               <span class="config-tag active-tag">世系图</span>
               <span class="config-tag active-tag">族人名录</span>
@@ -599,16 +586,230 @@
               <span class="config-tag">附录</span>
             </span>
           </div>
+          <!-- PDF 专属：版式说明 -->
+          <div class="config-row pdf-only">
+            <span class="config-label">版式</span>
+            <span class="config-value">A4 · 边距 18mm · 打印友好</span>
+          </div>
+          <div class="config-row pdf-only">
+            <span class="config-label">封面</span>
+            <span class="config-value">族名 · 代序统计 · 版本</span>
+          </div>
+          <div class="config-row pdf-only">
+            <span class="config-label">正文</span>
+            <span class="config-value">族人名录（按世代分组表格，不跨页截断）</span>
+          </div>
         </div>
+
         <div class="gen-actions">
-          <button class="sa-btn sa-btn--primary"><i class="fa-solid fa-file-lines"></i> 生成输出</button>
-          <button class="sa-btn" disabled><i class="fa-solid fa-rotate"></i> 重新生成</button>
+          <button class="sa-btn sa-btn--primary" onclick="generatePreview()">
+            <i class="fa-solid fa-eye"></i> 下一步：生成预览
+          </button>
         </div>
-        <div class="section-title">输出预览</div>
-        <div class="preview-grid">
-          <div class="preview-card">
-            <div class="card-header"><i class="fa-solid fa-folder-tree"></i><h4>目录结构</h4><span class="count">12 个文件</span></div>
-            <div class="dir-tree">
+        </div><!-- /panel-1 选择产物 -->
+
+        <!-- ═══ 第 2 步 · 产物预览 ═══ -->
+        <div id="preview-section" hidden>
+          <div class="section-title" style="margin-top: 1.25rem;">产物预览</div>
+          <div class="preview-panel">
+            <div class="preview-header">
+              <i class="fa-regular fa-eye"></i>
+              <span id="preview-title">产物预览</span>
+              <span class="preview-meta" id="preview-meta"></span>
+            </div>
+            <div class="preview-loading" id="preview-loading">
+              <div class="shimmer shimmer-line"></div>
+              <div class="shimmer shimmer-line w60"></div>
+              <div class="progress-bar"><div class="fill"></div></div>
+              <p class="preview-loading-text">正在编译产物，请稍候…</p>
+            </div>
+            <div class="preview-body" id="preview-body" hidden>
+            <div class="preview-frame">
+              <!-- HTML 站点预览：modern 模板真实版式（顶栏 / D3 世系图 / 缩放） -->
+              <div class="site-preview html-only block" id="site-preview">
+                <div class="browser-bar">
+                  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                  <span class="browser-url"><i class="fa-solid fa-lock"></i>output/index.html</span>
+                </div>
+                <div class="site">
+                  <div class="site-topbar">
+                    <div class="site-brand">
+                      <h1><i class="fa-solid fa-sitemap"></i> 样例张氏族谱</h1>
+                      <p>共 127 位族人 • 11 个世代</p>
+                    </div>
+                    <div class="site-search"><i class="fa-solid fa-magnifying-glass"></i> 搜索族人…</div>
+                  </div>
+                  <div class="site-tree">
+                    <svg class="tree-links" viewBox="0 0 600 250" aria-hidden="true">
+                      <path d="M126 125 H205 M205 125 V84 H323 M205 125 V174 H323 M323 84 H420 V57 H538 M323 84 H420 V125 H538 M323 174 H420 V193 H538"/>
+                    </svg>
+                    <div class="tnode t-male t-root" style="left: 8px; top: 96px;">
+                      <span class="t-order">始祖</span>
+                      <span class="t-name"><i class="fa-solid fa-mars"></i>张守荣</span>
+                      <span class="t-life">1600 – 1665</span>
+                    </div>
+                    <div class="tnode t-male" style="left: 205px; top: 55px;">
+                      <span class="t-order">长子</span>
+                      <span class="t-name"><i class="fa-solid fa-mars"></i>张文昇</span>
+                      <span class="t-life">1630 – 1695</span>
+                    </div>
+                    <div class="tnode t-male t-adopted" style="left: 205px; top: 145px;">
+                      <span class="t-order">次子</span>
+                      <span class="t-name"><i class="fa-solid fa-mars"></i>张文起</span>
+                      <span class="t-life">1635 – 1690</span>
+                    </div>
+                    <div class="tnode t-male" style="left: 420px; top: 28px;">
+                      <span class="t-order">长子</span>
+                      <span class="t-name"><i class="fa-solid fa-mars"></i>张廷璧</span>
+                      <span class="t-life">1660 – 1720</span>
+                    </div>
+                    <div class="tnode t-male" style="left: 420px; top: 96px;">
+                      <span class="t-order">次子</span>
+                      <span class="t-name"><i class="fa-solid fa-mars"></i>张廷玉</span>
+                      <span class="t-life">1665 – 1724</span>
+                    </div>
+                    <div class="tnode t-female" style="left: 420px; top: 164px;">
+                      <span class="t-order">长女</span>
+                      <span class="t-name"><i class="fa-solid fa-venus"></i>张氏</span>
+                      <span class="t-life">适 李氏</span>
+                    </div>
+                    <div class="site-zoom">
+                      <button type="button" aria-label="放大"><i class="fa-solid fa-plus"></i></button>
+                      <button type="button" aria-label="缩小"><i class="fa-solid fa-minus"></i></button>
+                      <button type="button" aria-label="适配"><i class="fa-solid fa-expand"></i></button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- HTML 站点预览：generation 模板真实版式（传统世代名录） -->
+              <div class="site-list html-only block" id="site-list" hidden>
+                <div class="sl-head">
+                  <div class="sl-brand">样例张氏族谱</div>
+                  <div class="sl-sub">续修于丙午年 · 十一世 · 一百二十七人</div>
+                </div>
+                <div class="sl-body">
+                  <div class="sl-gen">
+                    <h3>第 1 世 · 始祖</h3>
+                    <table class="sl-table">
+                      <tbody>
+                        <tr><td class="sl-ord">始祖</td><td class="sl-name">张守荣</td><td class="sl-zi">字孟仪</td><td class="sl-life">1600–1665</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="sl-gen">
+                    <h3>第 2 世 · 二世</h3>
+                    <table class="sl-table">
+                      <tbody>
+                        <tr><td class="sl-ord">长子</td><td class="sl-name">张文昇</td><td class="sl-zi">字奎山</td><td class="sl-life">1630–1695</td></tr>
+                        <tr><td class="sl-ord">次子</td><td class="sl-name">张文起</td><td class="sl-zi"></td><td class="sl-life">出嗣 文昇</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="sl-gen">
+                    <h3>第 3 世 · 三世</h3>
+                    <table class="sl-table">
+                      <tbody>
+                        <tr><td class="sl-ord">长子</td><td class="sl-name">张廷璧</td><td class="sl-zi">字子瑜</td><td class="sl-life">1660–1720</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+
+              <!-- PDF 书册预览：A4 打印真实版式（封面 + 族人名录） -->
+              <div class="pdf-sheets pdf-only" id="pdf-sheets">
+                <section class="sheet">
+                  <div class="pdf">
+                    <div class="cover">
+                      <div class="brand">族谱</div>
+                      <h1>样例张氏族谱</h1>
+                      <p class="desc">续修于丙午年，收录张氏一脉族人，以世代为序，溯本追源。</p>
+                      <p class="meta">十一世 · 一百二十七人</p>
+                      <p class="version">版本 v0.1.0</p>
+                    </div>
+                  </div>
+                  <span class="page-mark">第 1 页</span>
+                </section>
+                <section class="sheet">
+                  <div class="pdf">
+                    <h1 class="roster-title">族人名录</h1>
+                    <div class="roster-legend">
+                      <span>配×氏＝配偶</span><span>子女＝膝下</span><span>适＝出嫁</span><span>出嗣＝过继</span>
+                    </div>
+                    <div class="gen-head">第 1 世 · 始祖</div>
+                    <div class="person-block">
+                      <div class="pb-head"><span class="ord">始祖</span><span class="name">张守荣</span><span class="zi">字孟仪</span><span class="life">1600 – 1665</span></div>
+                      <div class="pb-row"><span class="label">配</span> 王氏</div>
+                      <ul class="pb-children">
+                        <li>长子 张文昇</li>
+                        <li>次子 张文起</li>
+                        <li class="daughter">长女 张氏（适 赵氏）</li>
+                      </ul>
+                    </div>
+                    <div class="gen-head">第 2 世 · 二世</div>
+                    <div class="person-block">
+                      <div class="pb-head"><span class="name">张文昇</span><span class="zi">字奎山</span><span class="life">1630 – 1695</span></div>
+                      <div class="pb-row"><span class="label">配</span> 李氏</div>
+                      <ul class="pb-children">
+                        <li>长子 张廷璧</li>
+                      </ul>
+                    </div>
+                    <div class="person-block">
+                      <div class="pb-head"><span class="name">张文起</span><span class="life">1635 – 1690</span></div>
+                      <div class="pb-row"><span class="note">出嗣 文昇</span></div>
+                    </div>
+                    <p class="sheet-note">… 后续世代略 · 实际产物 A4 · 共 18 页</p>
+                  </div>
+                  <span class="page-mark">第 2 页</span>
+                </section>
+              </div>
+            </div>
+            <div class="preview-caption">
+              <span class="html-only block">与 output/ 站点一致的产物版式（modern 模板 · 交互式世系图）</span>
+              <span class="pdf-only block">与 genealogy.pdf 一致的 A4 打印书册版式（封面 + 族人名录）</span>
+            </div>
+            <div class="preview-toolbar">
+              <button class="sa-btn sa-btn--sm" onclick="goToStep(1)">
+                <i class="fa-solid fa-arrow-left"></i> 上一步
+              </button>
+              <button class="sa-btn sa-btn--sm" onclick="generatePreview()">
+                <i class="fa-solid fa-rotate"></i> 重新生成预览
+              </button>
+              <span class="spacer"></span>
+              <a class="sa-btn sa-btn--sm html-only" id="open-link" href="family-tree.html" target="_blank">
+                <i class="fa-solid fa-arrow-up-right-from-square"></i> 在浏览器打开
+              </a>
+              <button class="sa-btn sa-btn--sm sa-btn--primary" id="export-btn" onclick="exportOutput()">
+                <i class="fa-solid fa-file-arrow-down"></i>
+                <span id="export-label">导出到 output/</span>
+              </button>
+            </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ 第 3 步 · 导出结果 ═══ -->
+        <div id="export-section" hidden>
+          <div class="success-banner">
+            <i class="fa-solid fa-circle-check"></i>
+            <span id="export-status">谱牒已导出至 output/</span>
+          </div>
+
+          <div class="export-actions">
+            <button class="sa-btn sa-btn--sm" onclick="goToStep(2)">
+              <i class="fa-solid fa-arrow-left"></i> 上一步：返回预览
+            </button>
+            <button class="sa-btn sa-btn--sm" onclick="goToStep(1)">
+              <i class="fa-solid fa-sliders"></i> 返回选择，重新调整
+            </button>
+          </div>
+
+          <div class="section-title">输出文件列表</div>
+
+          <!-- HTML 产物 -->
+          <div class="html-only block" id="file-list-html">
+            <div class="dir-tree" style="margin-bottom: 1rem;">
               <span class="tree-line"><span class="dir">output/</span></span>
               <span class="tree-line indent-1"><i class="fa-solid fa-file"></i> index.html</span>
               <span class="tree-line indent-1"><span class="dir">pages/</span></span>
@@ -621,51 +822,37 @@
               <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> style.css</span>
               <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> cover.jpg</span>
             </div>
+            <div class="file-list">
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/index.html</span><span class="file-size">42 KB</span></div>
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/intro.html</span><span class="file-size">8 KB</span></div>
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/tree.html</span><span class="file-size">24 KB</span></div>
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/roster.html</span><span class="file-size">56 KB</span></div>
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/stories.html</span><span class="file-size">18 KB</span></div>
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/assets/style.css</span><span class="file-size">6 KB</span></div>
+            </div>
           </div>
-          <div class="preview-card">
-            <div class="card-header"><i class="fa-solid fa-eye"></i><h4>index.html 预览</h4><span class="count">缩略</span></div>
-            <div class="thumb-html">
-              <div class="thumb-title">样例张氏族谱</div>
-              <div class="thumb-meta">续修于丙午年 · 十一世 · 一百二十七人</div>
-              <div class="thumb-body">
-                <div class="person-row"><span>一世 张守荣</span><span class="gen">配王氏·子二</span></div>
-                <div class="person-row"><span>二世 张文昇</span><span class="gen">配李氏·子三</span></div>
-                <div class="person-row"><span>二世 张文起</span><span class="gen">出嗣文昇</span></div>
-                <div class="person-row"><span>三世 张廷璧</span><span class="gen">配赵氏·子二</span></div>
-                <div class="person-row"><span>...</span><span class="gen"></span></div>
+
+          <!-- PDF 产物 -->
+          <div class="pdf-only block" id="file-list-pdf">
+            <div class="file-list">
+              <div class="file-item">
+                <i class="fa-solid fa-file-pdf"></i>
+                <span class="file-path">output/genealogy.pdf</span>
+                <span class="file-size">128 KB · A4 × 18 页</span>
+                <a class="file-action" href="output/genealogy.pdf" download><i class="fa-solid fa-download"></i> 下载</a>
               </div>
             </div>
           </div>
         </div>
-        <div class="section-title">输出文件列表</div>
-        <div class="file-list">
-          <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/index.html</span><span class="file-size">42 KB</span></div>
-          <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/intro.html</span><span class="file-size">8 KB</span></div>
-          <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/tree.html</span><span class="file-size">24 KB</span></div>
-          <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/roster.html</span><span class="file-size">56 KB</span></div>
-          <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/stories.html</span><span class="file-size">18 KB</span></div>
-          <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/assets/style.css</span><span class="file-size">6 KB</span></div>
-        </div>
       </div>
 
-      <!-- ═══ Empty (no generation yet) ═══ -->
+      <!-- ═══ Empty（尚无谱牒数据） ═══ -->
       <div class="state-empty">
         <div class="empty-state">
-          <i class="fa-solid fa-file-lines"></i>
-          <h3>尚未生成输出</h3>
-          <p>配置完成后点击"生成输出"按钮编译族谱数据。</p>
-        </div>
-      </div>
-
-      <!-- ═══ Loading (generating) ═══ -->
-      <div class="state-loading">
-        <div class="config-card">
-          <div class="shimmer shimmer-line"></div>
-          <div class="shimmer shimmer-line w60"></div>
-        </div>
-        <div class="progress-bar"><div class="fill"></div></div>
-        <div class="empty-state">
-          <p>正在编译数据，请稍候…</p>
+          <i class="fa-regular fa-file-lines"></i>
+          <h3>暂无谱牒数据</h3>
+          <p>请先在编辑页收录族人，并运行校验通过后，再进行生成。</p>
+          <a class="sa-btn" href="validation.html"><i class="fa-solid fa-circle-check"></i> 前往校验</a>
         </div>
       </div>
 
@@ -681,4 +868,130 @@
       </div>
 
     </main>
+  </div>
+
+  <script>
+    /* ── 原型交互：演示「选择 → 预览 → 导出」三阶段流程 ── */
+    const TEMPLATE_HINTS = {
+      modern: '现代简洁版式，交互式世系图，适合年轻一代阅读',
+      generation: '传统世代列表版式，仿古排版',
+    };
+    let format = 'html';
+    let exported = false;   // 是否已完成导出（决定步骤三是否可达）
+
+    function selectFormat(fmt) {
+      format = fmt;
+      document.body.dataset.format = fmt;
+      document.getElementById('card-html').classList.toggle('selected', fmt === 'html');
+      document.getElementById('card-pdf').classList.toggle('selected', fmt === 'pdf');
+      showPanel(1);   // 切换产物回到第 1 步重新调整
+    }
+
+    function updateHint() {
+      const sel = document.getElementById('template-select');
+      document.getElementById('template-hint').textContent = TEMPLATE_HINTS[sel.value];
+      // 模板影响产物版式：预览区随模板实时切换
+      if (!document.getElementById('preview-section').hidden) applyTemplatePreview();
+    }
+
+    const STEP_NO = ['一', '二', '三'];
+
+    /* 向导式步骤条：仅「当前步骤」内容可见，其余收起；完成的步骤打 ✓ */
+    function setStep(n) {
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById('step-' + i);
+        el.className = i === n ? 'step active' : (i < n ? 'step done' : 'step');
+        el.querySelector('.step-no').textContent = i < n ? '✓' : STEP_NO[i - 1];
+      }
+      updateProgress(n);
+      updateStepAccessibility();
+    }
+
+    /* 顶部进度条：随步骤推进填充 */
+    function updateProgress(n) {
+      const fill = document.getElementById('stepper-progress-fill');
+      document.getElementById('stepper-progress').setAttribute('aria-valuenow', String(n));
+      fill.style.width = (n * 33.33) + '%';
+    }
+
+    /* 切换向导面板：只显示激活步骤的内容 */
+    function showPanel(n) {
+      document.getElementById('panel-1').hidden = n !== 1;
+      document.getElementById('preview-section').hidden = n !== 2;
+      document.getElementById('export-section').hidden = n !== 3;
+      setStep(n);
+    }
+
+    /* 步骤条可点击：回退重新调整 / 前进到预览与导出 */
+    function goToStep(n) {
+      if (n === 1) {
+        showPanel(1);
+        document.getElementById('stepper').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (n === 2) {
+        const previewSection = document.getElementById('preview-section');
+        if (previewSection.hidden) { generatePreview(); return; }  // 首次点击「预览」= 生成预览
+        showPanel(2);
+        previewSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else if (n === 3) {
+        if (!exported) return;   // 未导出时不可达
+        showPanel(3);
+        document.getElementById('export-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    function stepKey(ev, n) {
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); goToStep(n); }
+    }
+
+    /* 「导出」步骤仅导出后可达 */
+    function updateStepAccessibility() {
+      const step3 = document.getElementById('step-3');
+      step3.setAttribute('aria-disabled', exported ? 'false' : 'true');
+    }
+
+    /* HTML 站点预览随模板切换（modern 世系图 / generation 世代名录） */
+    function applyTemplatePreview() {
+      const isGeneration = document.getElementById('template-select').value === 'generation';
+      document.getElementById('site-preview').hidden = isGeneration;
+      document.getElementById('site-list').hidden = !isGeneration;
+      document.getElementById('preview-title').textContent = isGeneration
+        ? '产物预览 · HTML 站点（传统世代）'
+        : '产物预览 · HTML 站点（现代）';
+      document.getElementById('preview-meta').textContent =
+        '模板：' + document.getElementById('template-select').value + ' · 丙午年续修';
+    }
+
+    function generatePreview() {
+      showPanel(2);   // 直接进入预览步骤，loading 在预览面板内展示
+      document.getElementById('preview-loading').hidden = false;
+      document.getElementById('preview-body').hidden = true;
+      document.getElementById('preview-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setTimeout(() => {
+        document.getElementById('preview-loading').hidden = true;
+        document.getElementById('preview-body').hidden = false;
+        if (format === 'html') {
+          applyTemplatePreview();
+        } else {
+          document.getElementById('preview-title').textContent = '产物预览 · PDF 书册';
+          document.getElementById('preview-meta').textContent = '固定书册版式 · A4 打印';
+        }
+        document.getElementById('export-label').textContent = format === 'html' ? '导出到 output/' : '下载 PDF';
+      }, 900);
+    }
+
+    function exportOutput() {
+      exported = true;
+      showPanel(3);
+      document.getElementById('export-status').textContent = format === 'html'
+        ? '谱牒已导出至 output/'
+        : '谱牒 PDF 已下载';
+      setStep(3);
+    }
+
+    // 初始：「导出」步骤不可达；进度条位于第 1 步
+    updateStepAccessibility();
+    updateProgress(1);
+  </script>
+
+</body>
 </html>
