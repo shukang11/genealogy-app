@@ -52,7 +52,10 @@ export class Project {
       return false;
     }
 
-    const gen1DirName = `gen01_${name || "第1世"}`;
+    // gen01 is the founder generation: directory keeps a project-name shorthand
+    // (matches the iniBook prototype `gen01_张氏`), but the TOML generation_name
+    // is the fixed title 「始祖」 — never the project name.
+    const gen1DirName = `gen01_${name || "始祖"}`;
 
     try {
       mkdirSync(this.projectPath, { recursive: true });
@@ -74,9 +77,9 @@ export class Project {
         .join("\n");
       writeFileSync(join(this.projectPath, "genealogy.yaml"), yamlContent, "utf-8");
 
-      // Create first generation template
+      // Create first generation template (founder generation, named 始祖)
       const gen1Dir = join(this.projectPath, gen1DirName);
-      createTemplateToml(gen1Dir, 1, name || "第1世");
+      createTemplateToml(gen1Dir, 1, "始祖");
 
       return true;
     } catch (err) {

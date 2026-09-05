@@ -42,18 +42,18 @@ bun run ../packages/cli/src/main.tsx web
 ```
 my_family/
 ├── genealogy.yaml          # 项目配置
-├── gen01_第一世/
+├── gen01_my_family/
 │   └── persons.toml        # [meta] + [[persons]] + [[relationships]]
 └── output/                 # 生成产物（HTML/PDF/资源）
 ```
 
 ## 数据格式（概要）
 
-`persons.toml` 用独立关系模型：人物与关系分开定义，关系只写一次。
+`persons.toml` 用独立关系模型：人物与关系分开定义，关系只写一次。第 1 世（始祖世代）的默认世代名为「始祖」：
 
 ```toml
 [meta]
-generation_name = "第1世"
+generation_name = "始祖"
 
 [[persons]]
 id = "gen01_zhangsan_001"

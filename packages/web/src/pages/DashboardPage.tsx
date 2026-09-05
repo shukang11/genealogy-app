@@ -11,6 +11,7 @@ import { Layout } from "../components/Layout";
 import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
+import { generationLabel } from "@genealogy/core";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -149,7 +150,7 @@ export default function DashboardPage() {
             <>
               {i > 0 && <span class="gen-arrow">→</span>}
               <a href={`/persons?gen=${g.number}`} class="gen-block">
-                {escapeHtml(g.generationName || `第${g.number}世`)}
+                {escapeHtml(generationLabel(g.number, g.generationName))}
               </a>
             </>
           ))}

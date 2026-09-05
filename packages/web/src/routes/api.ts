@@ -16,6 +16,7 @@ import {
   ResourceManager,
   IDManager,
   parseProject,
+  generationLabel,
 } from "@genealogy/core";
 import type { Relationship } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
@@ -168,6 +169,7 @@ export function registerApiRoutes(app: Hono): void {
     const generations = project.getGenerations().map((gen) => ({
       number: gen.number,
       name: gen.generationName,
+      label: generationLabel(gen.number, gen.generationName),
       character: gen.character ?? "",
       personCount: gen.persons.length,
       relationshipCount: gen.relationships.length,
@@ -182,6 +184,7 @@ export function registerApiRoutes(app: Hono): void {
       number: g.number,
       dirName: g.dirName,
       generationName: g.generationName,
+      label: generationLabel(g.number, g.generationName),
       character: g.character ?? "",
       personCount: g.persons.length,
       relationshipCount: g.relationships.length,

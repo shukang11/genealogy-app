@@ -9,6 +9,7 @@
 /** @jsxImportSource react */
 import { renderToStaticMarkup } from "react-dom/server";
 import type { TemplateData } from "@genealogy/core";
+import { generationLabel } from "@genealogy/core";
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -119,7 +120,7 @@ function PdfTemplate({ project, familyData }: PdfTemplateProps) {
           ) : (
             generations.map((gen) => (
               <div className="gen-section" key={gen.number}>
-                <h2>第{gen.number}世 · {gen.name}</h2>
+                <h2>{generationLabel(gen.number, gen.name)}</h2>
                 <table>
                   <thead>
                     <tr>

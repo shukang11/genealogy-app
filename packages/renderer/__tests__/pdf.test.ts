@@ -70,11 +70,31 @@ describe("renderPdfTemplate — cover", () => {
 // ─── Roster ───────────────────────────────────────────────────────────────────
 
 describe("renderPdfTemplate — roster", () => {
-  test("renders roster title and per-generation headers", () => {
+  test("renders roster title and de-duplicated generation headers", () => {
     const html = renderPdfTemplate(makeTemplateData());
     expect(html).toContain("族人名录");
-    expect(html).toContain("第1世 · 第一世");
-    expect(html).toContain("第2世 · 第二世");
+    // Ordinal terms (第一世/第二世) are shown on their own, no "第N世 · 第N世" duplication.
+    expect(html).toContain(">第一世<");
+    expect(html).toContain(">第二世<");
+    expect(html).not.toContain("第1世 · 第一世");
+    expect(html).not.toContain("第2世 · 第二世");
+  });
+
+  test("non-ordinal generation titles get the 第N世 prefix (e.g. 始祖)", () => {
+    const html = renderPdfTemplate(
+      makeTemplateData({
+        generations: [
+          {
+            number: 1,
+            name: "始祖",
+            persons: [makePerson("g1a", "甲")],
+          },
+        ],
+        totalGenerations: 1,
+        totalPersons: 1,
+      }),
+    );
+    expect(html).toContain("第1世 · 始祖");
   });
 
   test("formats birth-death life span", () => {

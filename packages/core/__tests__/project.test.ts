@@ -69,7 +69,7 @@ describe("Project", () => {
     expect(project.exists()).toBe(true);
   });
 
-  test("createProject with empty name defaults to 第1世", () => {
+  test("createProject with empty name still creates founder gen01 (始祖)", () => {
     const projPath = join(TMP, "empty_name");
     const project = new Project(projPath);
     const result = project.createProject("");
@@ -77,7 +77,19 @@ describe("Project", () => {
 
     const entries = readdirSync(projPath);
     const genDir = entries.find((e) => e.startsWith("gen01_"));
-    expect(genDir).toContain("第1世");
+    expect(genDir).toContain("始祖");
+  });
+
+  test("createProject gen01 generation_name is 始祖, not the project name", () => {
+    const projPath = join(TMP, "founder_name");
+    const project = new Project(projPath);
+    project.createProject("张氏家族", "测试描述");
+
+    const entries = readdirSync(projPath);
+    const genDir = entries.find((e) => e.startsWith("gen01_"))!;
+    const toml = readFileSync(join(projPath, genDir, "persons.toml"), "utf-8");
+    expect(toml).toContain('generation_name = "始祖"');
+    expect(toml).not.toContain('generation_name = "张氏家族"');
   });
 
   // ── exists ──────────────────────────────────────────────────────────────

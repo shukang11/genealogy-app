@@ -146,8 +146,8 @@ function updateSummary() {
     el.innerHTML = "尚未添加任何世代";
     return;
   }
-  const first = gens[0].generationName || ("第" + gens[0].number + "世");
-  const last = gens[gens.length - 1].generationName || ("第" + gens[gens.length - 1].number + "世");
+  const first = gens[0].label || gens[0].generationName || ("第" + gens[0].number + "世");
+  const last = gens[gens.length - 1].label || gens[gens.length - 1].generationName || ("第" + gens[gens.length - 1].number + "世");
   el.innerHTML =
     '<span>共 <span class="num-em">' + gens.length + '</span> 代</span>' +
     '<span>从' + esc(first) + ' 到 ' + esc(last) + '</span>';
@@ -155,7 +155,7 @@ function updateSummary() {
 
 function renderGenList() {
   const items = gens.map(function (g) {
-    const name = g.generationName || ("第" + g.number + "世");
+    const name = g.label || g.generationName || ("第" + g.number + "世");
     const canDelete = g.personCount === 0 && g.number !== 1;
     return '<div class="gen-card">' +
       '<div class="gen-num">' + String(g.number).padStart(2, "0") + "</div>" +
@@ -216,7 +216,7 @@ function openDeleteModal(num) {
   const gen = gens.find(function (g) { return g.number === num; });
   if (!gen) return;
   deleteTarget = gen;
-  const name = gen.generationName || ("第" + gen.number + "世");
+  const name = gen.label || gen.generationName || ("第" + gen.number + "世");
   document.getElementById("del-gen-name").textContent = name;
   document.getElementById("del-gen-summary").textContent =
     (gen.character ? ("字辈「" + gen.character + "」 · ") : "") + gen.personCount + " 人 · " + gen.relationshipCount + " 组关系";

@@ -70,7 +70,7 @@ TemplateData ──render("pdf")──▶ pdf.tsx 打印模板 ──▶ HTML �
 书册结构（当前实现）：
 
 - **封面**：`brand`（「族谱」）+ 书名 `project.name` + 描述 `project.description`；统计 `N 世 · M 人`（`totalGenerations` / `totalPersons`）+ 版本 `project.version`；整页垂直居中，`page-break-after: always`。
-- **族人名录**：标题「族人名录」，按世代分组（`第N世 · generationName`）；表格列为排行 / 姓名 / 字 / 生卒（`birth_order_text` / `name` / `courtesy_name` / 生卒年份）；世代内按 `birth_order` → `birth_year` → `id` 排序；`page-break-inside: avoid` 保持世代不跨页截断。排版按「体现父子 / 夫妻关系」调整（配×氏、出嗣、子女归属），版式以原型 [pdf-book.html](../../../prototypes/pdf-book.html) 为准。
+- **族人名录**：标题「族人名录」，按世代分组，组标题用 `generationLabel()` 生成（显示名已含「第…世」时不再重复，如“始祖”→“第1世 · 始祖”、“第二世”→直接“第二世”）；表格列为排行 / 姓名 / 字 / 生卒（`birth_order_text` / `name` / `courtesy_name` / 生卒年份）；世代内按 `birth_order` → `birth_year` → `id` 排序；`page-break-inside: avoid` 保持世代不跨页截断。排版按「体现父子 / 夫妻关系」调整（配×氏、出嗣、子女归属），版式以原型 [pdf-book.html](../../../prototypes/pdf-book.html) 为准。
 
 样式基线：
 

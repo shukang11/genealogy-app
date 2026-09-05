@@ -23,6 +23,9 @@ export type {
 // Parser exports (functions only)
 export { ParseError, parseGenerationDirectory, parseGenealogyYaml, parseProject, createTemplateToml } from "./parser";
 
+// Display helpers
+export { generationLabel } from "./generation-label";
+
 // Validator exports
 export { Validator } from "./validator";
 

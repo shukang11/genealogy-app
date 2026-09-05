@@ -21,25 +21,27 @@ nav:
 ```
 my-project/
 ├── genealogy.yaml           ← 项目配置（name, description, version）
-├── gen01_第一世/
+├── gen01_张氏/
 │   └── persons.toml         ← [meta] + [[persons]] + [[relationships]]
-├── gen02_第二世/
+├── gen02_张氏/
 │   └── persons.toml
 └── ...
 ```
 
 - `genealogy.yaml`：项目配置，含项目名称、描述、版本。
-- 每个 `genNN_name/` 目录包含一个 `persons.toml`；NN 为世代编号，须与 `[meta]` 中的 `generation` 一致。
+- 每个 `genNN_name/` 目录包含一个 `persons.toml`；NN 为世代编号，须与 `[meta]` 中的 `generation` 一致；`name` 部分为目录的简要标识（项目创建时取项目名，如 `gen01_张氏`），**不是**世代显示名。
 - `persons.toml` 分三个区：`[meta]`（世代元信息）、`[[persons]]`（人物记录）、`[[relationships]]`（关系记录）。
 
-**世代初始化**：项目创建时自动生成第 1 世（gen01）目录与模板文件；添加第一代族人直接写入 gen01，无需先创建世代。第 1 世是始祖世代，不可通过世代管理页面删除；其族人无祖先连接属正常，校验中豁免孤儿记录警告。
+**世代初始化**：项目创建时自动生成第 1 世（gen01）目录与模板文件，其世代显示名固定为「始祖」（不取项目名）；添加第一代族人直接写入 gen01，无需先创建世代。第 1 世是始祖世代，不可通过世代管理页面删除；其族人无祖先连接属正常，校验中豁免孤儿记录警告。
 
 `[meta]` 字段：
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | generation | 是 | 世代编号，正整数，与目录 `genNN_*` 前缀严格一致 |
-| name | 否 | 世代显示名称，如"第一世""始祖" |
+| generation_name | 否 | 世代显示名。可填完整称谓（如"始祖""始迁祖"）或世代序数（如"第二世"）；省略时默认 `第N世` |
+
+> 展示规则：显示名已含「第…世」（如"第二世"）时不再重复前缀；其余（如"始祖"）按「第N世 · 显示名」拼写。规则统一由 `generationLabel()`（`packages/core/src/generation-label.ts`）提供，PDF 与 Web 端共用。
 
 ### Person（`[[persons]]`）
 
