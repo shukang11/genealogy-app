@@ -367,6 +367,19 @@ describe("parseGenealogyYaml", () => {
     expect(config.project.description).toBe("A test genealogy");
   });
 
+  test("parses genealogy.yaml with optional cover title", () => {
+    const yamlPath = join(TMP, "genealogy_title.yaml");
+    writeFileSync(
+      yamlPath,
+      'project:\n  name: demo_project\n  title: 张氏族谱\n  description: 测试描述\n',
+      "utf-8",
+    );
+    const config = parseGenealogyYaml(yamlPath);
+    expect(config.project.name).toBe("demo_project");
+    expect(config.project.title).toBe("张氏族谱");
+    expect(config.project.description).toBe("测试描述");
+  });
+
   test("throws for missing genealogy.yaml", () => {
     const yamlPath = join(TMP, "nonexistent.yaml");
     expect(() => parseGenealogyYaml(yamlPath)).toThrow(

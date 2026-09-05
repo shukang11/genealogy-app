@@ -95,6 +95,7 @@ export class Generator {
     return {
       project: {
         name: config.project.name,
+        title: config.project.title,
         description: config.project.description ?? "",
         version: config.project.version,
       },

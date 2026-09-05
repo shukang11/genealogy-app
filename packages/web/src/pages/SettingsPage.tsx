@@ -30,6 +30,12 @@ export default function SettingsPage() {
         <div class="field">
           <label>项目名称</label>
           <input type="text" id="settings-name" class="field" style="margin-bottom: var(--space-sm);" />
+          <p class="field-hint" style="margin-bottom: var(--space-sm);">项目/目录标识，仅供内部识别</p>
+        </div>
+        <div class="field">
+          <label>封面谱题 <span class="tag-planned" style="vertical-align: middle;">可选</span></label>
+          <input type="text" id="settings-title" class="field" style="margin-bottom: var(--space-sm);" placeholder="如：张氏族谱" />
+          <p class="field-hint" style="margin-bottom: var(--space-sm);">PDF 封面与页面标题所用书名；留空则使用项目名称</p>
         </div>
         <div class="field">
           <label>项目描述</label>
@@ -60,6 +66,7 @@ async function loadSettings() {
     const data = await res.json();
     if (data.error) throw new Error(data.error);
     document.getElementById('settings-name').value = data.name || '';
+    document.getElementById('settings-title').value = data.title || '';
     document.getElementById('settings-desc').value = data.description || '';
   } catch (err) {
     document.getElementById('settings-error').style.display = 'block';
@@ -69,6 +76,7 @@ async function loadSettings() {
 
 async function saveSettings() {
   const name = document.getElementById('settings-name').value.trim();
+  const title = document.getElementById('settings-title').value.trim();
   const description = document.getElementById('settings-desc').value.trim();
   const errEl = document.getElementById('settings-error');
   const successEl = document.getElementById('settings-success');
@@ -79,7 +87,7 @@ async function saveSettings() {
     const res = await fetch('/api/project', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: name, description: description || undefined }),
+      body: JSON.stringify({ name: name, description: description || undefined, title: title || undefined }),
     });
     const data = await res.json();
     if (data.error) throw new Error(data.error);

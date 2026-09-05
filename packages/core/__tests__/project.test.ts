@@ -259,6 +259,35 @@ describe("Project", () => {
     expect(yaml).toContain('description: "新描述"');
   });
 
+  test("updateMetadata sets and clears the optional cover title", () => {
+    const projPath = join(TMP, "update_meta_title");
+    const project = new Project(projPath);
+    project.createProject("demo_project");
+
+    expect(project.updateMetadata("demo_project", "", "张氏族谱")).toBe(true);
+    const withTitle = readFileSync(join(projPath, "genealogy.yaml"), "utf-8");
+    expect(withTitle).toContain('title: "张氏族谱"');
+
+    // 传空串清除谱题（缺省回退 name），整行移除
+    expect(project.updateMetadata("demo_project", "", "")).toBe(true);
+    const cleared = readFileSync(join(projPath, "genealogy.yaml"), "utf-8");
+    expect(cleared).not.toContain("title:");
+    expect(cleared).toContain('name: "demo_project"');
+  });
+
+  test("updateMetadata without title keeps existing title untouched", () => {
+    const projPath = join(TMP, "update_meta_title_keep");
+    const project = new Project(projPath);
+    project.createProject("工程名", "旧描述");
+    project.updateMetadata("工程名", "旧描述", "张氏族谱");
+
+    // 不带 title 参数 → 保留
+    project.updateMetadata("工程名", "新描述");
+    const yaml = readFileSync(join(projPath, "genealogy.yaml"), "utf-8");
+    expect(yaml).toContain('title: "张氏族谱"');
+    expect(yaml).toContain('description: "新描述"');
+  });
+
   test("updateMetadata preserves the output section", () => {
     const projPath = join(TMP, "update_meta_out");
     const project = new Project(projPath);

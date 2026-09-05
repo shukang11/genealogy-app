@@ -49,11 +49,17 @@ function PdfTemplate({ project, familyData }: PdfTemplateProps) {
     .slice()
     .sort((a, b) => a.number - b.number);
 
+  // 封面谱题：project.title（可选）优先，缺省回退项目名
+  const coverTitle = project.title || project.name;
+  // 出版时间（生成时刻）；简单生成不引入干支，保持可读
+  const now = new Date();
+  const generatedText = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月`;
+
   return (
     <html lang="zh-CN">
       <head>
         <meta charSet="UTF-8" />
-        <title>{`${project.name} - 族谱`}</title>
+        <title>{`${coverTitle} - 族谱`}</title>
         <style>{`
           @page { size: A4; margin: 18mm; }
           * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -78,6 +84,17 @@ function PdfTemplate({ project, familyData }: PdfTemplateProps) {
           .cover .desc { font-size: 12pt; color: #666; max-width: 60%; }
           .cover .meta { margin-top: 40px; font-size: 12pt; color: #444; }
           .cover .version { margin-top: 8px; font-size: 9pt; color: #999; }
+          /* ── Page footer (every page, subtle) ── */
+          .page-footer {
+            position: fixed;
+            bottom: 6mm;
+            left: 18mm;
+            right: 18mm;
+            display: flex;
+            justify-content: space-between;
+            font-size: 8pt;
+            color: #aaa;
+          }
           /* ── Roster ── */
           .roster-title {
             font-size: 18pt;
@@ -104,12 +121,12 @@ function PdfTemplate({ project, familyData }: PdfTemplateProps) {
         {/* ── Cover ── */}
         <section className="cover">
           <div className="brand">族谱</div>
-          <h1>{project.name}</h1>
+          <h1>{coverTitle}</h1>
           {project.description ? <p className="desc">{project.description}</p> : null}
           <p className="meta">
             {familyData.totalGenerations} 世 · {familyData.totalPersons} 人
           </p>
-          {project.version ? <p className="version">版本 {project.version}</p> : null}
+          <p className="version">生成于 {generatedText}</p>
         </section>
 
         {/* ── Roster ── */}
@@ -145,6 +162,11 @@ function PdfTemplate({ project, familyData }: PdfTemplateProps) {
             ))
           )}
         </section>
+        {/* ── Page footer: 谱题 + 版本号（工程版本不进封面） ── */}
+        <div className="page-footer">
+          <span>{coverTitle}</span>
+          {project.version ? <span>版本 {project.version}</span> : null}
+        </div>
       </body>
     </html>
   );

@@ -26,7 +26,7 @@ function GenerationTemplate({ project, familyData }: GenerationTemplateProps) {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>{`${project.name} - 世代族谱`}</title>
+        <title>{`${project.title || project.name} - 世代族谱`}</title>
 
         {/* Dependencies (local vendor copies) */}
         <script src="./assets/vendor/tailwind.js"></script>
@@ -45,7 +45,7 @@ function GenerationTemplate({ project, familyData }: GenerationTemplateProps) {
           <div className="bg-white/90 backdrop-blur-sm p-4 rounded-xl shadow-lg pointer-events-auto border border-white/20 top-bar-bg">
             <h1 className="text-xl font-bold text-slate-800 flex items-center gap-2">
               <i className="fas fa-layer-group text-emerald-600"></i>
-              {project.name}
+              {project.title || project.name}
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               共 {familyData.totalPersons} 位族人 •{" "}

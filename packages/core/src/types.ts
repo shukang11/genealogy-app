@@ -51,6 +51,8 @@ export interface GenerationData {
 export interface GenealogyConfig {
   project: {
     name: string;
+    /** 封面/出版物谱题；缺省时回退 name（工程名可保持为目录标识）。 */
+    title?: string;
     description?: string;
     version?: string;
   };
@@ -125,7 +127,7 @@ export interface GenerationGroup {
 /** Data structure passed to template renderers. */
 export interface TemplateData {
   /** Project info. */
-  project: { name: string; description: string; version?: string };
+  project: { name: string; title?: string; description: string; version?: string };
   /** All generations grouped for rendering. */
   generations: GenerationGroup[];
   /** Flat list of all persons across all generations. */

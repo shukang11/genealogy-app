@@ -54,7 +54,19 @@ describe("renderPdfTemplate — cover", () => {
     expect(html).toContain(">测试家族<");
     expect(html).toContain("演示描述");
     expect(html).toContain("2 世 · 4 人");
+    // 版本号不再上封面，只出现在每页页脚
     expect(html).toContain("版本 1.0");
+    expect(html).toContain("生成于 ");
+  });
+
+  test("cover title prefers project.title and falls back to name", () => {
+    const fallback = renderPdfTemplate(makeTemplateData());
+    expect(fallback).toContain("<h1>测试家族</h1>");
+    const withTitle = renderPdfTemplate(
+      makeTemplateData({ project: { name: "demo_project", title: "张氏族谱", description: "", version: "0.1.0" } }),
+    );
+    expect(withTitle).toContain("<h1>张氏族谱</h1>");
+    expect(withTitle).not.toContain("<h1>demo_project</h1>");
   });
 
   test("omits description and version when absent", () => {

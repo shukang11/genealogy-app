@@ -119,15 +119,19 @@ export class Project {
   }
 
   /**
-   * Update the project name/description in genealogy.yaml, preserving the
-   * existing `output:` section and version. Returns false on write failure.
+   * Update the project metadata (name / description / title) in
+   * genealogy.yaml, preserving the existing `output:` section and version.
+   * Returns false on write failure.
+   *
+   * `title`（封面谱题）为可选：不传则保留现状；传空串则移除该行（缺省回退 name）。
    */
-  updateMetadata(name: string, description = ""): boolean {
+  updateMetadata(name: string, description = "", title?: string): boolean {
     const yamlPath = join(this.projectPath, "genealogy.yaml");
     if (!existsSync(yamlPath)) return false;
     try {
       const lines = readFileSync(yamlPath, "utf-8").split("\n");
       let sawName = false;
+      let sawTitle = false;
       const result = lines.map((line) => {
         const trimmed = line.trimStart();
         if (trimmed.startsWith("name:")) {
@@ -139,13 +143,24 @@ export class Project {
             ? line.replace(/description:.*/, `description: "${description}"`)
             : `  # description: ""`;
         }
+        if (title !== undefined && trimmed.startsWith("title:")) {
+          sawTitle = true;
+          return title ? line.replace(/title:.*/, `title: "${title}"`) : null;
+        }
         return line;
       });
       if (!sawName) {
         const idx = result.findIndex((l) => l.trimStart().startsWith("project:"));
         result.splice(idx + 1, 0, `  name: "${name}"`);
       }
-      writeFileSync(yamlPath, result.join("\n"), "utf-8");
+      if (title !== undefined && !sawTitle && title) {
+        // 插到 description 之后（无 description 则插到 name 之后）
+        let at = result.findIndex((l) => l?.trimStart().startsWith("description:"));
+        if (at === -1) at = result.findIndex((l) => l?.trimStart().startsWith("name:"));
+        result.splice(at + 1, 0, `  title: "${title}"`);
+      }
+      const clean = result.filter((l): l is string => l !== null);
+      writeFileSync(yamlPath, clean.join("\n"), "utf-8");
       return true;
     } catch (err) {
       console.error("updateMetadata failed:", err);
@@ -292,7 +307,7 @@ export class Project {
   /**
    * Return the project metadata from genealogy.yaml.
    */
-  getMetadata(): { name: string; description?: string; version?: string } {
+  getMetadata(): { name: string; title?: string; description?: string; version?: string } {
     if (!this.data) {
       return { name: "" };
     }

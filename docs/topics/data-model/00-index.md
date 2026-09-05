@@ -28,7 +28,7 @@ my-project/
 └── ...
 ```
 
-- `genealogy.yaml`：项目配置，含项目名称、描述、版本。
+- `genealogy.yaml`：项目配置，含项目名（`name`）、可选封面谱题（`title`）、描述（`description`）、版本（`version`）。`name` 是工程/目录标识；`title` 是封面与页面标题所用的谱名（如「张氏族谱」），缺省回退 `name`。
 - 每个 `genNN_name/` 目录包含一个 `persons.toml`；NN 为世代编号，须与 `[meta]` 中的 `generation` 一致；`name` 部分为目录的简要标识（项目创建时取项目名，如 `gen01_张氏`），**不是**世代显示名。
 - `persons.toml` 分三个区：`[meta]`（世代元信息）、`[[persons]]`（人物记录）、`[[relationships]]`（关系记录）。
 

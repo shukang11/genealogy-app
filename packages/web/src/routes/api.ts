@@ -130,6 +130,7 @@ export function registerApiRoutes(app: Hono): void {
     const meta = project.getMetadata();
     return c.json({
       name: meta.name,
+      title: meta.title ?? "",
       description: meta.description ?? "",
       version: meta.version ?? "",
       persons: project.getPersonCount(),
@@ -141,12 +142,12 @@ export function registerApiRoutes(app: Hono): void {
   // ─── PUT /api/project ─────────────────────────────────────────────────────
   app.put("/api/project", async (c) => {
     const p = projectPath();
-    const body = await c.req.json<{ name?: string; description?: string }>();
-    const { name, description } = body;
+    const body = await c.req.json<{ name?: string; description?: string; title?: string }>();
+    const { name, description, title } = body;
     if (!name || typeof name !== "string") {
       return c.json({ error: "Project name is required" }, 400);
     }
-    const ok = new Project(p).updateMetadata(name, description ?? "");
+    const ok = new Project(p).updateMetadata(name, description ?? "", title);
     if (!ok) return c.json({ error: "Failed to update project" }, 500);
     return c.json({ success: true });
   });
