@@ -82,10 +82,10 @@ export default function PersonDetailPage({ id }: { id: string }) {
   if (!project) {
     return (
       <Layout title="族人详情" currentPage="person-detail" activePage="persons">
-        <div class="error-banner" style="margin: var(--space-md);">
+        <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
           项目数据校验失败，无法加载族人详情。
-          {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
+          {error ? <div style="font-size: var(--sa-text-sm); margin-top: var(--sa-space-sm);">{escapeHtml(error)}</div> : null}
         </div>
       </Layout>
     );
@@ -100,7 +100,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
         <div class="empty-state">
           <i class="fa-solid fa-user-slash"></i>
           <p>未找到该族人 · ID {escapeHtml(id)} 不存在</p>
-          <a href="/persons" class="back-link" style="justify-content:center;margin-top:var(--space-md);"><i class="fa-solid fa-arrow-left"></i> 返回族人列表</a>
+          <a href="/persons" class="back-link" style="justify-content:center;margin-top:var(--sa-space-md);"><i class="fa-solid fa-arrow-left"></i> 返回族人列表</a>
         </div>
       </Layout>
     );
@@ -187,7 +187,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
         <a href="/persons" class="back-link"><i class="fa-solid fa-arrow-left"></i> 族人列表</a>
       </div>
 
-      <div style="display: flex; gap: var(--space-sm); margin-bottom: var(--space-md);">
+      <div style="display: flex; gap: var(--sa-space-sm); margin-bottom: var(--sa-space-md);">
         <a href={`/editor?id=${encodeURIComponent(id)}`} class="btn btn-primary">
           <i class="fa-solid fa-pen-to-square"></i> 编辑资料
         </a>

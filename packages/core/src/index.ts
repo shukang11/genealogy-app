@@ -26,6 +26,9 @@ export { ParseError, parseGenerationDirectory, parseGenealogyYaml, parseProject,
 // Display helpers
 export { generationLabel } from "./generation-label";
 
+// Single source of truth for the tool version (root package.json)
+export { TOOL_VERSION } from "./version";
+
 // Validator exports
 export { Validator } from "./validator";
 

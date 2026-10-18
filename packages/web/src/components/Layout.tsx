@@ -38,6 +38,7 @@ export function Layout({ title, currentPage, activePage = "", extraHead, childre
           <meta charset="UTF-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>{title} — {titleSuffix}</title>
+          <link rel="stylesheet" href="/assets/tokens.css" />
           <link rel="stylesheet" href="/assets/shared.css" />
           <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css" />
           <RawHtml html={extraHead ?? ""} />

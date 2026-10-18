@@ -33,10 +33,10 @@ export default function PersonsPage({ gen }: { gen?: string }) {
   if (!project) {
     return (
       <Layout title="族人" currentPage="persons">
-        <div class="error-banner" style="margin: var(--space-md);">
+        <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
           项目数据校验失败，无法加载族人列表。
-          {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
+          {error ? <div style="font-size: var(--sa-text-sm); margin-top: var(--sa-space-sm);">{escapeHtml(error)}</div> : null}
         </div>
       </Layout>
     );
@@ -108,7 +108,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
               return (
                 <tr data-search={searchText}>
                   <td class="name-cell">
-                    <a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--accent); text-decoration: none;">{escapeHtml(p.name)}</a>
+                    <a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--sa-primary); text-decoration: none;">{escapeHtml(p.name)}</a>
                     {p.courtesy_name ? <span class="zi"> 字{escapeHtml(p.courtesy_name)}</span> : null}
                   </td>
                   <td>{Number.isNaN(genNum) ? "—" : <span class="gen-badge">{genNum} 世</span>}</td>
@@ -171,7 +171,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
 
     tbody.innerHTML = '';
     if (pageRows.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: var(--space-xl);">未找到匹配的族人，尝试修改搜索条件或选择其他世代</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: var(--sa-text-muted); padding: var(--sa-space-xl);">未找到匹配的族人，尝试修改搜索条件或选择其他世代</td></tr>';
     } else {
       pageRows.forEach(function(row) { tbody.appendChild(row.cloneNode(true)); });
     }
@@ -245,47 +245,47 @@ export default function PersonsPage({ gen }: { gen?: string }) {
     const body = document.getElementById('delete-dialog-body');
     let htmlStr = '<div style="max-height: 46vh; overflow-y: auto;">';
 
-    htmlStr += '<p style="font-weight: 600; margin: 0 0 var(--space-2xs);">关系影响</p>';
+    htmlStr += '<p style="font-weight: 600; margin: 0 0 var(--sa-space-2xs);">关系影响</p>';
     if (data.relations.length === 0) {
-      htmlStr += '<p style="color: var(--text-muted); font-size: var(--text-sm); margin: 0;">未登记任何关系</p>';
+      htmlStr += '<p style="color: var(--sa-text-muted); font-size: var(--sa-text-sm); margin: 0;">未登记任何关系</p>';
     } else {
       const shown = data.relations.slice(0, 5);
-      htmlStr += '<ul style="margin: 0; padding-left: var(--space-md); font-size: var(--text-sm);">';
+      htmlStr += '<ul style="margin: 0; padding-left: var(--sa-space-md); font-size: var(--sa-text-sm);">';
       shown.forEach(function(r) {
         htmlStr += '<li>' + esc(r.label) + ' — ' + esc(r.counterpartName) + ' (' + esc(r.counterpartId) + ')</li>';
       });
       if (data.relations.length > 5) {
-        htmlStr += '<li style="color: var(--text-muted);">…共 ' + data.relations.length + ' 条关系</li>';
+        htmlStr += '<li style="color: var(--sa-text-muted);">…共 ' + data.relations.length + ' 条关系</li>';
       }
       htmlStr += '</ul>';
     }
 
-    htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">后代影响</p>';
+    htmlStr += '<p style="font-weight: 600; margin: var(--sa-space-sm) 0 var(--sa-space-2xs);">后代影响</p>';
     if (data.descendantCount === 0) {
-      htmlStr += '<p style="color: var(--success); font-size: var(--text-sm); margin: 0;">无后代，仅影响本人</p>';
+      htmlStr += '<p style="color: var(--sa-success); font-size: var(--sa-text-sm); margin: 0;">无后代，仅影响本人</p>';
     } else {
-      htmlStr += '<p style="color: var(--error); font-size: var(--text-sm); margin: 0;">' + data.descendantCount + ' 名后代将失去祖先关联</p>';
+      htmlStr += '<p style="color: var(--sa-danger); font-size: var(--sa-text-sm); margin: 0;">' + data.descendantCount + ' 名后代将失去祖先关联</p>';
     }
 
-    htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">孤儿记录</p>';
+    htmlStr += '<p style="font-weight: 600; margin: var(--sa-space-sm) 0 var(--sa-space-2xs);">孤儿记录</p>';
     if (data.orphanNames.length === 0) {
-      htmlStr += '<p style="color: var(--text-muted); font-size: var(--text-sm); margin: 0;">不影响其他族人的关系连接</p>';
+      htmlStr += '<p style="color: var(--sa-text-muted); font-size: var(--sa-text-sm); margin: 0;">不影响其他族人的关系连接</p>';
     } else {
       const shownOrphans = data.orphanNames.slice(0, 5);
-      htmlStr += '<p style="font-size: var(--text-sm); margin: 0;">' + shownOrphans.map(esc).join('、') +
+      htmlStr += '<p style="font-size: var(--sa-text-sm); margin: 0;">' + shownOrphans.map(esc).join('、') +
         (data.orphanNames.length > 5 ? ' 等 ' + data.orphanNames.length + ' 人' : '') +
         ' 将变成孤儿记录</p>';
     }
 
-    htmlStr += '<p style="color: var(--error); font-size: var(--text-sm); margin: var(--space-sm) 0 0;">删除后重新添加将丢失生平、照片及全部关系记录</p>';
+    htmlStr += '<p style="color: var(--sa-danger); font-size: var(--sa-text-sm); margin: var(--sa-space-sm) 0 0;">删除后重新添加将丢失生平、照片及全部关系记录</p>';
 
     const zeroRef = data.photos.filter(function(ph) { return ph.refCountAfterDelete <= 0; });
     if (zeroRef.length > 0) {
       deletePhotosToRemove = zeroRef.map(function(ph) { return ph.path; });
-      htmlStr += '<p style="font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs);">照片文件</p>';
-      htmlStr += '<p style="font-size: var(--text-sm); margin: 0; word-break: break-all;">' +
+      htmlStr += '<p style="font-weight: 600; margin: var(--sa-space-sm) 0 var(--sa-space-2xs);">照片文件</p>';
+      htmlStr += '<p style="font-size: var(--sa-text-sm); margin: 0; word-break: break-all;">' +
         zeroRef.map(function(ph) { return esc(String(ph.path).replace(/^resources\//, '')); }).join('、') + '</p>';
-      htmlStr += '<label style="display: flex; align-items: center; gap: var(--space-2xs); font-size: var(--text-sm); margin-top: var(--space-2xs); cursor: pointer;">' +
+      htmlStr += '<label style="display: flex; align-items: center; gap: var(--sa-space-2xs); font-size: var(--sa-text-sm); margin-top: var(--sa-space-2xs); cursor: pointer;">' +
         '<input type="checkbox" id="delete-photos-cb" checked> 同时删除这些照片文件</label>';
     }
 
@@ -321,7 +321,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
       const body = document.getElementById('delete-dialog-body');
       const errEl = document.createElement('div');
       errEl.className = 'error-banner';
-      errEl.style.marginTop = 'var(--space-sm)';
+      errEl.style.marginTop = 'var(--sa-space-sm)';
       errEl.innerHTML = '<i class="fa-solid fa-circle-exclamation"></i> ' + esc(err.message);
       body.appendChild(errEl);
     });

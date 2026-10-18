@@ -31,7 +31,7 @@ export default function FamilyTreePage() {
     <Layout title="世系图" currentPage="family-tree">
       <div class="page-header">
         <h1>世系图</h1>
-        <span style="color: var(--text-muted); font-size: var(--text-sm);">{personCount} 位族人 · {generationCount} 个世代</span>
+        <span style="color: var(--sa-text-muted); font-size: var(--sa-text-sm);">{personCount} 位族人 · {generationCount} 个世代</span>
       </div>
 
       <div class="tree-card">
@@ -110,7 +110,7 @@ async function loadFamilyTree() {
 
     if (!persons || !persons.length) {
       container.insertAdjacentHTML('beforeend',
-        '<div class="empty-state" style="padding: var(--space-2xl);"><i class="fa-solid fa-users"></i><p>暂无族人数据</p></div>');
+        '<div class="empty-state" style="padding: var(--sa-space-2xl);"><i class="fa-solid fa-users"></i><p>暂无族人数据</p></div>');
       return;
     }
 
@@ -165,13 +165,13 @@ async function loadFamilyTree() {
     var primaryRoot = roots[0];
     if (!primaryRoot) {
       container.insertAdjacentHTML('beforeend',
-        '<div class="error-banner" style="margin: var(--space-md);"><i class="fa-solid fa-circle-exclamation"></i> 无法构建族谱层次结构。</div>');
+        '<div class="error-banner" style="margin: var(--sa-space-md);"><i class="fa-solid fa-circle-exclamation"></i> 无法构建族谱层次结构。</div>');
       return;
     }
     var hierarchyData = buildNode(primaryRoot.id);
     if (!hierarchyData) {
       container.insertAdjacentHTML('beforeend',
-        '<div class="error-banner" style="margin: var(--space-md);"><i class="fa-solid fa-circle-exclamation"></i> 无法构建族谱层次结构。</div>');
+        '<div class="error-banner" style="margin: var(--sa-space-md);"><i class="fa-solid fa-circle-exclamation"></i> 无法构建族谱层次结构。</div>');
       return;
     }
 
@@ -420,7 +420,7 @@ async function loadFamilyTree() {
   } catch (err) {
     loading.style.display = 'none';
     document.getElementById('tree-container').insertAdjacentHTML('beforeend',
-      '<div class="error-banner" style="margin: var(--space-md);"><i class="fa-solid fa-circle-exclamation"></i> 加载失败: ' + escapeHtml(err.message) + '</div>');
+      '<div class="error-banner" style="margin: var(--sa-space-md);"><i class="fa-solid fa-circle-exclamation"></i> 加载失败: ' + escapeHtml(err.message) + '</div>');
   }
 }
 

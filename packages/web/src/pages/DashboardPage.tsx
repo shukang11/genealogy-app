@@ -37,10 +37,10 @@ export default function DashboardPage() {
   if (!project) {
     return (
       <Layout title="总览" currentPage="dashboard">
-        <div class="error-banner" style="margin: var(--space-md);">
+        <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
           项目数据校验失败，无法加载总览。
-          {error ? <div style="font-size: var(--text-sm); margin-top: var(--space-sm);">{escapeHtml(error)}</div> : null}
+          {error ? <div style="font-size: var(--sa-text-sm); margin-top: var(--sa-space-sm);">{escapeHtml(error)}</div> : null}
         </div>
       </Layout>
     );

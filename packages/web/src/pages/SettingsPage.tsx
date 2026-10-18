@@ -25,35 +25,35 @@ export default function SettingsPage() {
         <h1>设置</h1>
       </div>
 
-      <div class="card" style="max-width: 500px; margin-bottom: var(--space-md);">
+      <div class="card" style="max-width: 500px; margin-bottom: var(--sa-space-md);">
         <h3>项目信息</h3>
         <div class="field">
           <label>项目名称</label>
-          <input type="text" id="settings-name" class="field" style="margin-bottom: var(--space-sm);" />
-          <p class="field-hint" style="margin-bottom: var(--space-sm);">项目/目录标识，仅供内部识别</p>
+          <input type="text" id="settings-name" class="field" style="margin-bottom: var(--sa-space-sm);" />
+          <p class="field-hint" style="margin-bottom: var(--sa-space-sm);">项目/目录标识，仅供内部识别</p>
         </div>
         <div class="field">
           <label>封面谱题 <span class="tag-planned" style="vertical-align: middle;">可选</span></label>
-          <input type="text" id="settings-title" class="field" style="margin-bottom: var(--space-sm);" placeholder="如：张氏族谱" />
-          <p class="field-hint" style="margin-bottom: var(--space-sm);">PDF 封面与页面标题所用书名；留空则使用项目名称</p>
+          <input type="text" id="settings-title" class="field" style="margin-bottom: var(--sa-space-sm);" placeholder="如：张氏族谱" />
+          <p class="field-hint" style="margin-bottom: var(--sa-space-sm);">PDF 封面与页面标题所用书名；留空则使用项目名称</p>
         </div>
         <div class="field">
           <label>项目描述</label>
-          <textarea id="settings-desc" class="field" rows={3} style="margin-bottom: var(--space-sm);"></textarea>
+          <textarea id="settings-desc" class="field" rows={3} style="margin-bottom: var(--sa-space-sm);"></textarea>
         </div>
-        <div id="settings-error" class="error-banner" style="display: none; margin-bottom: var(--space-sm);"></div>
-        <div id="settings-success" class="success-banner" style="display: none; margin-bottom: var(--space-sm);"></div>
+        <div id="settings-error" class="error-banner" style="display: none; margin-bottom: var(--sa-space-sm);"></div>
+        <div id="settings-success" class="success-banner" style="display: none; margin-bottom: var(--sa-space-sm);"></div>
         <button class="btn btn-primary" onclick="saveSettings()">
           <i class="fa-solid fa-floppy-disk"></i> 保存设置
         </button>
       </div>
 
-      <div class="card" style="max-width: 500px; border-color: var(--error-border);">
-        <h3 style="color: var(--error);">危险操作</h3>
-        <p style="color: var(--text-secondary); font-size: var(--text-sm); margin-bottom: var(--space-sm);">
+      <div class="card" style="max-width: 500px; border-color: var(--sa-danger-border);">
+        <h3 style="color: var(--sa-danger);">危险操作</h3>
+        <p style="color: var(--sa-text-secondary); font-size: var(--sa-text-sm); margin-bottom: var(--sa-space-sm);">
           删除项目将永久移除所有数据，此操作不可撤销。
         </p>
-        <button class="btn btn-ghost" style="color: var(--error); border-color: var(--error);" onclick="deleteProject()">
+        <button class="btn btn-ghost" style="color: var(--sa-danger); border-color: var(--sa-danger);" onclick="deleteProject()">
           <i class="fa-solid fa-trash-can"></i> 删除项目
         </button>
       </div>

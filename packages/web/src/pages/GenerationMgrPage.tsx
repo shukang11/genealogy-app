@@ -26,31 +26,31 @@ export default function GenerationMgrPage() {
   return (
     <Layout title="世代管理" currentPage="generations">
       <style>{`
-.gen-list { display: flex; flex-direction: column; gap: var(--space-sm); }
+.gen-list { display: flex; flex-direction: column; gap: var(--sa-space-sm); }
 .gen-card {
-  display: flex; align-items: center; gap: var(--space-md);
-  padding: var(--space-md) var(--space-lg);
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius);
+  display: flex; align-items: center; gap: var(--sa-space-md);
+  padding: var(--sa-space-md) var(--sa-space-lg);
+  background: var(--sa-surface); border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
 }
-.gen-card:hover { border-color: var(--border-dark); }
+.gen-card:hover { border-color: var(--sa-border-dark); }
 .gen-num {
   width: 2.5rem; height: 2.5rem; border-radius: 50%;
-  background: var(--border-light); color: var(--accent);
+  background: var(--sa-border-light); color: var(--sa-primary);
   display: flex; align-items: center; justify-content: center;
-  font-size: var(--text-base); font-weight: 700; flex-shrink: 0;
+  font-size: var(--sa-text-base); font-weight: 700; flex-shrink: 0;
   font-feature-settings: "tnum";
 }
 .gen-info { flex: 1; min-width: 0; }
-.gen-name { font-size: var(--text-base); font-weight: 600; color: var(--text); }
-.gen-meta { font-size: var(--text-sm); color: var(--text-muted); margin-top: 2px; }
-.gen-meta span { margin-right: var(--space-sm); }
+.gen-name { font-size: var(--sa-text-base); font-weight: 600; color: var(--sa-text); }
+.gen-meta { font-size: var(--sa-text-sm); color: var(--sa-text-muted); margin-top: 2px; }
+.gen-meta span { margin-right: var(--sa-space-sm); }
 .gen-character {
-  display: inline-block; padding: 0.1rem 0.5rem; background: var(--border-light);
-  border-radius: 3px; font-size: var(--text-xs); color: var(--text-secondary);
-  margin-right: var(--space-sm);
+  display: inline-block; padding: 0.1rem 0.5rem; background: var(--sa-border-light);
+  border-radius: 3px; font-size: var(--sa-text-xs); color: var(--sa-text-secondary);
+  margin-right: var(--sa-space-sm);
 }
-.gen-actions { display: flex; gap: var(--space-2xs); flex-shrink: 0; }
+.gen-actions { display: flex; gap: var(--sa-space-2xs); flex-shrink: 0; }
 `}</style>
 
       <div id="gen-mgr-root">
@@ -61,10 +61,10 @@ export default function GenerationMgrPage() {
               <div class="meta">正在加载…</div>
             </div>
           </div>
-          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
-          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
-          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
-          <div class="skeleton" style="height: 4rem; margin-bottom: var(--space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--sa-space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--sa-space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--sa-space-sm);"></div>
+          <div class="skeleton" style="height: 4rem; margin-bottom: var(--sa-space-sm);"></div>
         </div>
 
         <div id="gen-error" style="display: none;">
@@ -126,7 +126,7 @@ async function loadGenerations() {
     if (gens.length === 0) {
       document.getElementById("gen-list").innerHTML =
         '<div class="empty-state"><i class="fa-solid fa-layer-group"></i>' +
-        '<h3 style="font-size: var(--text-lg); font-weight: 600; color: var(--text-secondary); margin: 0 0 var(--space-2xs);">还没有世代</h3>' +
+        '<h3 style="font-size: var(--sa-text-lg); font-weight: 600; color: var(--sa-text-secondary); margin: 0 0 var(--sa-space-2xs);">还没有世代</h3>' +
         '<p>添加第一个世代开始编纂族谱。</p>' +
         '<button class="btn btn-primary" onclick="openAddModal()"><i class="fa-solid fa-plus"></i> 添加第一世</button></div>';
       updateSummary();
@@ -262,7 +262,7 @@ loadGenerations();
     <div class="form-group">
       <div class="field">
         <label for="add-gen-num">世代序号</label>
-        <input type="number" id="add-gen-num" min="1" readonly style="width: 120px; background: var(--border-light);">
+        <input type="number" id="add-gen-num" min="1" readonly style="width: 120px; background: var(--sa-border-light);">
       </div>
     </div>
     <div class="form-group">

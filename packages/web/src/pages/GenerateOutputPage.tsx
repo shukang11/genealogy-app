@@ -193,7 +193,7 @@ export default function GenerateOutputPage() {
 
       {/* ═══ 第 2 步 · 产物预览（真实产物 iframe）═══ */}
       <div id="preview-section" hidden>
-        <div class="section-title" style="margin-top: var(--space-lg);">产物预览</div>
+        <div class="section-title" style="margin-top: var(--sa-space-lg);">产物预览</div>
         <div class="preview-panel">
           <div class="preview-header">
             <i class="fa-regular fa-eye"></i>
@@ -258,7 +258,7 @@ export default function GenerateOutputPage() {
           <span id="download-status">生成完成，请在下方下载产物</span>
         </div>
 
-        <div class="export-actions" style="margin-top: var(--space-sm);">
+        <div class="export-actions" style="margin-top: var(--sa-space-sm);">
           <button class="btn btn-sm" onclick="goToStep(2)">
             <i class="fa-solid fa-arrow-left"></i> 上一步：返回预览
           </button>
@@ -274,7 +274,7 @@ export default function GenerateOutputPage() {
 
         {/* HTML 产物 */}
         <div id="file-list-html" hidden>
-          <div class="dir-tree" id="dir-tree-html" style="margin-bottom: var(--space-md);"></div>
+          <div class="dir-tree" id="dir-tree-html" style="margin-bottom: var(--sa-space-md);"></div>
           <div class="file-list" id="file-rows-html"></div>
         </div>
 

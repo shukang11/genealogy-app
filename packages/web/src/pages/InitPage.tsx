@@ -16,40 +16,41 @@ export default function InitPage() {
           <meta charset="UTF-8" />
           <meta name="viewport" content="width=device-width, initial-scale=1.0" />
           <title>创建项目 — 样例</title>
+          <link rel="stylesheet" href="/assets/tokens.css" />
           <link rel="stylesheet" href="/assets/shared.css" />
           <link rel="stylesheet" href="/assets/vendor/fontawesome/css/all.min.css" />
           <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📜</text></svg>" />
           {html`<style>
-            .init-wrapper { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--space-md); }
+            .init-wrapper { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: var(--sa-space-md); }
           </style>`}
         </head>
         <body>
           <div class="init-wrapper">
-            <div class="card" style="max-width: 440px; width: 100%; padding: var(--space-xl);">
-              <div style="text-align: center; margin-bottom: var(--space-lg);">
-                <h1 style="font-size: var(--text-xl); margin: 0;">
-                  <i class="fa-regular fa-pen-to-square" style="color: var(--accent);"></i>
+            <div class="card" style="max-width: 440px; width: 100%; padding: var(--sa-space-xl);">
+              <div style="text-align: center; margin-bottom: var(--sa-space-lg);">
+                <h1 style="font-size: var(--sa-text-xl); margin: 0;">
+                  <i class="fa-regular fa-pen-to-square" style="color: var(--sa-primary);"></i>
                   样例
                 </h1>
-                <p style="color: var(--text-muted); font-size: var(--text-sm); margin-top: var(--space-2xs);">家谱管理系统</p>
+                <p style="color: var(--sa-text-muted); font-size: var(--sa-text-sm); margin-top: var(--sa-space-2xs);">家谱管理系统</p>
               </div>
 
               <div id="init-form">
                 <div class="field">
-                  <label>项目名称 <span style="color: var(--error);">*</span></label>
-                  <input type="text" id="init-name" placeholder="如 张氏族谱" style="font-family: var(--font);" />
+                  <label>项目名称 <span style="color: var(--sa-danger);">*</span></label>
+                  <input type="text" id="init-name" placeholder="如 张氏族谱" style="font-family: var(--sa-font);" />
                 </div>
                 <div class="field">
                   <label>项目描述</label>
-                  <textarea id="init-desc" rows={2} placeholder="可选的项目描述" style="font-family: var(--font);"></textarea>
+                  <textarea id="init-desc" rows={2} placeholder="可选的项目描述" style="font-family: var(--sa-font);"></textarea>
                 </div>
-                <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-md);">
+                <p style="color: var(--sa-text-muted); font-size: var(--sa-text-sm); margin-bottom: var(--sa-space-md);">
                   创建后将自动生成第 1 世代（gen01），可直接添加始祖。
                 </p>
-                <div id="init-error" class="error-banner" style="display: none; margin-bottom: var(--space-md);">
+                <div id="init-error" class="error-banner" style="display: none; margin-bottom: var(--sa-space-md);">
                   <i class="fa-solid fa-circle-exclamation"></i> <span id="init-error-msg"></span>
                 </div>
-                <div style="display: flex; gap: var(--space-sm);">
+                <div style="display: flex; gap: var(--sa-space-sm);">
                   <button class="btn btn-primary" onclick="createProject()" style="flex: 1;">
                     <i class="fa-solid fa-plus"></i> 创建项目
                   </button>

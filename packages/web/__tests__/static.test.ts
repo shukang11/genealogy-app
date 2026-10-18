@@ -10,9 +10,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "../src/server";
 import { setProjectPath } from "../src/lib/state";
-import { Project } from "@genealogy/core";
+import { Project, TOOL_VERSION } from "@genealogy/core";
 
-// ─── Static asset serving (prototypes/assets/ + web/assets → /assets/*) ──
+// ─── Static asset serving (prototypes/shared/assets/ + web/assets → /assets/*) ──
 
 describe("/assets/* — static file serving", () => {
   test("serves shared.css (200)", async () => {
@@ -25,6 +25,12 @@ describe("/assets/* — static file serving", () => {
       "/assets/vendor/fontawesome/css/all.min.css",
     );
     expect(res.status).toBe(200);
+  });
+
+  test("serves the single token source as /assets/tokens.css (200)", async () => {
+    const res = await app.request("/assets/tokens.css");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("--sa-bg");
   });
 
   test("returns 404 for non-existent asset", async () => {
@@ -210,8 +216,8 @@ describe("dashboard SSR", () => {
       // 世代串接条为指向 /persons?gen=N 的链接
       expect(html).toContain('href="/persons?gen=1"');
 
-      // 页头 meta：版本 tag + 副标题
-      expect(html).toContain('class="tag">v0.1.0');
+      // 页头 meta：版本 tag（初值 = 工具版本单源）+ 副标题
+      expect(html).toContain(`class="tag">v${TOOL_VERSION}`);
       expect(html).toContain("续修于丙午年");
       expect(html).toContain("收录族人");
       expect(html).toContain('class="actions-grid"');

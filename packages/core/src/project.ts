@@ -17,6 +17,7 @@ import { TomlDataSource } from "./datasource";
 import type { ProjectData } from "./types";
 import type { Person, Relationship } from "./models";
 import { Validator } from "./validator";
+import { TOOL_VERSION } from "./version";
 import type { ValidationResult } from "./validator";
 import { RelationshipResolver } from "./relationship-resolver";
 import type { ResolveResult } from "./relationship-resolver";
@@ -65,7 +66,7 @@ export class Project {
         "project:",
         `  name: "${name}"`,
         description ? `  description: "${description}"` : "",
-        '  version: "0.1.0"',
+        `  version: "${TOOL_VERSION}"`,
         "",
         "output:",
         "  html:",

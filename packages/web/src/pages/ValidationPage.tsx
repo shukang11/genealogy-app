@@ -32,16 +32,16 @@ export default function ValidationPage() {
         <h1>校验</h1>
       </div>
       <div id="validation-root">
-        <div class="card" style="margin-bottom: var(--space-md);">
-          <p style="color: var(--text-secondary);">点击"运行校验"以检查数据完整性。</p>
-          <p style="font-size: var(--text-sm); color: var(--text-muted); margin-top: var(--space-sm);">
+        <div class="card" style="margin-bottom: var(--sa-space-md);">
+          <p style="color: var(--sa-text-secondary);">点击"运行校验"以检查数据完整性。</p>
+          <p style="font-size: var(--sa-text-sm); color: var(--sa-text-muted); margin-top: var(--sa-space-sm);">
             {counts}
           </p>
         </div>
         <button class="btn btn-primary" onclick="runValidation()">
           <i class="fa-solid fa-play"></i> 运行校验
         </button>
-        <div id="validation-results" style="margin-top: var(--space-md);"></div>
+        <div id="validation-results" style="margin-top: var(--sa-space-md);"></div>
       </div>
 
       {html`
@@ -55,7 +55,7 @@ async function runValidation() {
     const res = await fetch('/api/validate', { method: 'POST' });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
-    let html = '<div class="card" style="margin-top: var(--space-md);">';
+    let html = '<div class="card" style="margin-top: var(--sa-space-md);">';
     if (data.results && data.results.length > 0) {
       // ValidationResult.type is 'error' | 'warning' | 'info' (level is a
       // numeric 1/2/3 and must not be compared against strings).
@@ -64,22 +64,22 @@ async function runValidation() {
       const infos = data.results.filter(function(r) { return r.type === 'info'; }).length;
       const allClear = errors === 0 && warnings === 0;
       if (allClear) {
-        html += '<p style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
+        html += '<p style="color: var(--sa-success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
       } else {
-        html += '<div style="margin-bottom: var(--space-sm);">';
-        if (errors > 0) html += '<span class="tag tag-primary" style="margin-right: var(--space-2xs); background: var(--error-bg); color: var(--error); border-color: var(--error-border);">错误: ' + errors + '</span> ';
+        html += '<div style="margin-bottom: var(--sa-space-sm);">';
+        if (errors > 0) html += '<span class="tag tag-primary" style="margin-right: var(--sa-space-2xs); background: var(--sa-danger-soft); color: var(--sa-danger); border-color: var(--sa-danger-border);">错误: ' + errors + '</span> ';
         if (warnings > 0) html += '<span class="tag" style="background: #fff8e1; border-color: #f0d78a; color: #92400e;">警告: ' + warnings + '</span> ';
         if (infos > 0) html += '<span class="tag">提示: ' + infos + '</span>';
         html += '</div>';
       }
-      html += '<table class="data-table" style="margin-top: var(--space-sm);"><thead><tr><th>级别</th><th>消息</th><th>路径</th></tr></thead><tbody>';
+      html += '<table class="data-table" style="margin-top: var(--sa-space-sm);"><thead><tr><th>级别</th><th>消息</th><th>路径</th></tr></thead><tbody>';
       data.results.forEach(function(r) {
         const icon = r.type === 'error' ? '\u274C' : r.type === 'warning' ? '\u26A0\uFE0F' : '\u2139\uFE0F';
-        html += '<tr><td>' + icon + '</td><td>' + esc(r.message) + '</td><td style="font-size: var(--text-sm); color: var(--text-muted);">' + (r.path ? esc(r.path) : '\u2014') + '</td></tr>';
+        html += '<tr><td>' + icon + '</td><td>' + esc(r.message) + '</td><td style="font-size: var(--sa-text-sm); color: var(--sa-text-muted);">' + (r.path ? esc(r.path) : '\u2014') + '</td></tr>';
       });
       html += '</tbody></table>';
     } else {
-      html += '<p style="color: var(--success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
+      html += '<p style="color: var(--sa-success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
     }
     html += '</div>';
     results.innerHTML = html;

@@ -7,6 +7,7 @@
  */
 
 import { describe, test, expect } from "bun:test";
+import { TOOL_VERSION } from "@genealogy/core";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,7 +29,7 @@ describe("about SSR", () => {
     expect(html).toContain('class="about-brand"');
     expect(html).toContain('class="fa-solid fa-scroll"');
     expect(html).toContain("<h3>样例</h3>");
-    expect(html).toContain("v0.1.0");
+    expect(html).toContain(`v${TOOL_VERSION}`);
 
     // 信息行
     expect(html).toContain('class="about-row"');

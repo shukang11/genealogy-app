@@ -1,10 +1,10 @@
 # DESIGN.md — 产品设计规范（样例 · 古典简约风）
 
 > 服务对象：**人 + AI**。写界面 / 改界面时，AI 先读本文件再动手；本文件是界面设计决策的单一事实源。
-> 相关资产：`prototypes/_design.md`（原型创作基线）、`prototypes/_tokens.css`（视觉变量，`--sa-*` 前缀）、`prototypes/_template.html`（原型骨架）。
+> 相关资产：`prototypes/shared/tokens.css`（视觉变量，`--sa-*` 前缀）、`prototypes/_template.html`（原型骨架）、`prototypes/index.html`（原型目录入口）。
 > 本项目有 UI（桌面端维护台 + 原型），本文件**保留**；仅纯服务 / CLI / 库项目可删除本文件（可选资产，`verify` 不要求它存在）。
 
-**来源与维护**：本文件由 spec-anchor 设计系统元模板（0.6.3）定制而来，内容源自原型期沉淀的 `prototypes/design.md`（已并入本文件，原文件删除），原型专属约束移至 `prototypes/_design.md`。改视觉规则时：先改本文件 → 同步 `_tokens.css` → 再落页面/原型；**拒绝在页面里新造魔法值**。
+**来源与维护**：本文件由 spec-anchor 设计系统元模板（0.6.3）定制而来，内容源自原型期沉淀的 `prototypes/design.md`（已并入本文件，原文件删除），原型专属约束见本文件末「原型创作约束」一节。改视觉规则时：先改本文件 → 同步 `prototypes/shared/tokens.css` → 再落页面/原型；**拒绝在页面里新造魔法值**。
 
 ---
 
@@ -34,13 +34,13 @@
 - **文案**：按钮 = 动作 + 对象（「收录族人」而非「收录」）；报错 = 发生了什么 + 接下来怎么办；完成提示只报变化（「谱牒已导出」，不写「成功」）。
 - **动效**：状态变化 ~150ms、弹出层 ~200ms、模态 ~300ms；统一 `ease-out`；**禁止** spring/overshoot、禁止缩放弹跳；`prefers-reduced-motion` 时降为 0ms 或仅 opacity 微淡入。
 - **无障碍**：正文与背景对比度 ≥ 4.5:1（WCAG AA），图标 / 大号文字 ≥ 3:1；触控热区 ≥ `--sa-tap-target`（44px，移动端）；淡化色（`--sa-text-muted` / `--sa-icon`）只能用于装饰与次级非关键信息。
-- **Token 纪律**：颜色、间距、圆角、字号、时长一律取自 `_tokens.css` 变量（`--sa-*`），不新造内联魔法数值；禁用中间值（如 20px、28px）。
+- **Token 纪律**：颜色、间距、圆角、字号、时长一律取自 `prototypes/shared/tokens.css` 的变量（`--sa-*`），不新造内联魔法数值；禁用中间值（如 20px、28px）。
 
 ---
 
 ## 第三章 视觉 Token（语义角色 → 具体值）
 
-> 视觉变量一律在 `prototypes/_tokens.css` 的 `:root` 声明。下表是语义说明，不新造魔法值。
+> 视觉变量一律在 `prototypes/shared/tokens.css` 的 `:root` 声明 —— 这是**唯一的声明处**：维护台经 `/assets/tokens.css` 消费同一份，`packages/web/src/assets/shared.css` 不再声明 token（守卫：`packages/web/__tests__/tokens.test.ts`）。下表是语义说明，不新造魔法值。
 
 ### 3.1 颜色
 
@@ -62,6 +62,7 @@
 | `--sa-text` | `#3c3740` | 主文字（暖黑而非纯黑） |
 | `--sa-text-secondary` | `#6b5e55` | 辅助文字 |
 | `--sa-text-muted` | `#a0938a` | 淡化文字（**仅装饰性使用**，见第六章） |
+| `--sa-text-light` | `#b8a99c` | 淡化文字（时间戳/次要标注）；与 `--sa-icon` 同值、不同角色 |
 | `--sa-icon` | `#b8a99c` | 淡化图标，不与人争（仅装饰，不承载关键信息） |
 | `--sa-disabled-bg` | `#f0e6d8` | 禁用底 |
 | `--sa-focus-ring` | `rgba(139,37,0,0.12)` | 焦点环（2px） |
@@ -116,6 +117,7 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 | 按钮 button | `.sa-btn` | **sans**（`--sa-font-ui`） | 500 | 0.875rem | 1.4 | 0.01em |
 
 - 主内容必须 serif；排版细节（侧栏小字标签、按钮）可用无衬线（`--sa-font-ui`）。
+- 等宽（`--sa-font-mono`）只用于代码、路径、文件树这类需要字符对齐的内容，不给中文正文用。
 - 标题行高取紧（1.4），正文行高取松（1.75）——松紧对比本身是层级的一部分。
 - 标题字距略松（0.02em），有「印出来」的书卷气；正文不放字距。
 - 字体全部本地加载（移除 Google Fonts），兼容 `file://` 离线使用。
@@ -173,7 +175,7 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 
 ### 4.2 徽标与报错横幅
 
-- 状态徽标直接用 `_tokens.css` 的 `.sa-badge` + 变体：`.sa-badge--success` / `--warning` / `--danger`（xs 字号、600 字重、token 浅底浅边）。
+- 状态徽标直接用 `prototypes/shared/tokens.css` 的 `.sa-badge` + 变体：`.sa-badge--success` / `--warning` / `--danger`（xs 字号、600 字重、token 浅底浅边）。
 - 报错横幅用 `.sa-error-banner`：图标 + 标题（发生了什么）+ 说明（怎么办），文案遵守第五章规则：
 
 ```html
@@ -230,7 +232,7 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 
 ## 第七章 主题映射
 
-- **浅色主题（当前唯一）**：所有页面 `<head>` 必须包含 `<meta name="color-scheme" content="light" />`，且 `_tokens.css` 的 `:root` 声明 `color-scheme: light`。用途：阻止浏览器「自动深色模式」（Auto Dark）把宣纸浅底整页反相（表现：背景变深灰、文字反白、页面模糊）。
+- **浅色主题（当前唯一）**：所有页面 `<head>` 必须包含 `<meta name="color-scheme" content="light" />`，且 `prototypes/shared/tokens.css` 的 `:root` 声明 `color-scheme: light`。用途：阻止浏览器「自动深色模式」（Auto Dark）把宣纸浅底整页反相（表现：背景变深灰、文字反白、页面模糊）。
 - **暗色主题路线图（「烛光夜读」）**：不新增命名，所有 token 保持语义命名（`--sa-bg` 而非「宣纸白」），切换主题只换值、不换语义。**当前阶段不实现暗色**，但写代码时禁止把色值当常量散落各处。
 - **color-scheme 切换**：若未来实现暗色主题，改为按主题切换该声明。
 
@@ -244,13 +246,66 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 | 三列网格 | 统计和操作卡片网格塌缩为单列 |
 
 - **豁免**：`pdf-book.html`（书册打印预览，用 `@media print`）与 `init.html`（全屏引导页，480px 断点）不要求 `mobile-header` 结构。
-- 窄屏导航示意图与 `class="mobile-header"` 结构约定见 `prototypes/_design.md`。
+- 窄屏导航示意图与 `class="mobile-header"` 结构约定见本文件「原型创作约束」。
 
 ---
 
-## 原型创作（动手前）
+## 原型创作约束
 
-- 原型基线：**`prototypes/_design.md`**（通用原则、桌面/移动约定、Screen 思考模板——复制到改动说明里逐条回答）。
-- 视觉变量：**`prototypes/_tokens.css`**（`--sa-*` 变量与 `.sa-*` 类）。
-- 骨架：**`prototypes/_template.html`**（在顶部 `<link rel="spec-anchor-spec">` 声明本屏实现的规格章节）。
-- 原型阶段不需要实现交互逻辑；每个页面在底部预留 `class="mobile-header"` 的结构标记即可。
+> 本节原为 `prototypes/_design.md`，已并入本文件：设计约束只有一个家。完整视觉规范仍是本文件的对应章节；本节只保留原型页面的创作约束。
+
+### 资源与骨架
+
+- 视觉变量：**`prototypes/shared/tokens.css`**（`--sa-*` 变量与 `.sa-*` 类）。页面按相对路径引用（`shared/tokens.css`，子目录页面用 `../shared/tokens.css`）；禁止 `/shared/`、`/content/prototypes/` 这类绝对路径 —— `file://` 裸开（双击）会失败。
+- 页面骨架：**`prototypes/_template.html`**（复制后改标题、顶部 `<link rel="spec-anchor-spec">` 与正文）。
+- 目录入口：**`prototypes/index.html`**（导航页，不声明 `spec-anchor-spec`）；新屏落地后补一行。
+- 共享静态资源集中在 **`prototypes/shared/`**（脚本、字体、图标、图片）；不引入 bundler 与 npm，不依赖 CDN（离线裸开会静默变形）。
+- 至少两页需要同一段行为才抽到 `shared/`；只有一页用就写在该页 `<script>`。
+
+### 魔法值与版本号（判据）
+
+- **什么算魔法值**：页面 `<style>` 或内联 `style=` 里出现的颜色、字号、间距、圆角、时长字面量（如 `margin-top:1.25rem`、`#fff`、`999px`、`0.4s`）——取 `--sa-*` 变量或已有 `.sa-*` 类。豁免与本文件一致：`pdf-book.html` 的打印版式、装饰性插画配色。
+- **存量与增量分层**：13 屏里已有存量魔法值，**尚未逐屏清洗**；新增或改动的屏必须达标，存量按「改动时顺手清」处理。
+- **版本号是示意值**：原型页里的 `v0.1.0` 一类只表示界面长什么样，**不是**版本来源 —— 工具版本的单源是 root `package.json`，维护台从 `@genealogy/core` 的 `TOOL_VERSION` 读。
+
+### 通用原则
+
+- 一屏一个主任务；主操作按钮唯一且显眼。
+- 每个界面都要设计四种状态：**空 / 加载 / 错误 / 极端数据**，不要只画「正常态」。
+- 文案用产品语言（第五章），不用占位乱码；金额、时间、单位遵循产品约定。
+- 颜色、间距、圆角、字号、时长一律取自 `shared/tokens.css` 的变量（`--sa-*`）与类（`.sa-*`），不新造内联魔法数值；禁止中间值（如 20px、28px）。
+- 可访问性：正文对比度 ≥ 4.5:1；可点击元素有清晰焦点态 + 足够热区；表单控件配 `label`。
+
+### 桌面 Web（本项目为桌面端产品）
+
+- 侧栏（220px）+ 主内容区的基础布局；主内容区限制最大宽度（约 960px）以保证可读性。
+- 键盘可达：Tab 顺序合理，主操作可回车触发。
+- 悬停态与点击态区分（四态见 4.1 组件状态总表）；密集列表提供分隔与对齐。
+- 无 `box-shadow`，用边框线区分层次；hover 时可加深边框色（浮层例外见 3.4）。
+
+### 移动端适配
+
+- ≤720px 时侧栏隐藏，顶部显示汉堡菜单按钮（`☰`）和项目名称；点击展开侧栏浮层。
+- 三列网格 → 单列坍缩。
+- 每个页面在底部预留 `class="mobile-header"` 的结构标记，原型阶段用 CSS `display` 控制即可，不需要实现交互逻辑：
+
+```html
+<header class="mobile-header" style="display:none;">
+  <button id="menu-toggle" aria-label="展开导航">☰</button>
+  <span>样例</span>
+</header>
+<aside class="sidebar-overlay" style="display:none;"><!-- 与桌面端侧栏一致的内容 --></aside>
+```
+
+- **豁免**：`pdf-book.html`（书册打印预览，用 `@media print`）与 `init.html`（全屏引导页，480px 断点）不要求 `mobile-header` 结构。
+
+### Screen 思考模板（动手前先回答）
+
+复制到你的规格或改动说明里逐条回答：
+
+- **目标**：这个屏帮用户完成什么？成功的样子是什么？
+- **用户 / 入口**：谁来、从哪来、带着什么上下文？
+- **主要状态**：空 / 加载 / 错误 / 极端数据分别长什么样？
+- **关键交互**：主操作是什么？有哪些次操作与危险操作？
+- **对应规格**：本屏实现哪一节规格？（在 `_template.html` 顶部按注释声明）
+- **超出范围**：本屏明确*不*做什么？
