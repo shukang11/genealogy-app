@@ -1,5 +1,5 @@
 ﻿configVersion: 1
-title: 我的项目
+title: 样例 · 族谱编译器
 content:
   docsPath: docs
   prototypesPath: prototypes
@@ -9,13 +9,7 @@ content:
 navigation:
   defaultDocGroup: 规格文档
   prototypeGroup: 原型
-  sort: order-then-filename
 server:
   host: 127.0.0.1
   port: 5080
-features:
-  mermaid: true
-  plantuml: true
-  search: true
-  commandPalette: true
-  annotations: true
+  portAutoSwitch: true

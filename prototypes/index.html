@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light" />
+  <title>原型目录 — 样例</title>
+
+  <!--
+    本页是原型的目录入口（站点地图）。引擎把它识别为「导航页」，因此刻意不声明
+    rel="spec-anchor-spec"（导航页不绑定单一规格）。新增屏幕后，在下方「屏幕清单」补一行。
+
+    资源路径约定：本页在 prototypes/ 根上，用 shared/tokens.css、shared/assets/…；
+    若把页面复制到子目录（如 flows/foo.html），改为 ../shared/tokens.css、../shared/assets/…。
+    禁止 /shared/、/content/prototypes/ 这类绝对路径 —— file:// 裸开（双击）会失败。
+
+    JS 约定：不预建 shared/*.js；至少两页需要同一段行为再抽到 shared/；只有一页则写在该页 <script>。
+  -->
+  <link rel="stylesheet" href="shared/tokens.css" />
+  <link rel="stylesheet" href="shared/assets/vendor/fontawesome/css/all.min.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", "STSong", Georgia, serif;
+      background: var(--sa-bg);
+      color: var(--sa-text);
+      line-height: 1.75;
+      min-height: 100vh;
+    }
+
+    .app { display: flex; min-height: 100vh; }
+
+    .sidebar {
+      width: 220px;
+      background: var(--sa-surface);
+      border-right: 1px solid var(--sa-border);
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-brand { padding: 0 1.5rem 1.5rem; border-bottom: 1px solid var(--sa-border); margin-bottom: 1rem; }
+    .sidebar-brand h1 { font-size: 1.15rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.08em; }
+    .sidebar-brand p { font-size: 0.7rem; color: var(--sa-text-muted); letter-spacing: 0.1em; margin-top: 0.15rem; }
+
+    .sidebar nav { flex: 1; padding: 0 0.75rem; }
+    .sidebar nav a {
+      display: flex; align-items: center; gap: 0.6rem;
+      padding: 0.5rem 0.75rem;
+      color: var(--sa-text-secondary);
+      text-decoration: none;
+      font-size: 0.85rem;
+      border-radius: 4px;
+    }
+    .sidebar nav a:hover { background: var(--sa-surface-hover); color: var(--sa-text); }
+    .sidebar nav a.active { background: var(--sa-border-light); color: var(--sa-primary); font-weight: 600; }
+    .sidebar nav a.active i { color: var(--sa-primary); }
+    .sidebar nav i { width: 1rem; text-align: center; color: var(--sa-icon); }
+
+    .main { flex: 1; padding: 2.5rem 3rem; max-width: 960px; }
+
+    .page-header { margin-bottom: 2rem; }
+    .page-header h2 { font-size: 1.5rem; font-weight: 700; color: var(--sa-text); }
+    .page-header .meta { margin-top: 0.35rem; font-size: 0.8rem; color: var(--sa-text-muted); }
+
+    .screen-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+
+    .screen-card {
+      display: block;
+      background: var(--sa-surface);
+      border: 1px solid var(--sa-border);
+      border-radius: 6px;
+      padding: 1rem 1.1rem;
+      text-decoration: none;
+      color: var(--sa-text);
+    }
+    .screen-card:hover { border-color: var(--sa-border-dark); background: var(--sa-surface-hover); }
+    .screen-card:focus-visible { outline: 2px solid var(--sa-focus-ring); outline-offset: 2px; }
+    .screen-card .name { font-size: 0.95rem; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; }
+    .screen-card .name i { color: var(--sa-primary); }
+    .screen-card .path { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 0.72rem; color: var(--sa-text-muted); margin-top: 0.2rem; }
+    .screen-card .spec { font-size: 0.75rem; color: var(--sa-text-secondary); margin-top: 0.5rem; padding-top: 0.5rem; border-top: 1px solid var(--sa-border-light); }
+
+    .section-title { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--sa-text-muted); margin: 2rem 0 0.75rem; }
+    .section-title:first-of-type { margin-top: 0; }
+
+    @media (max-width: 720px) {
+      .sidebar { display: none; }
+      .main { padding: 1.5rem; }
+      .screen-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+
+    <!-- ─── Sidebar ─── -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1>样例</h1>
+        <p>续修于丙午年</p>
+      </div>
+
+      <nav>
+        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
+        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
+        <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
+        <a href="generate-output.html"><i class="fa-solid fa-file-export"></i> 生成输出</a>
+        <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
+        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
+      </nav>
+
+      <div style="padding: 1rem 1.5rem 0; border-top: 1px solid var(--sa-border); margin-top: 1rem;">
+        <a href="index.html" class="active" style="display:flex; align-items:center; gap:0.6rem; padding:0.5rem 0; color: var(--sa-primary); font-weight: 600; text-decoration: none; font-size: 0.85rem;">
+          <i class="fa-solid fa-list"></i> 原型目录
+        </a>
+      </div>
+    </aside>
+
+    <!-- ─── Main ─── -->
+    <main class="main">
+
+      <div class="page-header">
+        <h2>原型目录</h2>
+        <div class="meta">共 13 屏 · 每屏对应 docs/ 里的一节规格 · 新屏从 <code>_template.html</code> 复制</div>
+      </div>
+
+      <div class="section-title">维护台</div>
+      <div class="screen-grid">
+        <a class="screen-card" href="dashboard.html">
+          <div class="name"><i class="fa-solid fa-compass"></i> 总览</div>
+          <div class="path">dashboard.html</div>
+          <div class="spec">规格：docs/architecture</div>
+        </a>
+        <a class="screen-card" href="generation-mgr.html">
+          <div class="name"><i class="fa-solid fa-layer-group"></i> 世代管理</div>
+          <div class="path">generation-mgr.html</div>
+          <div class="spec">规格：docs/topics/data-model</div>
+        </a>
+        <a class="screen-card" href="persons.html">
+          <div class="name"><i class="fa-solid fa-users"></i> 族人</div>
+          <div class="path">persons.html</div>
+          <div class="spec">规格：docs/topics/data-model</div>
+        </a>
+        <a class="screen-card" href="person-detail.html">
+          <div class="name"><i class="fa-solid fa-user"></i> 族人详情</div>
+          <div class="path">person-detail.html</div>
+          <div class="spec">规格：docs/topics/data-model</div>
+        </a>
+        <a class="screen-card" href="editor.html">
+          <div class="name"><i class="fa-solid fa-pen-to-square"></i> 录入 / 编辑</div>
+          <div class="path">editor.html</div>
+          <div class="spec">规格：docs/topics/data-model</div>
+        </a>
+        <a class="screen-card" href="family-tree.html">
+          <div class="name"><i class="fa-solid fa-sitemap"></i> 世系图</div>
+          <div class="path">family-tree.html</div>
+          <div class="spec">规格：docs/topics/artifacts</div>
+        </a>
+        <a class="screen-card" href="validation.html">
+          <div class="name"><i class="fa-solid fa-circle-check"></i> 校验</div>
+          <div class="path">validation.html</div>
+          <div class="spec">规格：docs/topics/pipeline</div>
+        </a>
+        <a class="screen-card" href="generate-output.html">
+          <div class="name"><i class="fa-solid fa-file-export"></i> 生成输出</div>
+          <div class="path">generate-output.html</div>
+          <div class="spec">规格：docs/topics/artifacts</div>
+        </a>
+      </div>
+
+      <div class="section-title">成品与辅助页</div>
+      <div class="screen-grid">
+        <a class="screen-card" href="pdf-book.html">
+          <div class="name"><i class="fa-solid fa-book"></i> PDF 书册</div>
+          <div class="path">pdf-book.html</div>
+          <div class="spec">规格：docs/topics/artifacts</div>
+        </a>
+        <a class="screen-card" href="init.html">
+          <div class="name"><i class="fa-solid fa-wand-magic-sparkles"></i> 初始化引导</div>
+          <div class="path">init.html</div>
+          <div class="spec">规格：docs/architecture</div>
+        </a>
+        <a class="screen-card" href="settings.html">
+          <div class="name"><i class="fa-solid fa-gear"></i> 设置</div>
+          <div class="path">settings.html</div>
+          <div class="spec">规格：docs/topics/product</div>
+        </a>
+        <a class="screen-card" href="about.html">
+          <div class="name"><i class="fa-solid fa-circle-info"></i> 关于</div>
+          <div class="path">about.html</div>
+          <div class="spec">规格：docs/architecture</div>
+        </a>
+        <a class="screen-card" href="style-guide.html">
+          <div class="name"><i class="fa-solid fa-palette"></i> 样式组件指南</div>
+          <div class="path">style-guide.html</div>
+          <div class="spec">规格：docs/architecture</div>
+        </a>
+      </div>
+
+    </main>
+
+  </div>
+</body>
+</html>

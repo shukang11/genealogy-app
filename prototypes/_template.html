@@ -6,11 +6,20 @@
   <meta name="color-scheme" content="light" />
   <title>页面标题 — 样例</title>
 
+  <!--
+    新屏：复制本文件，改 <title>、上方 spec 链接与正文，并在 index.html 的屏幕清单补一行。
+    动手前先读根目录 DESIGN.md 的「原型创作约束」（四态 / Screen 思考模板 / 移动端豁免）。
+
+    路径必须相对：本层页面用 shared/tokens.css、shared/assets/…；子目录页面（如 flows/foo.html）
+    用 ../shared/tokens.css、../shared/assets/…。禁止 /shared/、/content/prototypes/ 这类绝对路径。
+
+    JS：不预建 shared/*.js；至少两页需要同一段行为再抽到 shared/；只有一页则写在该页 <script>。
+  -->
   <!-- 视觉基线：古典简约风变量与组件类 -->
-  <link rel="stylesheet" href="_tokens.css" />
+  <link rel="stylesheet" href="shared/tokens.css" />
 
   <!-- Font Awesome 6（图标 · 本地加载） -->
-  <link rel="stylesheet" href="assets/vendor/fontawesome/css/all.min.css" />
+  <link rel="stylesheet" href="shared/assets/vendor/fontawesome/css/all.min.css" />
 
   <!-- 本页实现的规格（机读契约，不在界面显示） -->
   <link rel="spec-anchor-spec" href="/docs/architecture" />
@@ -58,7 +67,7 @@
     <main class="sa-main">
       <h1>页面标题</h1>
       <p style="color: var(--sa-text-secondary); font-size: var(--sa-text-base);">
-        在此编写原型界面。样式复用 <code>_tokens.css</code> 的 <code>sa-*</code> 类与 CSS 变量。
+        在此编写原型界面。样式复用 <code>shared/tokens.css</code> 的 <code>sa-*</code> 类与 CSS 变量。
       </p>
 
       <!-- 示例卡片 -->

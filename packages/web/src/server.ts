@@ -31,14 +31,26 @@ function safeJoin(root: string, relPath: string): string | null {
 
 // ─── Static files ─────────────────────────────────────────────────────────
 
-// Serve prototypes/ as /assets/* (Font Awesome, family-tree JS under assets/)
-const prototypesRoot = join(import.meta.dir, "..", "..", "..", "prototypes");
-app.use("/assets/*", serveStatic({ root: prototypesRoot }));
+// Serve prototype shared assets as /assets/* (Font Awesome, family-tree JS).
+// Prototype static assets live under prototypes/shared/ — /assets/vendor/… resolves to
+// prototypes/shared/assets/vendor/… (prototypes/ keeps shared/ out of the preview nav).
+const prototypeSharedRoot = join(import.meta.dir, "..", "..", "..", "prototypes", "shared");
+app.use("/assets/*", serveStatic({ root: prototypeSharedRoot }));
 
 // Serve shared.css from packages/web/src/assets/ as /assets/shared.css
 const webAssetsRoot = join(import.meta.dir, "assets");
 app.get("/assets/shared.css", async (_c) => {
   const file = Bun.file(join(webAssetsRoot, "shared.css"));
+  return new Response(file, {
+    headers: { "Content-Type": "text/css; charset=utf-8" },
+  });
+});
+
+// Serve the single token source (prototypes/shared/tokens.css) as /assets/tokens.css.
+// --sa-* variables are declared in exactly one file; the web app only consumes them
+// (packages/web/src/assets/shared.css 不再自己声明 token)。
+app.get("/assets/tokens.css", async (_c) => {
+  const file = Bun.file(join(prototypeSharedRoot, "tokens.css"));
   return new Response(file, {
     headers: { "Content-Type": "text/css; charset=utf-8" },
   });
@@ -100,7 +112,7 @@ app.notFound((c) => {
   return c.html(
     `<!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><title>404 — 样例</title><link rel="stylesheet" href="/assets/shared.css"></head>
+<head><meta charset="UTF-8"><title>404 — 样例</title><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/shared.css"></head>
 <body><div class="app"><main class="main" data-state="normal">
 <h1>404 — Page Not Found</h1>
 <p>The page <code>${url.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</code> does not exist.</p>
@@ -124,7 +136,7 @@ app.onError((err, c) => {
   return c.html(
     `<!DOCTYPE html>
 <html lang="zh-CN">
-<head><meta charset="UTF-8"><title>500 — 样例</title><link rel="stylesheet" href="/assets/shared.css"></head>
+<head><meta charset="UTF-8"><title>500 — 样例</title><link rel="stylesheet" href="/assets/tokens.css"><link rel="stylesheet" href="/assets/shared.css"></head>
 <body><div class="app"><main class="main" data-state="normal">
 <h1>500 — Server Error</h1>
 <p>${msg.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</p>

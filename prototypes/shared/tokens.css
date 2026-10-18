@@ -19,6 +19,8 @@
   --sa-text:              #3c3740;   /* 正文（暖黑） */
   --sa-text-secondary:    #6b5e55;   /* 辅助文字 */
   --sa-text-muted:        #a0938a;   /* 淡化文字（标签/时间戳） */
+  /* 淡化文字（时间戳/次要标注）。与 --sa-icon 同值、不同语义：这里用于文字 */
+  --sa-text-light:    #b8a99c;
   --sa-icon:              #b8a99c;   /* 图标色 */
 
   --sa-primary:           #8b2500;   /* 朱红（强调/印章） */
@@ -57,6 +59,8 @@
              "Songti SC", "SimSun", "STSong",
              Georgia, serif;
   --sa-font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* 等宽（代码/路径展示；web 维护台与原型共用） */
+  --sa-font-mono:     "Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, monospace;
 
   /* ── 字号 ── */
   --sa-text-xs:    0.65rem;
