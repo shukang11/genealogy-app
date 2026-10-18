@@ -29,7 +29,7 @@
 - 使用 TypeScript 严格模式 (`strict: true`)。
 - 优先使用 `const` 和 `let`，避免 `var`。
 - 函数和复杂逻辑必须包含 JSDoc 注释。
-- 遵循项目已有的目录结构 (`packages/cli/src/`, `packages/core/src/`, `packages/renderer/src/` 等)。
+- 遵循项目已有的目录结构 (`packages/cli/src/`、`packages/core/src/`、`packages/renderer/src/`、`packages/web/src/` 四个包。
 
 ### 提交规范
 - 提交信息应清晰描述改动内容（例如：`feat: add pdf generation`, `fix: validation logic`）。
@@ -45,7 +45,6 @@
 - **验证**: `genealogy validate`
 - **生成**: `genealogy generate`
 - **预览**: `genealogy web`
-
 ## 4. 上下文导航
 
 - **当前任务**: `handoff/active.md`
@@ -70,9 +69,69 @@
 | 路径 | Git | 用途 |
 |------|-----|------|
 | `docs/` | 是 | 产品规格 Markdown（spec-anchor 预览；职责见 `docs/AGENTS.md`） |
-| `prototypes/` | 可选 | HTML 原型；有界面时从 `_template.html` 复制 |
-| `handoff/active.md` | 是 | **同任务多会话交接**（续同一任务时读；全新任务跳过） |
+| `prototypes/` | 可选 | HTML 原型；`index.html` 为目录入口，新屏从 `_template.html` 复制，共享资源在 `shared/` |
 | `.agents/notes/` | 是 | 决策记录（proposed / implemented / rejected / archived） |
+| `handoff/active.md` | 是 | **同任务多会话交接**（续同一任务时读；全新任务跳过） |
 | `.agents/skills/` | 是 | 项目内 Agent 技能 |
 
+## 演进原则
+
+1. 证据优于叙述：「做过了」要指向别人能复核的产物
+2. 挂在必然动作上：没接在提交、合并、发版、审查上的检查等于不存在
+3. 判据先于规则：触发条件要判断的，同时给判据
+4. 同一个坑最多踩两次：第二次出现就升格成检查
+5. 实现者不验收自己：对手优先是机器，不是实现会话自己去派的人
+6. 每个机制都要挣到位置：删掉没人发现的就删
+7. 人在关口，只答问题
+
+每条的检验问题与用法见 `.agents/skills/spec-anchor/references/evolution-principles.md`（`spec-anchor skills install` 安装）。
+
+## 技能入口
+
+修 bug → `diagnosing-bugs`；审查改动 → `code-review`；术语与状态机 → `domain-modeling`；固化决议 → `to-spec`；探路原型 → `prototype`。均由 `spec-anchor skills install` 装进 `.agents/skills/`，项目内不改写。
+
+## 修复提交
+
+标题以 `fix` 开头的提交，带一个在父提交上红、在本提交上绿的测试；写不了测试的，提交信息带 `Tested: <怎么验证的>`。提交前要全绿的命令，由项目在本文件锚段之外的「项目检查」一节声明。
+
 <!-- /spec-anchor:docs-framework -->
+
+## 项目检查
+
+提交前要全绿的命令（由项目填写，一行一条）：
+
+- `bun test`
+- `spec-anchor verify --verbose`
+
+### 提交时自动跑（`.githooks/`）
+
+```bash
+git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不入库，所以钩子目录进仓库）
+```
+
+- `pre-commit`：跑上面两条命令。动了 `docs/` / `prototypes/` / `.agents/notes/` / `AGENTS.md` / `DESIGN.md` 而 PATH 里没有引擎（`sanchor` / `sanchor.cmd` / `spec-anchor`）时**直接拦下**；否则仅警告。`bun` 缺失一律拦。
+- `commit-msg`：校验修复提交的证据（见下）。
+
+两个环境前提（实测）：
+
+- **引擎的调用名**：钩子在 Windows 的 Git Bash 下必须用 `sanchor.cmd`（`command -v sanchor` 找不到 `.cmd`），已按 `sanchor` → `sanchor.cmd` → `spec-anchor` 顺序解析。
+- **PDF 相关测试要 PATH 里有 `node`**（`packages/core/src/output/pdf-plugin.ts` 直接 `spawn("node", …)`）；从编辑器/图形客户端的 git 提交可能只有最小 PATH，会在 `/api/generate` 那条测试上红。这类环境请从终端提交，或补 PATH 后再提。
+
+逃逸口：`git commit --no-verify`（只在明确知道后果时用）。
+
+### 修复提交的证据判据（补锚段内规则）
+
+标题以 `fix` 开头（大小写不敏感，含 `fix:` / `fix(scope):` / `fix xxx`）的提交，满足其一：
+
+- 带测试改动（`__tests__/` 或 `*.test.ts`）；
+- 提交信息里有一行 `Tested: <怎么验证的>`。
+
+**什么算「写不了测试」**：纯样式 / 文案 / 图片资产 / 配置值，或验收只能靠人眼（如外观不变）。这类改动用 `Tested:` 写清怎么验的，不要硬凑一个不测行为的测试。规则出处是锚段内的「修复提交」一节，这里只补判据。
+
+### 单一事实源（本项目）
+
+同一个会变的事实只允许有一个家；下面三处已经单源化，改的时候不要开第二个：
+
+- **视觉 token**：`--sa-*` 只在 `prototypes/shared/tokens.css` 声明；维护台经 `/assets/tokens.css` 消费，`packages/web/src/assets/shared.css` **不得再声明**（守卫：`packages/web/__tests__/tokens.test.ts`）。
+- **工具版本**：只在 root `package.json`；代码读 `TOOL_VERSION`（`@genealogy/core`），页面与测试不写字面版本号；新建项目的 `genealogy.yaml` 初值同源。
+- **进度与决策**：当前任务 `handoff/active.md`；决策 `.agents/notes/`；产品规格 `docs/topics/`。不要再建 `document/` 一类的第二套。

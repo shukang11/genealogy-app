@@ -1,0 +1,40 @@
+#!/bin/sh
+# 修复提交的证据要求 —— 规则出处：根 AGENTS.md「修复提交」+「提交约定（本项目）」。
+#
+# 触发面（判据）：标题以 `fix` 开头，大小写不敏感，含 `fix:` / `fix(scope):` / `fix xxx`。
+# 证据（满足其一即可）：
+#   a. 本次提交改动了测试文件（__tests__/ 或 *.test.ts）—— "父提交红、本提交绿"由人/审查核对；
+#   b. 提交信息里有 `Tested: <怎么验证的>` trailer。
+# 豁免：Merge / Revert 提交，以及 docs-only 之外的纯文案样式改动走 b（写 Tested:）。
+set -e
+
+msg_file="$1"
+# 剥掉编辑器可能写入的 UTF-8 BOM，否则 subject 不以 fix 开头，钩子静默放行
+subject=$(head -n 1 "$msg_file" | tr -d '\357\273\277')
+lower=$(printf '%s' "$subject" | tr '[:upper:]' '[:lower:]')
+
+case "$lower" in
+  fix|fix:*|fix\(*|fix' '*) ;;
+  *) exit 0 ;;
+esac
+
+case "$lower" in
+  merge*|revert*) exit 0 ;;
+esac
+
+if grep -qiE '^tested:[[:space:]]*[^[:space:]]' "$msg_file"; then
+  exit 0
+fi
+
+staged=$(git diff --cached --name-only)
+if printf '%s\n' "$staged" | grep -qE '(__tests__/|\.test\.(ts|tsx|js)$)'; then
+  exit 0
+fi
+
+echo "" >&2
+echo "[commit-msg] ✗ 标题以 fix 开头，但既没带测试改动，也没有 \`Tested:\` trailer。" >&2
+echo "            AGENTS.md「修复提交」要求：在父提交上会红、在本提交上会绿的测试；" >&2
+echo "            写不了测试的（纯样式/文案/配置/资产），在提交信息里写一行：" >&2
+echo "              Tested: <你怎么验证的>" >&2
+echo "            确要跳过：git commit --no-verify" >&2
+exit 1

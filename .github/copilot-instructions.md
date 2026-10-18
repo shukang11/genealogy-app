@@ -20,7 +20,11 @@ Before generating code or important documents, be sure to clearly explain your e
 
 ### 2.3. Process Recording (If Applicable)
 
-After obtaining the user's approval of the plan, if project specifications or user requests require it, you should update relevant tracking or log files (e.g., task progress [`../document/progress.md`](../document/progress.md), decision records [`../document/status-report.md`](../document/status-report.md), etc.) to ensure transparency and traceability of the work.
+After obtaining the user's approval of the plan, record the outcome where this project actually keeps it（本项目只有一个家，不要再建 `document/` 一类的第二套进度文件）：
+
+- 当前任务与进度 → [`../handoff/active.md`](../handoff/active.md)（会话状态只此一处）
+- 非平凡决策 → [`../.agents/notes/`](../.agents/notes/)（格式见该目录 README）
+- 产品规格 → `docs/topics/`（写作与分层规则见 [`../docs/AGENTS.md`](../docs/AGENTS.md)）
 
 ### 2.4. Execution and Delivery
 

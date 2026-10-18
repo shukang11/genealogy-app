@@ -91,7 +91,9 @@ spec-anchor verify              # 文档链路校验（docs/ + notes）
 genealogy init <project_name>   # 本地验收样例：demo_project（不入库）
 ```
 
-提交前跑 `bun test` + `spec-anchor verify`；每个任务独立提交（见 `AGENTS.md`）。
+提交前跑 `bun test` + `spec-anchor verify`（已由 `.githooks/` 在提交时自动跑，启用方式见 `AGENTS.md`）；每个任务独立提交（见 `AGENTS.md`）。
+
+**单一事实源**：视觉 token 只在 `prototypes/shared/tokens.css` 声明（维护台经 `/assets/tokens.css` 消费）；工具版本只在 root `package.json`（代码读 `TOOL_VERSION`）。
 
 ## 文档
 
