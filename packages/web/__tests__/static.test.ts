@@ -27,6 +27,12 @@ describe("/assets/* — static file serving", () => {
     expect(res.status).toBe(200);
   });
 
+  test("serves local D3 for the family tree (200)", async () => {
+    const res = await app.request("/assets/vendor/d3/d3.min.js");
+    expect(res.status).toBe(200);
+    expect(await res.text()).toContain("d3js.org");
+  });
+
   test("serves the single token source as /assets/tokens.css (200)", async () => {
     const res = await app.request("/assets/tokens.css");
     expect(res.status).toBe(200);

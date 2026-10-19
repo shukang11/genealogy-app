@@ -76,7 +76,7 @@ export default function FamilyTreePage() {
       </div>
 
       {html`
-<script src="https://d3js.org/d3.v7.min.js"></script>
+<script src="/assets/vendor/d3/d3.min.js"></script>
 <script>
 function escapeHtml(str) {
   if (str == null) return '';

@@ -130,6 +130,7 @@ function ModernTemplate({ project, familyData }: ModernTemplateProps) {
         />
 
         {/* Application Script */}
+        <script src="./assets/js/tree-metrics.js"></script>
         <script src="./assets/js/app.js"></script>
       </body>
     </html>

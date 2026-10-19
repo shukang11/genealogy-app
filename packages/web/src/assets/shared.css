@@ -852,7 +852,7 @@ table.data-table .col-actions {
 .gen-block {
   display: inline-flex;
   align-items: center;
-  padding: 0.3rem 0.7rem;
+  padding: var(--sa-space-4xs) var(--sa-space-sm);
   background: var(--sa-surface);
   border: 1px solid var(--sa-border);
   border-radius: var(--sa-radius-sm);
@@ -875,8 +875,8 @@ table.data-table .col-actions {
 
 .gen-arrow {
   color: var(--sa-border-mid);
-  font-size: 0.7rem;
-  margin: 0 0.25rem;
+  font-size: var(--sa-text-sm);
+  margin: 0 var(--sa-space-4xs);
 }
 
 /* ── Generation Cards ──────────────────────────────────────────── */
@@ -1027,30 +1027,6 @@ table.data-table .col-actions {
 
 .danger-zone .section-desc {
   color: var(--sa-danger);
-}
-
-/* ── Directory Tree ────────────────────────────────────────────── */
-.dir-tree {
-  font-family: var(--sa-font-mono);
-  font-size: var(--sa-text-sm);
-  line-height: 2;
-}
-
-.dir-tree-item {
-  display: flex;
-  align-items: center;
-  gap: var(--sa-space-2xs);
-  padding-left: var(--sa-space-lg);
-}
-
-.dir-tree-item i {
-  color: var(--sa-text-light);
-  width: 1rem;
-}
-
-.dir-tree-item .file-size {
-  color: var(--sa-text-muted);
-  margin-left: auto;
 }
 
 /* ── Pagination ────────────────────────────────────────────────── */
@@ -2302,13 +2278,6 @@ table.data-table .row-btn-danger i {
 .file-item .file-size { margin-left: auto; font-size: var(--sa-text-sm); color: var(--sa-text-muted); }
 .file-item .file-action { margin-left: var(--sa-space-md); font-size: var(--sa-text-sm); color: var(--sa-primary); text-decoration: none; }
 .file-item .file-action:hover { text-decoration: underline; }
-.dir-tree .dir { color: var(--sa-primary); font-weight: 600; }
-.dir-tree .file { color: var(--sa-text-secondary); padding-left: 1.2rem; }
-.dir-tree .file i { font-family: "Font Awesome 6 Free"; font-size: var(--sa-text-xs); color: var(--sa-text-light); margin-right: 0.4rem; }
-.dir-tree .indent-1 { padding-left: 1.6rem; }
-.dir-tree .indent-2 { padding-left: 3.2rem; }
-.dir-tree .tree-line { display: block; }
-
 /* ── 移动端：产物卡片单列 ── */
 @media (max-width: 720px) {
   .artifact-grid { grid-template-columns: 1fr; }

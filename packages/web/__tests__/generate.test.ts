@@ -69,6 +69,8 @@ describe("generate output SSR", () => {
     expect(html).toContain('id="download-now"');
     expect(html).toContain('id="download-frame"');
     expect(html).toContain("/api/generate/download?format=pdf");
+    expect(html).not.toContain('id="dir-tree-html"');
+    expect(html).not.toContain("buildTree");
   });
 
   test("inline script parses without syntax error (no HTML-escaped interpolation)", async () => {

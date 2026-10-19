@@ -133,7 +133,7 @@ export default function GenerateOutputPage() {
             </div>
             <p class="artifact-desc">单文件 A4 书册，版式固定，适合打印与存档。</p>
             <ul class="artifact-feats">
-              <li><i class="fa-solid fa-circle"></i> 封面 + 族人名录（世代分组的表格）</li>
+              <li><i class="fa-solid fa-circle"></i> 封面 + 族人名录（按世分块，配偶与子女附于名下）</li>
               <li><i class="fa-solid fa-circle"></i> 按印刷优化排版，黑白打印清晰</li>
             </ul>
             <div class="artifact-fit"><i class="fa-regular fa-moon"></i>适合：打印装订 · 纸质存档</div>
@@ -180,7 +180,7 @@ export default function GenerateOutputPage() {
           </div>
           <div class="config-row" id="cfg-pdf-body" hidden>
             <span class="config-label">正文</span>
-            <span class="config-value">族人名录（按世代分组表格，不跨页截断）</span>
+            <span class="config-value">族人名录（按世分块，人块不跨页截断）</span>
           </div>
         </div>
 
@@ -279,7 +279,6 @@ export default function GenerateOutputPage() {
 
         {/* HTML 产物 */}
         <div id="file-list-html" hidden>
-          <div class="dir-tree" id="dir-tree-html" style="margin-bottom: var(--sa-space-md);"></div>
           <div class="file-list" id="file-rows-html"></div>
         </div>
 
@@ -407,31 +406,6 @@ function fmtSize(bytes) {
   return bytes >= 1024 ? Math.round(bytes / 1024) + " KB" : bytes + " B";
 }
 
-/* 目录树：按路径分组绘制（目录在前） */
-function buildTree(files) {
-  const root = {};
-  for (const f of files) {
-    const parts = f.path.split("/");
-    let node = root;
-    for (let i = 0; i < parts.length - 1; i++) {
-      node[parts[i]] = node[parts[i]] || {};
-      node = node[parts[i]];
-    }
-  }
-  const lines = [];
-  const renderDir = (dir, indent) => {
-    const names = Object.keys(dir).sort();
-    for (const name of names) {
-      lines.push(
-        '<span class="tree-line indent-' + indent + '"><span class="dir"><i class="fa-solid fa-folder"></i> ' + name + "/</span></span>"
-      );
-      renderDir(dir[name], indent + 1);
-    }
-  };
-  renderDir(root, 0);
-  return lines.join("");
-}
-
 function renderFileList() {
   const htmlBox = document.getElementById("file-list-html");
   const pdfBox = document.getElementById("file-list-pdf");
@@ -443,7 +417,6 @@ function renderFileList() {
     htmlBox.hidden = false;
     pdfBox.hidden = true;
     const siteFiles = lastFiles.filter(function (f) { return !f.path.toLowerCase().endsWith(".pdf"); });
-    document.getElementById("dir-tree-html").innerHTML = buildTree(siteFiles);
     const rows = document.getElementById("file-rows-html");
     rows.innerHTML = siteFiles
       .map(function (f) {

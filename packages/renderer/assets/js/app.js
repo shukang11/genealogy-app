@@ -142,12 +142,13 @@
     // Build D3 hierarchy
     var rootD3 = d3.hierarchy(toD3Hierarchy(hierarchyData));
 
-    // Layout
+    // Layout. Spouses are not tree nodes; their cards extend the anchor's
+    // right edge, and every spouse is counted. See tree-metrics.js.
+    var metrics = window.GenealogyTreeMetrics;
+    var cardW = metrics.cardW, cardH = metrics.cardH;
     var treeLayout = d3.tree()
-      .nodeSize([200, 140])
-      .separation(function (a, b) {
-        return (a.parent === b.parent ? 1.2 : 1.5);
-      });
+      .nodeSize([1, metrics.depthPitch])
+      .separation(metrics.separation);
 
     treeLayout(rootD3);
 
@@ -165,11 +166,55 @@
         .attr('class', 'tree-group');
     }
 
+    // Screen-fixed generation rail. Horizontal pan does not move it;
+    // vertical pan and zoom use the same y transform as the tree.
+    var axisReserve = 72;
+    var axisPad = 16;
+    var shield = svg.select('rect.gen-axis-shield');
+    if (shield.empty()) shield = svg.append('rect').attr('class', 'gen-axis-shield');
+    shield.attr('x', 0).attr('y', 0).attr('width', axisReserve).attr('height', height);
+
+    var genAxis = svg.select('g.gen-axis');
+    if (genAxis.empty()) genAxis = svg.append('g').attr('class', 'gen-axis');
+    genAxis.selectAll('*').remove();
+    metrics.generationRows(rootD3.descendants()).forEach(function (row) {
+      var label = genAxis.append('g')
+        .attr('class', 'gen-axis-label')
+        .attr('transform', 'translate(0,' + row.y + ')');
+      var text = label.append('text')
+        .attr('class', 'gen-axis-text')
+        .text('第' + row.generation + '世');
+      var textWidth = 48;
+      if (text.node() && text.node().getComputedTextLength) {
+        textWidth = text.node().getComputedTextLength() || textWidth;
+      }
+      label.insert('rect', 'text')
+        .attr('class', 'gen-axis-bg')
+        .attr('x', -6)
+        .attr('y', -11)
+        .attr('width', textWidth + 12)
+        .attr('height', 22)
+        .attr('rx', 3);
+    });
+
+    function placeGenAxis(transform) {
+      genAxis.attr('transform', 'translate(' + axisPad + ',' + transform.y + ') scale(' + transform.k + ')');
+    }
+
+    function frameTransform(treeX, treeY, treeWidth, treeHeight, maxScale) {
+      var availW = Math.max(width - axisReserve, 1);
+      var scale = Math.min(availW / (treeWidth + 80), height / (treeHeight + 80), maxScale);
+      var tx = axisReserve + (availW - treeWidth * scale) / 2 - treeX * scale;
+      var ty = (height - treeHeight * scale) / 2 - treeY * scale;
+      return d3.zoomIdentity.translate(tx, ty).scale(scale);
+    }
+
     // ── Zoom ──
     var zoom = d3.zoom()
       .scaleExtent([0.3, 3])
       .on('zoom', function (event) {
         g.attr('transform', event.transform);
+        placeGenAxis(event.transform);
       });
 
     svg.call(zoom);
@@ -177,21 +222,16 @@
     // Calculate actual tree bounds from layout
     var treeNodes = rootD3.descendants();
     var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-    treeNodes.forEach(function(n) {
-      if (n.x < minX) minX = n.x;
-      if (n.x > maxX) maxX = n.x;
-      if (n.y < minY) minY = n.y;
-      if (n.y > maxY) maxY = n.y;
+    treeNodes.forEach(function (n) {
+      var bounds = metrics.absoluteBounds(n);
+      if (bounds.left < minX) minX = bounds.left;
+      if (bounds.right > maxX) maxX = bounds.right;
+      if (bounds.top < minY) minY = bounds.top;
+      if (bounds.bottom > maxY) maxY = bounds.bottom;
     });
-    var cardW = 140, cardH = 64;
-    var treeW = maxX - minX + cardW;
-    var treeH = maxY - minY + cardH;
-    var initialScale = Math.min(width / (treeW + 80), height / (treeH + 80), 1);
-    var initialX = (width - treeW * initialScale) / 2 - minX * initialScale;
-    var initialY = (height - treeH * initialScale) / 2 - minY * initialScale;
-
-    var initialTransform = d3.zoomIdentity.translate(initialX, initialY).scale(initialScale);
-    svg.call(zoom.transform, initialTransform);
+    var treeW = maxX - minX;
+    var treeH = maxY - minY;
+    svg.call(zoom.transform, frameTransform(minX, minY, treeW, treeH, 1));
     // ── Links ──
     var linkPath = d3.linkVertical()
       .x(function (d) { return d.x; })
@@ -211,8 +251,6 @@
     links = linksEnter.merge(links);
 
     // ── Nodes ──
-    var spouseOffset = cardW + 16;
-
     var nodes = g.selectAll('g.node-group')
       .data(rootD3.descendants(), function (d) {
         // d.data.data.id = actual person id
@@ -323,7 +361,8 @@
       // ── Spouse display ──
       if (p.spouses && p.spouses.length) {
         p.spouses.forEach(function (sp, i) {
-          var side = (i === 0 ? 1 : -1) * spouseOffset * 0.9;
+          var side = metrics.spouseCenter(i);
+          var prevSide = i === 0 ? 0 : metrics.spouseCenter(i - 1);
 
           var spIsMale = sp.gender === 'male';
           var spLifeStr = '';
@@ -379,7 +418,7 @@
           // Spouse link line (dashed)
           sel.insert('line', ':first-child')
             .attr('class', 'spouse-link-line')
-            .attr('x1', 0)
+            .attr('x1', prevSide)
             .attr('y1', 0)
             .attr('x2', side)
             .attr('y2', 0)
@@ -429,12 +468,9 @@
       zoomFitBtn.addEventListener('click', function () {
         var bounds = g.node().getBBox();
         if (!bounds.width || !bounds.height) return;
-        var scale = Math.min(width / (bounds.width + 80), height / (bounds.height + 80), 1.2);
-        var tx = (width - bounds.width * scale) / 2 - bounds.x * scale;
-        var ty = (height - bounds.height * scale) / 2 - bounds.y * scale;
         svg.transition().duration(400).call(
           zoom.transform,
-          d3.zoomIdentity.translate(tx, ty).scale(scale)
+          frameTransform(bounds.x, bounds.y, bounds.width, bounds.height, 1.2)
         );
       });
     }
@@ -451,6 +487,7 @@
         width = r.width;
         height = r.height;
         svg.attr('width', width).attr('height', height);
+        shield.attr('width', axisReserve).attr('height', height);
       }
     }
     window.addEventListener('resize', handleResize);
@@ -504,8 +541,6 @@
       if (!p.death_year && p.birth_year) life += '\u2014';
       html += '<div class="label">生卒</div><div class="value">' + escapeHtml(life) + '</div>';
     }
-
-    html += '<div class="label">ID</div><div class="value"><span class="id-tag">' + escapeHtml(p.id) + '</span></div>';
 
     if (p.birth_order_text) {
       html += '<div class="label">排行</div><div class="value"><span class="tag">' + escapeHtml(p.birth_order_text) + '</span></div>';

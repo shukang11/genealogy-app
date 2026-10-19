@@ -170,8 +170,8 @@ describe("renderModernTemplate — adversarial: special characters", () => {
     // Count <script src= (actual external script tags), excluding the
     // data-injection script block and any literal "<script>" inside JSON strings.
     const srcScriptMatches = html.match(/<script src=/g) ?? [];
-    // tailwind.js, d3.min.js, app.js
-    expect(srcScriptMatches.length).toBe(3);
+    // tailwind.js, d3.min.js, tree-metrics.js, app.js
+    expect(srcScriptMatches.length).toBe(4);
   });
 
   test("JSON-embedded project name preserves special characters literally", () => {
