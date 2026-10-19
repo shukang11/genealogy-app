@@ -66,6 +66,9 @@ describe("generate output SSR", () => {
     expect(html).toContain('id="preview-frame"');
     expect(html).toContain('id="preview-frame-pdf"');
     expect(html).toContain('id="download-section"');
+    expect(html).toContain('id="download-now"');
+    expect(html).toContain('id="download-frame"');
+    expect(html).toContain("/api/generate/download?format=pdf");
   });
 
   test("inline script parses without syntax error (no HTML-escaped interpolation)", async () => {
@@ -139,3 +142,64 @@ describe("POST /api/generate", () => {
     expect(existsSync(join(projectDir, "output", "index.html"))).toBe(true);
   });
 });
+
+describe("GET /api/generate/download", () => {
+  test("format=html returns a zip attachment that contains index.html and skips pdf", async () => {
+    const { writeFileSync } = await import("node:fs");
+    const { inflateRawSync } = await import("node:zlib");
+    writeFileSync(join(projectDir, "output", "genealogy.pdf"), "%PDF-1.4 leftover");
+
+    const res = await app.request("/api/generate/download?format=html");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/zip");
+    expect(res.headers.get("content-disposition")).toContain("attachment");
+    expect(res.headers.get("content-disposition")).toContain("filename*=UTF-8''");
+    expect(decodeURIComponent(res.headers.get("content-disposition")!.split("filename*=UTF-8''")[1])).toBe("测试谱.zip");
+
+    const bytes = Buffer.from(await res.arrayBuffer());
+    expect(bytes.readUInt32LE(0)).toBe(0x04034b50);
+    const files = unzip(bytes, inflateRawSync);
+    expect(files.has("index.html")).toBe(true);
+    expect(files.get("index.html")!.toString("utf8")).toContain("测试谱");
+    expect(files.has("genealogy.pdf")).toBe(false);
+  });
+
+  test("format=pdf returns the pdf as an attachment", async () => {
+    const res = await app.request("/api/generate/download?format=pdf");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toContain("application/pdf");
+    expect(res.headers.get("content-disposition")).toContain('filename="genealogy.pdf"');
+    expect(new TextDecoder().decode(await res.arrayBuffer())).toBe("%PDF-1.4 leftover");
+  });
+
+  test("missing pdf and unknown format are rejected", async () => {
+    const { rmSync } = await import("node:fs");
+    rmSync(join(projectDir, "output", "genealogy.pdf"));
+    const missing = await app.request("/api/generate/download?format=pdf");
+    expect(missing.status).toBe(404);
+
+    const bad = await app.request("/api/generate/download?format=docx");
+    expect(bad.status).toBe(400);
+  });
+});
+
+/** 按本地文件头解开本项目写出的 ZIP（无 data descriptor）。 */
+function unzip(
+  buf: Buffer,
+  inflateRawSync: (data: Buffer) => Buffer,
+): Map<string, Buffer> {
+  const files = new Map<string, Buffer>();
+  let offset = 0;
+  while (offset + 4 <= buf.length && buf.readUInt32LE(offset) === 0x04034b50) {
+    const method = buf.readUInt16LE(offset + 8);
+    const compSize = buf.readUInt32LE(offset + 18);
+    const nameLen = buf.readUInt16LE(offset + 26);
+    const extraLen = buf.readUInt16LE(offset + 28);
+    const name = buf.subarray(offset + 30, offset + 30 + nameLen).toString("utf8");
+    const dataStart = offset + 30 + nameLen + extraLen;
+    const payload = buf.subarray(dataStart, dataStart + compSize);
+    files.set(name, method === 0 ? Buffer.from(payload) : inflateRawSync(payload));
+    offset = dataStart + compSize;
+  }
+  return files;
+}

@@ -265,7 +265,12 @@ export default function GenerateOutputPage() {
           <button class="btn btn-sm" onclick="goToStep(1)">
             <i class="fa-solid fa-sliders"></i> 返回选择，重新调整
           </button>
+          <span class="spacer" style="flex:1"></span>
+          <button class="btn btn-sm btn-primary" id="download-now" type="button" onclick="startDownload()">
+            <i class="fa-solid fa-download"></i> <span id="download-now-label">下载 ZIP</span>
+          </button>
         </div>
+        <iframe id="download-frame" name="download-frame" hidden title="下载"></iframe>
 
         <div class="section-title">
           输出文件列表
@@ -285,14 +290,14 @@ export default function GenerateOutputPage() {
               <i class="fa-solid fa-file-pdf"></i>
               <span class="file-path">output/genealogy.pdf</span>
               <span class="file-size" id="pdf-file-size"></span>
-              <a class="file-action" id="pdf-download-link" href="/output/genealogy.pdf" download>
+              <a class="file-action" id="pdf-download-link" href="/api/generate/download?format=pdf" target="download-frame">
                 <i class="fa-solid fa-download"></i> 下载
               </a>
             </div>
           </div>
         </div>
         <p class="preview-caption" style="text-align: left; padding-left: 0;">
-          说明：Web 端提供生成与下载；如需将产物固定导出到项目 output/ 目录，请使用 CLI 的 <code>genealogy generate</code>。
+          说明：HTML 站点打成一个 zip 下载；PDF 由浏览器弹出保存。文件同时写在项目 output/ 目录，CLI 的 <code>genealogy generate</code> 走同一条生成链路。
         </p>
       </div>
 
@@ -313,6 +318,7 @@ let projectName = "";
 
 let format = "html";
 let generated = false;   // 已生成（决定步骤三「下载」是否可达）
+let pendingDownload = false; // 本次生成后，第一次进入第三步时发起下载
 let lastFiles = [];      // /api/generate 返回的文件清单 { path, size }
 
 function selectFormat(fmt) {
@@ -326,6 +332,7 @@ function selectFormat(fmt) {
   document.getElementById("cfg-pdf-body").hidden = fmt !== "pdf";
   document.getElementById("open-link").hidden = fmt !== "html";
   generated = false;
+  pendingDownload = false;
   updateStepAccessibility();
   showPanel(1);
 }
@@ -374,7 +381,17 @@ function goToStep(n) {
     if (!generated) return;
     showPanel(3);
     document.getElementById("download-section").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (pendingDownload) {
+      pendingDownload = false;
+      startDownload();
+    }
   }
+}
+
+/** 把当前产物交给浏览器保存。走隐藏 iframe，失败时不会离开向导页。 */
+function startDownload() {
+  const frame = document.getElementById("download-frame");
+  frame.src = "/api/generate/download?format=" + encodeURIComponent(format) + "&ts=" + Date.now();
 }
 
 function stepKey(ev, n) {
@@ -418,24 +435,30 @@ function buildTree(files) {
 function renderFileList() {
   const htmlBox = document.getElementById("file-list-html");
   const pdfBox = document.getElementById("file-list-pdf");
+  const label = document.getElementById("download-now-label");
+  const status = document.getElementById("download-status");
   if (format === "html") {
+    label.textContent = "下载 ZIP";
+    status.textContent = "站点已生成。进入本步会下载 zip；若没有开始，请点击「下载 ZIP」。";
     htmlBox.hidden = false;
     pdfBox.hidden = true;
-    document.getElementById("dir-tree-html").innerHTML = buildTree(lastFiles);
+    const siteFiles = lastFiles.filter(function (f) { return !f.path.toLowerCase().endsWith(".pdf"); });
+    document.getElementById("dir-tree-html").innerHTML = buildTree(siteFiles);
     const rows = document.getElementById("file-rows-html");
-    rows.innerHTML = lastFiles
+    rows.innerHTML = siteFiles
       .map(function (f) {
-        const icon = f.path.endsWith(".pdf") ? "fa-file-pdf" : "fa-file-lines";
+        const icon = f.path.endsWith(".css") || f.path.endsWith(".js") ? "fa-file-code" : "fa-file-lines";
         return (
           '<div class="file-item"><i class="fa-solid ' + icon + '"></i>' +
           '<span class="file-path">output/' + f.path + '</span>' +
           '<span class="file-size">' + fmtSize(f.size) + '</span>' +
-          '<a class="file-action" href="/output/' + f.path + '" download><i class="fa-solid fa-download"></i> 下载</a>' +
           "</div>"
         );
       })
       .join("");
   } else {
+    label.textContent = "下载 PDF";
+    status.textContent = "PDF 已生成。进入本步会弹出保存；若没有弹出，请点击「下载 PDF」。";
     htmlBox.hidden = true;
     pdfBox.hidden = false;
     const pdf = lastFiles.find(function (f) { return f.path.endsWith("genealogy.pdf"); });
@@ -496,6 +519,7 @@ async function generatePreview() {
     loading.hidden = true;
     body.hidden = false;
     generated = true;
+    pendingDownload = true;
     renderFileList();
     updateStepAccessibility();
   } catch (err) {

@@ -2208,6 +2208,8 @@ table.data-table .row-btn-danger i {
   display: flex; align-items: flex-start; gap: var(--sa-space-md);
   padding: 0.6rem 0; border-bottom: 1px solid var(--sa-border-light);
 }
+/* display:flex 会盖过浏览器对 hidden 的默认隐藏，格式切换时另一组配置会漏出来 */
+.config-row[hidden] { display: none; }
 .config-row:last-child { border-bottom: none; }
 .config-row .config-label { font-size: var(--sa-text-base); color: var(--sa-text-secondary); min-width: 80px; padding-top: 0.3rem; }
 .config-row .config-value { font-size: 0.85rem; color: var(--sa-text); display: flex; align-items: center; gap: var(--sa-space-xs); flex-wrap: wrap; }
