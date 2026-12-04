@@ -1,0 +1,35 @@
+[meta]
+generation_name = "始祖"
+character = "光"
+
+[[persons]]
+id = "gen01_guangzu_001"
+name = "光祖"
+gender = "male"
+sort_order = 1
+birth_text = "明永乐年间"
+story = "自山西迁居，为始迁祖。"
+
+[[persons]]
+id = "gen01_zhoushi_001"
+name = "周氏"
+gender = "female"
+sort_order = 2
+gaps = ["given_name", "origin", "dates"]
+
+[[unions]]
+id = "u_0001"
+husband = "gen01_guangzu_001"
+wife = "gen01_zhoushi_001"
+order = 1
+kind = "marriage"
+
+[[child_links]]
+union = "u_0001"
+child = "gen02_wensheng_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0001"
+child = "gen02_wenqi_001"
+kind = "biological"

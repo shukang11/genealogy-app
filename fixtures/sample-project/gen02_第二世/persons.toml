@@ -1,0 +1,67 @@
+[meta]
+generation_name = "第二世"
+character = "文"
+
+[[persons]]
+id = "gen02_wensheng_001"
+name = "文昇"
+gender = "male"
+sort_order = 1
+birth_order_text = "长子"
+gaps = ["dates"]
+
+[[persons]]
+id = "gen02_weishi_001"
+name = "魏氏"
+gender = "female"
+sort_order = 2
+gaps = ["given_name", "origin", "dates"]
+
+[[persons]]
+id = "gen02_wenqi_001"
+name = "文起"
+gender = "male"
+sort_order = 3
+birth_order_text = "次子"
+gaps = ["dates"]
+
+[[persons]]
+id = "gen02_chenshi_001"
+name = "陈氏"
+gender = "female"
+sort_order = 4
+gaps = ["given_name", "origin", "dates"]
+
+[[unions]]
+id = "u_0002"
+husband = "gen02_wensheng_001"
+wife = "gen02_weishi_001"
+order = 1
+kind = "marriage"
+
+[[unions]]
+id = "u_0003"
+husband = "gen02_wenqi_001"
+wife = "gen02_chenshi_001"
+order = 1
+kind = "marriage"
+
+[[child_links]]
+union = "u_0002"
+child = "gen03_shougui_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0002"
+child = "gen03_shourong_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0002"
+child = "gen03_shuzhen_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0003"
+child = "gen03_shourong_001"
+kind = "adoptive"

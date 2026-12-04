@@ -205,8 +205,7 @@ export class Validator {
     const connectedIds = new Set<string>();
 
     for (const rel of allRelationships) {
-      const fields: (string | undefined)[] = [];
-      switch (rel.type) {
+      const fields: (string | undefined)[] = [];      switch (rel.type) {
         case "parent_child":
           fields.push(rel.parent, rel.child);
           break;
@@ -229,6 +228,17 @@ export class Validator {
       }
       for (const id of fields) {
         if (id) connectedIds.add(id);
+      }
+    }
+
+    // 新模型：单元与挂靠同样算「有关系连接」
+    for (const gen of this.data.generations) {
+      for (const u of gen.unions ?? []) {
+        if (u.husband) connectedIds.add(u.husband);
+        if (u.wife) connectedIds.add(u.wife);
+      }
+      for (const link of gen.childLinks ?? []) {
+        connectedIds.add(link.child);
       }
     }
 
@@ -600,10 +610,22 @@ export class Validator {
       }
     }
 
-    // 6. 父链：非始祖世代必须可推出父（或登记 gaps: parent）
+    // 6. 父链：本族成员（男丁 + 记名女儿）必须可推出父；娶入配氏除外
+    //    娶入 = 在 marriage/concubinage/unknown 单元里当 wife（或入赘当 husband）的人。
+    const marriedIn = new Set<string>();
+    for (const u of allUnions) {
+      const kind = u.kind ?? "marriage";
+      if (kind === "married_out") {
+        if (u.husband) marriedIn.add(u.husband); // 入赘
+      } else {
+        if (u.wife) marriedIn.add(u.wife);
+      }
+    }
     for (const gen of this.data.generations) {
       if (gen.number === 1) continue;
       for (const person of gen.persons) {
+        if (marriedIn.has(person.id)) continue;
+        if (person.status?.includes("external")) continue;
         const hasParentLink = childIds.has(person.id);
         const declared = person.gaps?.includes("parent") ?? false;
         if (!hasParentLink && !declared) {

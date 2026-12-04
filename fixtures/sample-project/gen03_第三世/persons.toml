@@ -1,0 +1,97 @@
+[meta]
+generation_name = "第三世"
+character = "守"
+
+[[persons]]
+id = "gen03_shougui_001"
+name = "守贵"
+gender = "male"
+sort_order = 1
+birth_order_text = "长子"
+gaps = ["dates"]
+
+[[persons]]
+id = "gen03_changshi_001"
+name = "常氏"
+gender = "female"
+sort_order = 2
+origin = "石家务"
+gaps = ["given_name", "dates"]
+
+[[persons]]
+id = "gen03_zhaoshi_001"
+name = "赵氏"
+gender = "female"
+sort_order = 3
+origin = "东汪"
+gaps = ["given_name", "dates"]
+
+[[persons]]
+id = "gen03_shourong_001"
+name = "守荣"
+gender = "male"
+sort_order = 4
+birth_order_text = "次子"
+
+gaps = ["dates"]
+
+[[persons]]
+id = "gen03_zhengshi_001"
+name = "郑氏"
+gender = "female"
+sort_order = 5
+gaps = ["given_name", "origin", "dates"]
+
+[[persons]]
+id = "gen03_shuzhen_001"
+name = "淑贞"
+gender = "female"
+sort_order = 6
+gaps = ["dates"]
+
+[[unions]]
+id = "u_0004"
+husband = "gen03_shougui_001"
+wife = "gen03_changshi_001"
+order = 1
+kind = "marriage"
+
+[[unions]]
+id = "u_0005"
+husband = "gen03_shougui_001"
+wife = "gen03_zhaoshi_001"
+order = 2
+kind = "marriage"
+
+[[unions]]
+id = "u_0006"
+husband = "gen03_shourong_001"
+wife = "gen03_zhengshi_001"
+order = 1
+kind = "marriage"
+
+[[unions]]
+id = "u_0007"
+wife = "gen03_shuzhen_001"
+external_husband = "毛门村王彬"
+kind = "married_out"
+
+[[child_links]]
+union = "u_0004"
+child = "gen04_jigong_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0005"
+child = "gen04_jijian_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0005"
+child = "gen04_jiwen_001"
+kind = "biological"
+
+[[child_links]]
+union = "u_0006"
+child = "gen04_jiliang_001"
+kind = "biological"

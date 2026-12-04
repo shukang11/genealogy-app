@@ -202,6 +202,26 @@ describe("Validator.validateUnionModel", () => {
 
 // ── 集成：磁盘 → 解析 → 校验 ───────────────────────────────────────────────
 
+describe("deriveRelationships（自建样例项目）", () => {
+  test("单元形状能推出渲染需要的边，且兼祧生成多条出嗣", async () => {
+    const { deriveRelationships } = await import("../src/union-derive");
+    const data = parseProject("fixtures/sample-project");
+    const { relationships, warnings } = deriveRelationships(data.generations);
+    const count = (t: string) => relationships.filter((r) => (r as { type: string }).type === t).length;
+
+    expect(warnings).toEqual([]);
+    expect(count("spouse")).toBe(8); // 9 个单元，其中外嫁单元没有在册配偶
+    expect(count("parent_child")).toBe(15); // 14 条挂靠 + 兼祧的第二条
+    expect(count("adoption_out")).toBe(3); // 守荣 1 + 玉印兼祧 2
+
+    const yuyin = relationships.filter(
+      (r) => (r as { type: string }).type === "adoption_out" && (r as { adoptive_child: string }).adoptive_child === "gen05_yuyin_001",
+    );
+    expect(yuyin.length).toBe(2);
+    expect(new Set(yuyin.map((r) => (r as { adoptive_parent: string }).adoptive_parent)).size).toBe(2);
+  });
+});
+
 describe("parseProject 读取 unions / child_links", () => {
   test("从 TOML 解析出单元与挂靠，且校验只报可解释的结果", () => {
     const dir = tempDir();

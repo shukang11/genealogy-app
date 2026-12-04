@@ -1,0 +1,9 @@
+project:
+  name: "sample-project"
+  title: "样例族谱"
+  description: "自建样例数据：覆盖多配、出嗣、兼祧、外嫁、已知缺失与存疑。不来自任何真实谱。"
+  version: "0.1.0"
+output:
+  html:
+    template: "modern"
+    theme: "default"
