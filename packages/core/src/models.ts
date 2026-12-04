@@ -102,107 +102,23 @@ export const PersonSchema = z
 export type Person = z.infer<typeof PersonSchema>;
 
 /**
- * Relationship schema — validates family relationships.
+ * 派生关系视图：渲染层消费的人—人边，由婚配单元与子女挂靠计算得出。
+ *
+ * 它不是输入格式，不写回磁盘；输入只有 `Union` 与 `ChildLink`。
  */
-const ParentChildBase = z.object({
-  type: z.literal("parent_child"),
-  parent: z.string(),
-  child: z.string().optional(),
-  notes: z.string().optional(),
-});
-
-const SpouseBase = z.object({
-  type: z.literal("spouse"),
-  person1: z.string(),
-  person2: z.string(),
-  notes: z.string().optional(),
-});
-
-const AdoptionBase = z.object({
-  type: z.literal("adoption"),
-  parent: z.string(),
-  child: z.string().optional(),
-  notes: z.string().optional(),
-});
-
-const AdoptionOutBase = z.object({
-  type: z.literal("adoption_out"),
-  biological_parent: z.string(),
-  adoptive_parent: z.string(),
-  adoptive_child: z.string().optional(),
-  notes: z.string().optional(),
-});
-
-const SiblingBase = z.object({
-  type: z.literal("sibling"),
-  person1: z.string(),
-  person2: z.string(),
-  notes: z.string().optional(),
-});
-
-const RelationshipUnion = z.discriminatedUnion("type", [
-  ParentChildBase,
-  SpouseBase,
-  AdoptionBase,
-  AdoptionOutBase,
-  SiblingBase,
-]);
-
-export const RelationshipSchema = RelationshipUnion.superRefine((data, ctx) => {
-  if (data.type === "parent_child") {
-    if (!data.parent || !data.child) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "亲子关系必须指定parent和child",
-      });
+export type Relationship =
+  | { type: "parent_child"; parent: string; child?: string; notes?: string }
+  | { type: "spouse"; person1: string; person2: string; notes?: string }
+  | { type: "adoption"; parent: string; child?: string; notes?: string }
+  | {
+      type: "adoption_out";
+      biological_parent: string;
+      adoptive_parent: string;
+      adoptive_child?: string;
+      notes?: string;
     }
-  }
-  if (data.type === "spouse") {
-    if (data.person1 === data.person2) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "配偶关系的两个人物不能相同",
-      });
-    }
-  }
-  if (data.type === "adoption") {
-    if (!data.parent || !data.child) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "收养关系必须指定parent和child",
-      });
-    }
-  }
-  if (data.type === "adoption_out") {
-    if (
-      !data.biological_parent ||
-      !data.adoptive_parent ||
-      !data.adoptive_child
-    ) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message:
-          "出嗣关系必须指定biological_parent、adoptive_parent和adoptive_child",
-      });
-    }
-  }
-  if (data.type === "sibling") {
-    if (!data.person1 || !data.person2) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "兄弟姐妹关系必须指定person1和person2",
-      });
-    }
-    if (data.person1 === data.person2) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "兄弟姐妹关系的两个人物不能相同",
-      });
-    }
-  }
-});
+  | { type: "sibling"; person1: string; person2: string; notes?: string };
 
-export type Relationship = z.infer<typeof RelationshipSchema>;
 
 // ─── 婚配单元与子女挂靠（新模型） ─────────────────────────────────────────────
 

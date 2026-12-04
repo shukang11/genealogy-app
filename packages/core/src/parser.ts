@@ -16,8 +16,9 @@ import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from 
 import { join, basename } from "node:path";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 import { parse as parseYaml } from "smol-toml";
-import { PersonSchema, RelationshipSchema, UnionSchema, ChildLinkSchema } from "./models";
+import { PersonSchema, UnionSchema, ChildLinkSchema } from "./models";
 import type { Person, Relationship, Union, ChildLink } from "./models";
+import { deriveRelationships } from "./union-derive";
 import type { ProjectData, GenerationData, GenerationMeta, GenealogyConfig } from "./types";
 
 // Re-export types
@@ -124,20 +125,14 @@ export function parseGenerationDirectory(genDirPath: string): GenerationData | n
     persons.push(result.data);
   }
 
-  // ── Parse relationships ─────────────────────────────────────────────
-  const relationshipsRaw = (tomlData.relationships ?? []) as Record<string, unknown>[];
-  const relationships: Relationship[] = [];
-
-  for (const rawRel of relationshipsRaw) {
-    const result = RelationshipSchema.safeParse(rawRel);
-    if (!result.success) {
-      throw new ParseError(
-        `Relationship validation error: ${result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
-        personsFile,
-      );
-    }
-    relationships.push(result.data);
+  // 旧格式已移除：关系不再是输入，只由 [[unions]] + [[child_links]] 推导
+  if (Array.isArray(tomlData.relationships) && tomlData.relationships.length > 0) {
+    throw new ParseError(
+      "[[relationships]] 已移除：请改写为 [[unions]] + [[child_links]]（见 docs/topics/data-model/）",
+      personsFile,
+    );
   }
+  const relationships: Relationship[] = [];
 
   // ── Parse unions（婚配单元） ────────────────────────────────────────
   const unionsRaw = (tomlData.unions ?? []) as Record<string, unknown>[];
@@ -314,6 +309,20 @@ export function parseProject(projectPath: string): ProjectData {
     }
   }
 
+  // 单元 → 派生关系：按「父辈世代」归属，与旧约定一致；渲染层只读这个字段
+  const derived = deriveRelationships(generations);
+  const genOfPerson = new Map<string, number>();
+  for (const gen of generations) for (const p of gen.persons) genOfPerson.set(p.id, gen.number);
+  for (const rel of derived.relationships) {
+    const anchor =
+      rel.type === "spouse" ? rel.person1 :
+      rel.type === "adoption_out" ? rel.biological_parent :
+      rel.parent;
+    const genNumber = genOfPerson.get(anchor);
+    const target = generations.find((g) => g.number === genNumber);
+    (target ?? generations[0])?.relationships.push(rel);
+  }
+
   return {
     generations,
     projectPath,
@@ -344,12 +353,13 @@ export function createTemplateToml(
   mkdirSync(join(genDir, "resources"), { recursive: true });
 
   const template = `# ${dirName}/persons.toml
+
 # ================================
-# 族谱数据文件 - 第${generationNum}世代（关系独立化格式）
+# 族谱数据文件 - 第${generationNum}世代（婚配单元格式）
 # 维护说明：
-# - ID格式：gen{世代}_{姓名拼音}_{序号}
-# - 个人信息和关系信息分离
-# - 关系通过 [[relationships]] 区块独立定义
+# - ID 唯一即可、不复用；建议 gen{世代}_{拼音}_{序号}
+# - 人只写个人信息；关系由 [[unions]]（夫妻）与 [[child_links]]（子女）表达
+# - 关系写在本代（父辈）文件里，child_links 指向下一代
 # ================================
 
 [meta]
@@ -360,51 +370,37 @@ notes = ""                   # 备注（可选）
 # ================================
 # 人物列表（纯个人信息）
 # ================================
-# 新世代为空模板，在此添加人物。字段参考（取消注释后填入）：
 # [[persons]]
 # id = "gen${genStr}_zhangsan_001"
 # name = "张三"
-# gender = "male"              # male/female
-# birth_year = 1900           # 公历年，可选
-# death_year = 1980           # 公历年，可选
-# story = "这里写人物故事"      # 人物故事，可选
+# gender = "male"              # male/female（配氏也要给）
+# birth_text = "光緒甲辰"       # 偏历原文（可选）
+# courtesy_name = "德明"        # 字（可选）
+# given_name = ""               # 配氏本名（可选）
+# origin = ""                   # 出身 / 迁自（可选）
+# residence = ""                # 居住地（可选）
+# gaps = ["dates"]              # 谱上确实缺的项（可选）
+# status = ["only_name"]        # 谱上状态（可选）
+# uncertain = []                # 存疑 / 候选字（可选）
 # photos = ["resources/zhangsan.jpg"]
-# courtesy_name = "字德明"      # 字号（可选）
-# married_to = "适赵氏"          # 出嫁信息（可选）
-# birth_order = 1             # 排行（可选）
-# birth_order_text = "长子"    # 排行文字（可选）
 
 # ================================
-# 关系列表（独立定义所有关系）
+# 婚配单元（一对配偶，写在本代）
 # ================================
-# 示例（配偶）：
-# [[relationships]]
-# type = "spouse"
-# person1 = "gen${genStr}_zhangsan_001"
-# person2 = "gen${genStr}_lishi_001"
-# notes = "夫妻关系"
+# [[unions]]
+# id = "u_0001"
+# husband = "gen${genStr}_zhangsan_001"
+# wife = "gen${genStr}_lishi_001"
+# order = 1                     # 元配 1、继配 2…
+# kind = "marriage"             # marriage | concubinage | married_out | unknown
 
-# 示例（亲子）：
-# [[relationships]]
-# type = "parent_child"
-# parent = "gen${genStr}_zhangsan_001"
+# ================================
+# 子女挂靠（本代单元 → 下一代子女）
+# ================================
+# [[child_links]]
+# union = "u_0001"
 # child = "gen${nextGenStr}_zhangwen_001"
-# notes = "父子关系"
-
-# 示例（出嗣）：
-# [[relationships]]
-# type = "adoption_out"
-# biological_parent = "gen${genStr}_biological_father"
-# adoptive_parent = "gen${genStr}_adoptive_father"
-# adoptive_child = "gen${nextGenStr}_child_001"
-# notes = "某某从生父出嗣给养父"
-
-# 示例（兄弟姐妹）：
-# [[relationships]]
-# type = "sibling"
-# person1 = "gen${genStr}_brother1"
-# person2 = "gen${genStr}_brother2"
-# notes = "兄弟关系"
+# kind = "biological"           # biological | adoptive（兼祧写多条 adoptive）
 `;
 
   const personsFile = join(genDir, "persons.toml");

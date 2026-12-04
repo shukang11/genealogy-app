@@ -180,11 +180,11 @@ describe("Project", () => {
     project.load();
 
     const rels = project.getAllRelationships();
-    expect(rels).toHaveLength(3);
+    expect(rels).toHaveLength(4); // 由单元派生：gen01 spouse1 + parent_child2，gen02 spouse1
 
     const spouseRels = rels.filter((r) => r.type === "spouse");
     const pcRels = rels.filter((r) => r.type === "parent_child");
-    expect(spouseRels).toHaveLength(1);
+    expect(spouseRels).toHaveLength(2);
     expect(pcRels).toHaveLength(2);
   });
 

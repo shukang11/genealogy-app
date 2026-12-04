@@ -74,7 +74,7 @@ function setupProjectDir(
   writeFileSync(join(projectPath, "genealogy.yaml"), yaml, "utf-8");
 
   // Write persons.toml for the generation
-  const toml = `[meta]\ngeneration_name = "第一世"\n\n[[persons]]\nid = "gen01_test_001"\nname = "张三"\ngender = "male"\n\n[[relationships]]\ntype = "spouse"\nperson1 = "gen01_test_001"\nperson2 = "gen01_spouse_001"\n`;
+  const toml = `[meta]\ngeneration_name = "第一世"\n\n[[persons]]\nid = "gen01_test_001"\nname = "张三"\ngender = "male"\n\n[[unions]]\nid = "u_test_1"\nhusband = "gen01_test_001"\norder = 1\n`;
   writeFileSync(join(genDir, "persons.toml"), toml, "utf-8");
 
   return { projectPath, genDir };
@@ -124,7 +124,7 @@ describe("ParseError", () => {
 describe("parseGenerationDirectory", () => {
   // ── Happy path ────────────────────────────────────────────────────────────
 
-  test("parses valid TOML with persons and relationships", () => {
+  test("parses valid TOML with persons and a union", () => {
     const dir = setupGenDir(
       "gen01_第一世",
       `[meta]
@@ -143,10 +143,11 @@ name = "李四"
 gender = "female"
 birth_year = 1925
 
-[[relationships]]
-type = "spouse"
-person1 = "gen01_test_001"
-person2 = "gen01_test_002"
+[[unions]]
+id = "u_test_1"
+husband = "gen01_test_001"
+wife = "gen01_test_002"
+order = 1
 `,
     );
     const result = parseGenerationDirectory(dir);
@@ -158,8 +159,10 @@ person2 = "gen01_test_002"
     expect(result!.persons).toHaveLength(2);
     expect(result!.persons[0].name).toBe("张三");
     expect(result!.persons[0].birth_year).toBe(1920);
-    expect(result!.relationships).toHaveLength(1);
-    expect(result!.relationships[0].type).toBe("spouse");
+    expect(result!.unions).toHaveLength(1);
+    expect(result!.unions?.[0].husband).toBe("gen01_test_001");
+    // 关系不在输入里：只由 parseProject 从单元推导
+    expect(result!.relationships).toHaveLength(0);
   });
 
   test("parses generation with no relationships (only persons)", () => {
@@ -250,7 +253,7 @@ name = "某人"
     );
   });
 
-  test("throws on invalid relationship type", () => {
+  test("拒绝旧格式 [[relationships]]，并提示迁移", () => {
     const dir = setupGenDir(
       "gen04_rel",
       `[meta]
@@ -263,7 +266,7 @@ person2 = "b"
 `,
     );
     expect(() => parseGenerationDirectory(dir)).toThrow(
-      "Relationship validation error",
+      "[[relationships]] 已移除",
     );
   });
 
@@ -330,16 +333,17 @@ id = "gen11_child_001"
 name = "孩子"
 gender = "male"
 
-[[relationships]]
-type = "parent_child"
-parent = "gen11_father_001"
+[[child_links]]
+union = "u_prev_1"
 child = "gen11_child_001"
+kind = "biological"
 `,
     );
     const result = parseGenerationDirectory(dir);
     expect(result).not.toBeNull();
-    expect(result!.relationships).toHaveLength(1);
-    expect(result!.relationships[0].type).toBe("parent_child");
+    expect(result!.childLinks).toHaveLength(1);
+    expect(result!.childLinks?.[0].kind).toBe("biological");
+    expect(result!.relationships).toHaveLength(0);
   });
 });
 

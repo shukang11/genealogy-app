@@ -176,7 +176,8 @@ describe("TomlDataSource", () => {
     const gen = await ds.loadGeneration(1);
     const originalName = gen.generationName;
     gen.persons = [];
-    gen.relationships = [];
+    gen.unions = [];
+    gen.childLinks = [];
     await ds.saveGeneration(1, gen);
 
     const reloaded = await ds.loadGeneration(1);
@@ -209,18 +210,15 @@ describe("TomlDataSource", () => {
       makePerson("gen01_r_004", "周四", { gender: "female" }),
       makePerson("gen01_r_005", "吴五", { gender: "male" }),
     ];
-    gen.relationships = [
-      makeRel("spouse", { person1: "gen01_r_001", person2: "gen01_r_002" }),
-      makeRel("parent_child", { parent: "gen01_r_001", child: "gen01_r_003" }),
-      makeRel("sibling", { person1: "gen01_r_003", person2: "gen01_r_004" }),
-    ];
+    gen.unions = [];
+    gen.childLinks = [];
     await ds.saveGeneration(1, gen);
 
     const reloaded = await ds.loadGeneration(1);
     expect(reloaded.persons.length).toBe(5);
-    expect(reloaded.relationships.length).toBe(3);
+    expect(reloaded.unions!.length).toBe(0);
     expect(reloaded.persons[0].name).toBe("赵大");
-    expect(reloaded.relationships[0].type).toBe("spouse");
+    expect(reloaded.childLinks!.length).toBe(0);
   });
 
   test("Chinese special characters round-trip intact", async () => {
@@ -232,7 +230,8 @@ describe("TomlDataSource", () => {
         gender: "male",
       }),
     ];
-    gen.relationships = [];
+    gen.unions = [];
+    gen.childLinks = [];
     await ds.saveGeneration(1, gen);
 
     const reloaded = await ds.loadGeneration(1);
@@ -250,7 +249,8 @@ describe("TomlDataSource", () => {
       }),
       makePerson("gen01_married_002", "张仕权", { gender: "male" }),
     ];
-    gen.relationships = [];
+    gen.unions = [];
+    gen.childLinks = [];
     await ds.saveGeneration(1, gen);
 
     const reloaded = await ds.loadGeneration(1);

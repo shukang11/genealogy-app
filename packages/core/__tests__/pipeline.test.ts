@@ -8,7 +8,7 @@
 
 import { describe, test, expect } from "bun:test";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
-import { parseGenerationDirectory } from "../src/parser";
+import { parseGenerationDirectory, parseProject } from "../src/parser";
 import { Validator } from "../src/validator";
 import { RelationshipResolver } from "../src/relationship-resolver";
 import { Generator } from "../src/generator";
@@ -53,29 +53,19 @@ describe("Pipeline: TOML → TemplateData", () => {
   // ═══════════════════════════════════════════════════════════════════════════
   test("full pipeline with fixture data", () => {
     // ── Stage 1: Parser ──
-    const gen1 = parseGenerationDirectory(fixturesDir + "/gen01_第一世");
-    const gen2 = parseGenerationDirectory(fixturesDir + "/gen02_第二世");
-
-    expect(gen1).not.toBeNull();
-    expect(gen2).not.toBeNull();
-
-    // Independent parser assertions
-    expect(gen1!.number).toBe(1);
-    expect(gen1!.generationName).toBe("第一世");
-    expect(gen1!.persons).toHaveLength(2);
-    expect(gen1!.relationships).toHaveLength(1);
-
-    expect(gen2!.number).toBe(2);
-    expect(gen2!.generationName).toBe("第二世");
-    expect(gen2!.persons).toHaveLength(3);
-    expect(gen2!.relationships).toHaveLength(2);
+    const projectData: ProjectData = parseProject(fixturesDir);
+    const gen1 = projectData.generations.find((g) => g.number === 1)!;
+    const gen2 = projectData.generations.find((g) => g.number === 2)!;
+    expect(gen1.number).toBe(1);
+    expect(gen1.generationName).toBe("第一世");
+    expect(gen1.persons).toHaveLength(2);
+    expect(gen1.relationships).toHaveLength(3);
+    expect(gen2.number).toBe(2);
+    expect(gen2.generationName).toBe("第二世");
+    expect(gen2.persons).toHaveLength(3);
+    expect(gen2.relationships).toHaveLength(1);
 
     // ── Stage 2: Validator ──
-    const projectData: ProjectData = {
-      generations: [gen1!, gen2!],
-      projectPath: fixturesDir,
-      genealogyConfig: { project: { name: "测试家族" } },
-    };
 
     const validator = new Validator(projectData);
     const validationResults = validator.validateProject();

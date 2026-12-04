@@ -83,8 +83,9 @@ export class TomlDataSource implements DataSource {
         character: gen.character,
         notes: gen.notes,
       }),
-      persons: gen.persons.map((p) => this._stripUndefined(p)),
-      relationships: gen.relationships.map((r) => this._stripUndefined(r)),
+      persons: gen.persons.map((p) => this._stripUndefined(p as unknown as Record<string, unknown>)),
+      unions: (gen.unions ?? []).map((u) => this._stripUndefined(u as unknown as Record<string, unknown>)),
+      child_links: (gen.childLinks ?? []).map((l) => this._stripUndefined(l as unknown as Record<string, unknown>)),
     };
 
     const tomlStr = stringify(tomlObj);

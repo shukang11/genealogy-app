@@ -7,7 +7,6 @@
 
 import type { ProjectData } from "./types";
 import type { Person, Relationship, OutputPlugin, OutputFile, GenerationGroup, TemplateData, TemplateRenderer } from "./types";
-import { deriveRelationships } from "./union-derive";
 
 // ─── FamilyTreeData ─────────────────────────────────────────────────────────
 
@@ -72,9 +71,7 @@ export class Generator {
       };
     });
 
-    // 婚配单元 → 渲染需要的派生关系（单元仍是唯一事实源，派生不写回）
-    const derived = deriveRelationships(generations);
-    allRelationships.push(...derived.relationships);
+    // 关系已在 parseProject 由单元派生并挂到父辈世代，这里直接汇总
 
     // Deduplicate persons by ID
     const uniquePersons = Array.from(

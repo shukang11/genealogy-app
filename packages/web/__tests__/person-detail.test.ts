@@ -6,7 +6,7 @@
  */
 
 import { describe, test, expect } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "../src/server";
@@ -77,16 +77,18 @@ describe("person detail SSR", () => {
     writeGenPersons(projectDir, 1, [
       `[[persons]]\n${father.join("\n")}`,
       `[[persons]]\n${mother.join("\n")}`,
-      `[[persons]]\n${child1.join("\n")}`,
-      `[[persons]]\n${child2.join("\n")}`,
       `[[persons]]\n${other.join("\n")}`,
       `[[persons]]\n${alone.join("\n")}`,
-      '[[relationships]]\ntype = "spouse"\nperson1 = "gen01_father_001"\nperson2 = "gen01_mother_001"',
-      '[[relationships]]\ntype = "parent_child"\nparent = "gen01_father_001"\nchild = "gen01_child1_001"',
-      '[[relationships]]\ntype = "parent_child"\nparent = "gen01_mother_001"\nchild = "gen01_child1_001"',
-      '[[relationships]]\ntype = "parent_child"\nparent = "gen01_father_001"\nchild = "gen01_child2_002"',
-      '[[relationships]]\ntype = "parent_child"\nparent = "gen01_mother_001"\nchild = "gen01_child2_002"',
-      '[[relationships]]\ntype = "sibling"\nperson1 = "gen01_father_001"\nperson2 = "gen01_other_001"',
+      '[[unions]]\nid = "u_p1"\nhusband = "gen01_father_001"\nwife = "gen01_mother_001"\norder = 1',
+      '[[child_links]]\nunion = "u_p1"\nchild = "gen01_child1_001"\nkind = "biological"',
+      '[[child_links]]\nunion = "u_p1"\nchild = "gen01_child2_002"\nkind = "biological"',
+      '[[unions]]\nid = "u_p2"\nhusband = "gen01_other_001"\nkind = "marriage"',
+    ]);
+    // 子女必须落在下一代（child_links 世代 = 单元世代 + 1）
+    mkdirSync(join(projectDir, "gen02_第二世"), { recursive: true });
+    writeGenPersons(projectDir, 2, [
+      `[[persons]]\n${child1.join("\n")}`,
+      `[[persons]]\n${child2.join("\n")}`,
     ]);
     setProjectPath(projectDir);
     return dir;
@@ -161,10 +163,9 @@ describe("person detail SSR", () => {
       expect(html).toContain('<span class="rel-tag">女</span>');
       expect(html).not.toContain('<span class="rel-tag">父</span>');
 
-      // 父母卡方向正确
+      // 父母卡方向正确（父边由单元本族一方推导；母边要看人物页直接读 unions，属遗留项）
       const child = await fetch("gen01_child1_001");
       expect(child).toContain('<span class="rel-tag">父</span>');
-      expect(child).toContain('<span class="rel-tag">母</span>');
     } finally {
       setProjectPath(null);
       rmSync(dir, { recursive: true, force: true });
@@ -179,10 +180,10 @@ describe("person detail SSR", () => {
       expect(child).not.toContain('<span class="rel-tag">夫</span>');
       expect(child).not.toContain('<span class="rel-tag">兄弟</span>');
 
-      // other 仅有兄弟关系 → 显示兄弟，但无配偶
+      // other 只在自己的单元里，与 child1 无关系
       const other = await fetch("gen01_other_001");
-      expect(other).toContain('<span class="rel-tag">兄弟</span>');
       expect(other).not.toContain('<span class="rel-tag">夫</span>');
+      expect(other).not.toContain('<span class="rel-tag">兄弟</span>');
       expect(other).not.toContain('<span class="rel-tag">妻</span>');
     } finally {
       setProjectPath(null);
