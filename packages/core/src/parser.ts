@@ -7,15 +7,17 @@
  * TOML structure per generation directory (genNN_name/):
  *   [meta]          — generation_name, character, notes
  *   [[persons]]     — person records (id, name, gender, birth_year, ...)
- *   [[relationships]] — relationship records (type, person1, person2, ...)
+ *   [[unions]]      — 婚配单元（一对配偶）
+ *   [[child_links]] — 子女挂靠（子女 → 单元）
+ *   [[relationships]] — 遗留关系表（迁移完成后删除）
  */
 
 import { readFileSync, readdirSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join, basename } from "node:path";
 import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 import { parse as parseYaml } from "smol-toml";
-import { PersonSchema, RelationshipSchema } from "./models";
-import type { Person, Relationship } from "./models";
+import { PersonSchema, RelationshipSchema, UnionSchema, ChildLinkSchema } from "./models";
+import type { Person, Relationship, Union, ChildLink } from "./models";
 import type { ProjectData, GenerationData, GenerationMeta, GenealogyConfig } from "./types";
 
 // Re-export types
@@ -137,6 +139,34 @@ export function parseGenerationDirectory(genDirPath: string): GenerationData | n
     relationships.push(result.data);
   }
 
+  // ── Parse unions（婚配单元） ────────────────────────────────────────
+  const unionsRaw = (tomlData.unions ?? []) as Record<string, unknown>[];
+  const unions: Union[] = [];
+  for (const rawUnion of unionsRaw) {
+    const result = UnionSchema.safeParse(rawUnion);
+    if (!result.success) {
+      throw new ParseError(
+        `Union validation error: ${result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+        personsFile,
+      );
+    }
+    unions.push(result.data);
+  }
+
+  // ── Parse child_links（子女挂靠） ──────────────────────────────────
+  const childLinksRaw = (tomlData.child_links ?? []) as Record<string, unknown>[];
+  const childLinks: ChildLink[] = [];
+  for (const rawLink of childLinksRaw) {
+    const result = ChildLinkSchema.safeParse(rawLink);
+    if (!result.success) {
+      throw new ParseError(
+        `ChildLink validation error: ${result.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`,
+        personsFile,
+      );
+    }
+    childLinks.push(result.data);
+  }
+
   return {
     number: generationNum,
     dirName,
@@ -145,6 +175,8 @@ export function parseGenerationDirectory(genDirPath: string): GenerationData | n
     notes: meta.notes,
     persons,
     relationships,
+    unions,
+    childLinks,
   };
 }
 

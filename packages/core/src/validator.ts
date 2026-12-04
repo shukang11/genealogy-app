@@ -7,7 +7,7 @@
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
-import type { Person, Relationship } from "./models";
+import type { Person, Relationship, Union, ChildLink } from "./models";
 import { IDManager } from "./id-manager";
 import type { ProjectData, GenerationData, ValidationResult } from "./types";
 
@@ -33,14 +33,20 @@ function hasErrors(results: ValidationResult[]): boolean {
 function flattenData(data: ProjectData): {
   allPersons: Person[];
   allRelationships: Relationship[];
+  allUnions: (Union & { generation: number })[];
+  allChildLinks: (ChildLink & { generation: number })[];
 } {
   const allPersons: Person[] = [];
   const allRelationships: Relationship[] = [];
+  const allUnions: (Union & { generation: number })[] = [];
+  const allChildLinks: (ChildLink & { generation: number })[] = [];
   for (const gen of data.generations) {
     allPersons.push(...gen.persons);
     allRelationships.push(...gen.relationships);
+    for (const u of gen.unions ?? []) allUnions.push({ ...u, generation: gen.number });
+    for (const l of gen.childLinks ?? []) allChildLinks.push({ ...l, generation: gen.number });
   }
-  return { allPersons, allRelationships };
+  return { allPersons, allRelationships, allUnions, allChildLinks };
 }
 
 // ── Validator ───────────────────────────────────────────────────────────────
@@ -499,6 +505,140 @@ export class Validator {
 
     // Orphaned records
     results.push(...this.checkOrphanedRecords());
+
+    // 婚配单元模型（仅当项目已迁移到 unions/child_links 时运行）
+    results.push(...this.validateUnionModel());
+
+    return results;
+  }
+
+  // ── 婚配单元模型的语义校验 ────────────────────────────────────────────
+
+  /**
+   * 校验婚配单元与子女挂靠的约束（红/黄两级）。
+   *
+   * - 红：引用不存在、单元同人、跨世代挂靠、一个孩子两条 biological、
+   *       非根缺父且未登记 gaps: parent、gaps 与实际矛盾、外族单元带子女。
+   * - 黄：已登记 gaps 的缺失（老世代常态）。
+   */
+  validateUnionModel(): ValidationResult[] {
+    const { allPersons, allUnions, allChildLinks } = flattenData(this.data);
+    const results: ValidationResult[] = [];
+    if (allUnions.length === 0 && allChildLinks.length === 0) return results;
+
+    const err = (message: string, path?: string): ValidationResult => ({ level: 3, type: "error", message, path });
+    const warn = (message: string, path?: string): ValidationResult => ({ level: 3, type: "warning", message, path });
+
+    const personById = new Map(allPersons.map((p) => [p.id, p]));
+    const genByPerson = new Map<string, number>();
+    for (const gen of this.data.generations) for (const p of gen.persons) genByPerson.set(p.id, gen.number);
+
+    // 1. 单元 ID 唯一 + 引用存在 + 两方不同人
+    const seenUnion = new Set<string>();
+    for (const u of allUnions) {
+      if (seenUnion.has(u.id)) results.push(err(`婚配单元 ID 重复: ${u.id}`, u.id));
+      seenUnion.add(u.id);
+      for (const side of [u.husband, u.wife]) {
+        if (side && !personById.has(side)) results.push(err(`婚配单元 ${u.id} 引用的人物不存在: ${side}`, u.id));
+        if (side && genByPerson.get(side) !== u.generation) {
+          results.push(err(`婚配单元 ${u.id} 的一方不在本世代（第${u.generation}世）: ${side}`, u.id));
+        }
+      }
+    }
+
+    // 2. order 在同一人身上不重复
+    const ordersByPerson = new Map<string, Set<number>>();
+    for (const u of allUnions) {
+      for (const side of [u.husband, u.wife]) {
+        if (!side || !u.order) continue;
+        const set = ordersByPerson.get(side) ?? new Set<number>();
+        if (set.has(u.order)) results.push(err(`同一人 ${side} 有两个婚配单元 order=${u.order}`, u.id));
+        set.add(u.order);
+        ordersByPerson.set(side, set);
+      }
+    }
+
+    // 3. 同一对配偶不得重复建单元
+    const pairs = new Set<string>();
+    for (const u of allUnions) {
+      if (!u.husband || !u.wife) continue;
+      const key = [u.husband, u.wife].sort().join("|");
+      if (pairs.has(key)) results.push(err(`同一对配偶重复建单元: ${u.id}`, u.id));
+      pairs.add(key);
+    }
+
+    // 4. 子女挂靠：引用存在、世代 = 单元世代 + 1、一个孩子至多一条 biological
+    const unionById = new Map(allUnions.map((u) => [u.id, u]));
+    const bioByChild = new Map<string, number>();
+    const childIds = new Set<string>();
+    for (const link of allChildLinks) {
+      const union = unionById.get(link.union);
+      if (!union) {
+        results.push(err(`子女挂靠指向不存在的单元: ${link.union}`, link.child));
+        continue;
+      }
+      const childGen = genByPerson.get(link.child);
+      if (childGen === undefined) {
+        results.push(err(`子女挂靠指向不存在的人物: ${link.child}`, link.child));
+        continue;
+      }
+      if (childGen !== union.generation + 1) {
+        results.push(err(`子女 ${link.child} 的世代应为第${union.generation + 1}世，实际第${childGen}世`, link.child));
+      }
+      if (link.kind === "biological") bioByChild.set(link.child, (bioByChild.get(link.child) ?? 0) + 1);
+      childIds.add(link.child);
+    }
+    for (const [child, count] of bioByChild) {
+      if (count > 1) results.push(err(`子女 ${child} 有 ${count} 条 biological 挂靠，至多 1 条`, child));
+    }
+
+    // 5. 外族单元不得带子女（外族后代不入谱）
+    for (const link of allChildLinks) {
+      const union = unionById.get(link.union);
+      if (union && (union.external_husband || union.external_wife)) {
+        results.push(err(`外族单元 ${union.id} 不应有子女挂靠`, link.union));
+      }
+    }
+
+    // 6. 父链：非始祖世代必须可推出父（或登记 gaps: parent）
+    for (const gen of this.data.generations) {
+      if (gen.number === 1) continue;
+      for (const person of gen.persons) {
+        const hasParentLink = childIds.has(person.id);
+        const declared = person.gaps?.includes("parent") ?? false;
+        if (!hasParentLink && !declared) {
+          results.push(err(`第${gen.number}世 ${person.name} 缺少父节点，且未登记 gaps: parent`, person.id));
+        } else if (!hasParentLink && declared) {
+          results.push(warn(`第${gen.number}世 ${person.name} 无父（已登记为缺失）`, person.id));
+        } else if (hasParentLink && declared) {
+          results.push(err(`第${gen.number}世 ${person.name} 有父却登记了 gaps: parent`, person.id));
+        }
+      }
+    }
+
+    // 7. gaps 与实际数据不得矛盾
+    const inUnion = new Set<string>();
+    for (const u of allUnions) {
+      if (u.husband) inUnion.add(u.husband);
+      if (u.wife) inUnion.add(u.wife);
+    }
+    const hasDates = (p: Person) =>
+      p.birth_text !== undefined || p.birth_year !== undefined || p.death_text !== undefined || p.death_year !== undefined;
+    for (const person of allPersons) {
+      const gaps = person.gaps ?? [];
+      if (gaps.includes("dates") && hasDates(person)) {
+        results.push(err(`${person.name} 登记了 gaps: dates，但已有生卒数据`, person.id));
+      }
+      if (gaps.includes("spouse") && inUnion.has(person.id)) {
+        results.push(err(`${person.name} 登记了 gaps: spouse，但已有婚配单元`, person.id));
+      }
+      if (gaps.includes("children")) {
+        const unionsOfPerson = allUnions.filter((u) => u.husband === person.id || u.wife === person.id);
+        if (unionsOfPerson.some((u) => allChildLinks.some((l) => l.union === u.id))) {
+          results.push(err(`${person.name} 登记了 gaps: children，但已有子女挂靠`, person.id));
+        }
+      }
+    }
 
     return results;
   }

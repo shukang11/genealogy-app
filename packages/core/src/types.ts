@@ -9,7 +9,7 @@
  * prevent circular dependency issues.
  */
 
-import type { Person, Relationship } from "./models";
+import type { Person, Relationship, Union, ChildLink } from "./models";
 
 // ─── Generation Meta ───────────────────────────────────────────────────────
 
@@ -41,8 +41,12 @@ export interface GenerationData {
   notes?: string;
   /** Person records belonging to this generation. */
   persons: Person[];
-  /** Relationship records belonging to this generation. */
+  /** Legacy relationship records belonging to this generation（待删除：见 note 的 socket）。 */
   relationships: Relationship[];
+  /** 婚配单元（写在本代）：指向下一代的子女。 */
+  unions?: Union[];
+  /** 子女挂靠：把下一代的子女挂到本代的单元上。 */
+  childLinks?: ChildLink[];
 }
 
 // ─── Project Config ────────────────────────────────────────────────────────
