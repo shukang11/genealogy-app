@@ -8,7 +8,7 @@ Genealogy Generator 是一个**族谱编译器**。它将用户按世代组织�
 my-family/
 ├── genealogy.yaml          ← 项目配置
 ├── gen01_第一世/
-│   └── persons.toml        ← [meta] + [[persons]] + [[relationships]]
+│   └── persons.toml        ← [meta] + [[persons]] + [[unions]] + [[child_links]]
 └── gen02_第二世/
     └── persons.toml
 ```

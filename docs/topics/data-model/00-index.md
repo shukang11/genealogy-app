@@ -8,9 +8,11 @@ nav:
 
 ## 范围
 
-本 topic 定义族谱数据的**核心模型契约**：磁盘上的项目结构与 TOML 输入格式、Person / Relationship 的字段与约束、ID 格式、独立关系模型与关系类型语义。这是被解析、校验、关系推导、渲染、Web 预览与插件**多方消费的稳定契约**。
+本 topic 定义族谱数据的**核心模型契约**：磁盘上的项目结构与 TOML 输入格式、Person / Union / ChildLink 的字段与约束、ID 规则、缺口分层与校验分级。这是被解析、校验、关系推导、渲染、Web 预览与插件**多方消费的稳定契约**。
 
-如何处理这些数据（解析 → 验证 → 关系推导 → 生成 的执行行为）见 [pipeline/](../pipeline/00-index.md)；成品输出的形态见 [artifacts/](../artifacts/00-index.md)；产品定位见 [product/](../product/00-index.md)。
+模型按谱系学的原子来组织：**一对配偶及其子女**（婚配单元），而不是人—人关系边。多配、出嗣、兼祧、外族婚配都由这一形状直接表达，不靠补丁字段。
+
+如何处理这些数据（解析 → 验证 → 推导 → 生成）见 [pipeline/](../pipeline/00-index.md)；成品形态见 [artifacts/](../artifacts/00-index.md)；产品定位见 [product/](../product/00-index.md)。
 
 ## 行为契约
 
@@ -20,105 +22,118 @@ nav:
 
 ```
 my-project/
-├── genealogy.yaml           ← 项目配置（name, description, version）
-├── gen01_张氏/
-│   └── persons.toml         ← [meta] + [[persons]] + [[relationships]]
-├── gen02_张氏/
+├── genealogy.yaml           ← 项目配置（name, title, description, version）
+├── gen01_始祖/
+│   └── persons.toml         ← [meta] + [[persons]] + [[unions]] + [[child_links]]
+├── gen02_第二世/
 │   └── persons.toml
-└── ...
+├── resources/               ← 人物照片（可选）
+└── output/                  ← 生成物（不入库）
 ```
 
-- `genealogy.yaml`：项目配置，含项目名（`name`）、可选封面谱题（`title`）、描述（`description`）、版本（`version`）。`name` 是工程/目录标识；`title` 是封面与页面标题所用的谱名（如「张氏族谱」），缺省回退 `name`。
-- 每个 `genNN_name/` 目录包含一个 `persons.toml`；NN 为世代编号，须与 `[meta]` 中的 `generation` 一致；`name` 部分为目录的简要标识（项目创建时取项目名，如 `gen01_张氏`），**不是**世代显示名。
-- `persons.toml` 分三个区：`[meta]`（世代元信息）、`[[persons]]`（人物记录）、`[[relationships]]`（关系记录）。
-
-**世代初始化**：项目创建时自动生成第 1 世（gen01）目录与模板文件，其世代显示名固定为「始祖」（不取项目名）；添加第一代族人直接写入 gen01，无需先创建世代。第 1 世是始祖世代，不可通过世代管理页面删除；其族人无祖先连接属正常，校验中豁免孤儿记录警告。
+- `genealogy.yaml`：项目配置，含项目名（`name`）、可选封面谱题（`title`）、描述（`description`）、版本（`version`）。
+- 每个 `genNN_name/` 目录包含一个 `persons.toml`；NN 为世代编号，`name` 部分只作目录标识，不是世代显示名。
+- **关系归属**：`[[unions]]` 与 `[[child_links]]` 写在**父辈那一代的文件**里。单元只跨一个世代（`child_links.child` 指向下一代），因此每个世代文件 = 本代的人 + 本代的婚配单元 + 指向下一代子女的挂靠。
+- 解析时按目录顺序汇总为一个按世代分组的数据结构；跨文件引用一律用 `id` 字符串。
 
 `[meta]` 字段：
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
-| generation | 是 | 世代编号，正整数，与目录 `genNN_*` 前缀严格一致 |
-| generation_name | 否 | 世代显示名。可填完整称谓（如"始祖""始迁祖"）或世代序数（如"第二世"）；省略时默认 `第N世` |
+| generation | 否 | 世代编号。省略时取目录前缀 `genNN`；写了必须与目录一致，不一致报错 |
+| generation_name | 否 | 世代显示名。可填完整称谓（"始祖"）或序数（"第二世"）；省略时默认 `第N世` |
+| character | 否 | 该世字派用字（如「广」「联」「世」），仅作展示与录入提示 |
 
-> 展示规则：显示名已含「第…世」（如"第二世"）时不再重复前缀；其余（如"始祖"）按「第N世 · 显示名」拼写。规则统一由 `generationLabel()`（`packages/core/src/generation-label.ts`）提供，PDF 与 Web 端共用。
+> 展示规则：显示名已含「第…世」时不再重复前缀；其余按「第N世 · 显示名」拼写。规则统一由 `generationLabel()` 提供，PDF 与 Web 共用。
 
 ### Person（`[[persons]]`）
 
-纯个人信息，不含任何关系字段；关系一律由 `[[relationships]]` 表达。Zod schema 定义在 `packages/core/src/models.ts`（`PersonSchema`）。
+只描述人本身，**不含任何关系字段**；关系一律由 `[[unions]]` 与 `[[child_links]]` 表达。
 
 | 字段 | 类型 | 必填 | 约束 |
 |---|---|---|---|
-| id | string | 是 | 见 ID 格式 |
-| name | string | 是 | 姓名，非空 |
-| gender | "male" / "female" | 否 | 省略为 undefined |
-| birth_year | number | 否 | 1–9999 |
-| birth_month | number | 否 | 1–12；有 birth_day 时必填 |
-| birth_day | number | 否 | 1–31；无 birth_month 时报错 |
-| birth_text | string | 否 | 偏历/非公历日期文本，如"咸丰五年八月初三" |
-| death_year | number | 否 | 1–9999；必须大于 birth_year（等于也报错） |
-| death_month | number | 否 | 1–12；有 death_day 时必填 |
-| death_day | number | 否 | 1–31；无 death_month 时报错 |
-| death_text | string | 否 | 如"民国十五年十一月廿一" |
-| story | string | 否 | 生平故事文本 |
-| photos | string[] | 否 | 关联照片路径 |
-| courtesy_name | string | 否 | 字（表字/号） |
-| birth_order | number | 否 | 出生排行序号 |
+| id | string | 是 | 全项目唯一、非空；不复用 |
+| name | string | 是 | 姓名，非空。配氏按谱面写「张氏」；本名另填 `given_name` |
+| gender | "male" / "female" | 是 | 配氏与女儿同样必须给出 |
+| courtesy_name | string | 否 | 字（表字） |
+| given_name | string | 否 | 配氏的本名（谱面「名左：张氏，桂芝」中的「桂芝」） |
+| origin | string | 否 | 出身：配氏为「某村某人之女/姐/妹」；本族人为迁出地 |
+| residence | string | 否 | 居住地（「住北京香山」） |
+| birth_order | number | 否 | 排行序号（谱面「长子」「次子」） |
 | birth_order_text | string | 否 | 排行文字，如"长子""次女" |
-| married_to | string | 否 | 出嫁去向（适），自由文本，如"适赵氏""苏州赵氏"；编辑表单「出嫁信息」（性别为女时显示）、详情页「出嫁」字段 |
+| sort_order | number | 否 | 世内显示序。由导入时生成一次，此后**不由程序重排** |
+| birth_year / birth_month / birth_day | number | 否 | 公历；1–9999 / 1–12 / 1–31 |
+| birth_text | string | 否 | 偏历或原文，如"光緒甲辰"；显示优先级高于数字字段 |
+| death_year / death_month / death_day | number | 否 | 同 birth；`death_year` 必须大于 `birth_year` |
+| death_text | string | 否 | 同 birth_text |
+| uncertain | string[] | 否 | 存疑与候选字，原话照录（如"第二字也可能是震"） |
+| gaps | string[] | 否 | **已知缺失登记**，枚举见下 |
+| status | string[] | 否 | `only_name` / `no_heirs` / `unmarried` / `external` / `adopted_out_ext` / `adopted_in_ext` |
+| photos | string[] | 否 | 人物照片路径，相对项目根；第一张作头像 |
+| story | string | 否 | 谱上原话，且不属于任何已建模字段的句子 |
 
-**日期兼容**：所有日期字段可选，历史数据精度不均均可表达（仅年份 / 年月日 / 偏历文本），已有 TOML 数据无需改动。显示优先级：`birth_text` > `birth_year + birth_month + birth_day` > `birth_year`（死亡日期同理）。
+`gaps` 枚举：`parent` / `spouse` / `children` / `dates` / `given_name` / `origin` / `residence` / `courtesy_name`。含义是「谱上确实没有这一项」，不是「还没录」。
 
-### Relationship（`[[relationships]]`）
+日期兼容：所有日期字段可选；显示优先级 `*_text` > 数字字段 > 无。
 
-关系是独立实体，不嵌套在 Person 中。所有类型均可选 `notes` 字段。Zod schema 定义在 `packages/core/src/models.ts`（`RelationshipSchema`）。
+### Union（`[[unions]]`）
 
-| 类型 | 字段 | 约束 |
+一对配偶的婚配单元。
+
+| 字段 | 类型 | 必填 | 约束 |
+|---|---|---|---|
+| id | string | 是 | 全项目唯一，建议 `u_0001` 形式 |
+| husband | string | 否 | 男方 person id；与 `external_husband` 二选一 |
+| wife | string | 否 | 女方 person id；与 `external_wife` 二选一 |
+| external_husband | string | 否 | 外族男方，只记名字与出处，不立档 |
+| external_wife | string | 否 | 外族女方，同上 |
+| order | number | 否 | 元配 1、继配 2、侧室 3…；同一人身上不得重复 |
+| kind | string | 否 | `marriage`（默认）/ `concubinage` / `married_out` / `unknown` |
+
+- 两方不能是同一人；至少一方存在（本族一方），否则该单元无意义。
+- `married_out` 表达女儿外嫁：本族女儿作 `wife`，外族丈夫进 `external_husband`；该单元不产生 `child_links`（外族后代不入谱）。
+
+### ChildLink（`[[child_links]]`）
+
+子女挂在婚配单元上，这是父子/母子的**唯一**表达。
+
+| 字段 | 类型 | 必填 | 约束 |
+|---|---|---|---|
+| union | string | 是 | 指向存在的 union |
+| child | string | 是 | 指向存在的 person；世代必须为单元世代 + 1 |
+| kind | string | 是 | `biological` / `adoptive` / `step` |
+
+- 一个孩子**至多 1 条 `biological`**；`adoptive` 不限（兼祧 = 同一孩子两条及以上 `adoptive`）。
+- 出嗣 = 生父母的 `biological` 挂靠 + 嗣父母的 `adoptive` 挂靠，同时存在即三方齐。
+- 兄弟姐妹由「同一单元的孩子」推导，不显式存 `sibling`。
+
+### ID 规则
+
+- ID 是**不透明句柄**：只要求全项目唯一、非空、不复用；语义不参与解析。
+- 现有 `gen12_0007` / `u_0042` 命名是为人工阅读方便，程序不得依赖其结构。
+- 遗留 `geneal_01_zhangsan_001` 形式仍可读；消费方不得对其后缀应用补位规则。
+
+### 已知缺失与校验分级
+
+| 层 | 内容 | 缺失时 |
 |---|---|---|
-| parent_child | parent, child | 基础亲子关系；两者必须同时存在 |
-| spouse | person1, person2 | 配偶；两人不能相同 |
-| adoption | parent, child | 普通过继；两者必须同时存在 |
-| adoption_out | biological_parent, adoptive_parent, adoptive_child | 出嗣：明确区分生父与嗣父；三者必须齐全 |
-| sibling | person1, person2 | 兄弟姐妹（通常由共同父母推导，也可显式声明）；两者必须都存在且不能相同 |
-
-**两级校验**：Base schema 将 `parent_child`/`adoption` 的 `child` 与 `adoption_out` 的 `adoptive_child` 标为可选，容许 TOML 缺失该字段；`RelationshipSchema.superRefine()` 在运行时强制业务语义，缺失时给出"亲子关系必须指定 parent 和 child"等明确错误，而非 Zod 默认的 undefined 类型错误。
-
-### 独立关系模型与三方关系
-
-关系从 Person 属性完全剥离为独立 `[[relationships]]` 实体：
-
-- **消除歧义**：明确区分生父与嗣父。
-- **无冗余**：关系只定义一次，不在双方 Person 中分别维护 children/parents 字段。
-- **复杂图谱**：支持出嗣链与兼祧（一人同时承两房香火）。
-
-**兼祧**通过两条 `adoption_out` 记录指向同一 `adoptive_child` 表达；关系推导引擎将此人同时挂在两条养父链下，两条血脉均可追溯。当前实现不限制同一 `adoptive_child` 出现的 `adoption_out` 记录数。
-
-**出嫁与配偶、出嗣的边界**：女儿出嫁只记去向，用 `married_to` 自由文本备注（不建女婿 Person、不建关系）；娶亲/配偶若为本族成员、需建 Person 时才用 `spouse` 关系；出嗣走 `adoption_out` 关系。三者语义分离。
-
-### ID 格式
-
-`IDManager.parseId()` 自动识别两种格式：
-
-| 格式 | 示例 | 规则 |
-|---|---|---|
-| 新格式 | `gen01_zhangsan_001` | `gen{generation}_{name}_{suffix}`，suffix 至少 3 位数字；生成时数值后缀自动补 3 位（如 `1` → `001`） |
-| 旧格式 | `geneal_01_zhangsan_001` | `geneal_{generation}_{name}_{suffix}`，兼容遗留数据；后缀可为任意字符串 |
-
-- 新数据一律产生新格式；旧格式仅用于读取遗留数据，不作为新数据的生成目标。
-- 旧格式后缀不保证为数值，消费方不得对其应用补位规则。
+| 结构级 | `id`、`name`、`gender`、引用有效、`child_links` 两端类型、世代一致 | **红**：阻断 |
+| 语义级 | 父链、配氏、生卒、本名、出身、居住、字 | **黄**：出清单，不阻断；须在 `gaps` 登记 |
+| — | 非根缺父 **且未** 登记 `gaps: parent` | **红**：视为漏填 |
 
 ## 失败与边界
 
-- **第 1 世**：不可删除；孤儿记录豁免（无祖先连接是正常的）。
-- **spouse / sibling**：两个人物不能相同。
-- **parent_child / adoption**：parent 与 child 必须同时存在，缺失时报"必须指定 parent 和 child"。
-- **adoption_out**：biological_parent、adoptive_parent、adoptive_child 三者必须齐全。
-- **日期**：有 day 无 month 报错；death_year 必须大于 birth_year（等于也报错）。
-- **偏历/文本日期**：以 birth_text / death_text 为准显示，对应数字字段可缺失。
-- **ID 补位**：新格式补位规则仅适用于数值后缀，补至 3 位；不适用于旧格式。旧格式后缀可为任意字符串，解析遗留数据时不得假定其为数值或满足补位规则。
+- **第 1 世**：无父是正常的，不进红点；其余世代缺父且未登记 `parent` 即红。
+- **单元**：两方同一人报错；`order` 重复报错；同一对配偶重复建单元报错；两方都外族或不存在的引用报错。
+- **挂靠**：一个孩子两条 `biological` 报错；`child` 世代不等于单元世代 + 1 报错；`kind` 非枚举值报错。
+- **登记自洽**：`gaps` 含 `dates` 却填了 `birth_text`/`birth_year`，或含 `spouse` 却存在该人的 union，均报错（登记与实际矛盾）。
+- **日期**：有 day 无 month 报错；`death_year` 不大于 `birth_year` 报错。
+- **外族单元**：`external_*` 与对应的 person 字段不得同时存在；外族单元带 `child_links` 报错。
+- **图片**：`photos` 指向的文件不存在时报警告；空数组合法。
 
 ## 相关链接
 
-- [pipeline/](../pipeline/00-index.md) — 解析/校验/关系推导/生成 的执行行为
+- [pipeline/](../pipeline/00-index.md) — 解析/校验/推导/生成 的执行行为
 - [artifacts/](../artifacts/00-index.md) — 成品输出与扩展
 - [product/](../product/00-index.md) — 产品定位与技术栈
+- 决策：[婚配单元数据模型](../../../.agents/notes/proposed/2026-12-04-family-union-data-model.md)

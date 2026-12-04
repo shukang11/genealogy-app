@@ -69,14 +69,14 @@ TemplateData ──render("pdf")──▶ pdf.tsx 打印模板 ──▶ HTML �
 
 书册结构（当前实现）：
 
-- **封面**：`brand`（「族谱」）+ 谱题（`project.title`，缺省回退 `project.name`）+ 描述 `project.description`；统计 `N 世 · M 人`（`totalGenerations` / `totalPersons`）+ 生成日期（`生成于 YYYY 年 M 月`）；整页垂直居中，`page-break-after: always`。工程版本号不上封面，只在每页页脚以小字显示（`版本 x.y.z`）。
-- **族人名录**：标题「族人名录」，按世代分组，组标题用 `generationLabel()` 生成（显示名已含「第…世」时不再重复，如“始祖”→“第1世 · 始祖”、“第二世”→直接“第二世”）；表格列为排行 / 姓名 / 字 / 生卒（`birth_order_text` / `name` / `courtesy_name` / 生卒年份）；世代内按 `birth_order` → `birth_year` → `id` 排序；`page-break-inside: avoid` 保持世代不跨页截断。排版按「体现父子 / 夫妻关系」调整（配×氏、出嗣、子女归属），版式以原型 [pdf-book.html](../../../prototypes/pdf-book.html) 为准。
+- **封面**：`brand`（「族谱」）+ 谱题（`project.title`，缺省回退 `project.name`）+ 描述 `project.description`；统计 `N 世 · M 人`（`totalGenerations` / `totalPersons`）+ 生成日期（`生成于 YYYY 年 M 月`）；整页垂直居中，`page-break-after: always`。书页不印页脚，谱题与工程版本号都不出现在页底。
+- **族人名录**：标题「族人名录」，按世代分组，组标题用 `generationLabel()` 生成（显示名已含「第…世」时不再重复，如“始祖”→“第1世 · 始祖”、“第二世”→直接“第二世”）。每人一块，抬头为排行、姓名、字、生卒；世代内按 `sort_order` → `birth_order` → `birth_year` → `id` 排序。配偶取本人所在的 `unions`（按 `order` 排：第一条「配」，其后「又配」/「侧室」），只写对方姓名与生卒。子女取以该单元为 `union` 的 `child_links`，只列排行与姓名，附在父母块下，履历留到子女自己的世次；外嫁单元（`kind = married_out`）的 `external_husband` 写成「适」。`child_links.kind = adoptive` 时在生父母块写「出嗣 {嗣父名}」、在嗣父母块写「嗣」；同一孩子两条及以上 `adoptive` 时嗣父母块加「兼祧」。没有单元也不在别人单元里的人只印抬头。分页以人块为单位（`page-break-inside: avoid` 在人块上，世代可以跨页）。外姓配偶没有人物记录时不编造「配某氏」，只用 `external_*` 的名字。
 
 样式基线：
 
 - `@page { size: A4; margin: 18mm }`。
 - 字体 `Noto Serif SC` / `Source Han Serif SC` / `Songti SC` / `SimSun`；正文 11pt、行高 1.7。
-- 主色 `#8b2500`（标题 / 分隔线）、正文 `#2b2b2b`、表头 `#6b5e55`。
+- 主色 `#8b2500`（世次标题 / 分隔线）、正文 `#2b2b2b`。人块左侧 3px 灰线，黑白打印仍可辨。
 - 打印优先：产物按黑白打印设计，信息靠排版（缩进 / 字重 / 分隔线）承载，颜色仅作辅助；配偶、适、出嗣等以字面标注区分，不靠颜色。
 
 ### 插件系统
