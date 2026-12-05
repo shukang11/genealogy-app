@@ -261,10 +261,7 @@ export function registerApiRoutes(app: Hono): void {
     if (genFilter) {
       const genNum = Number.parseInt(genFilter, 10);
       if (!Number.isNaN(genNum)) {
-        persons = persons.filter((p) => {
-          const match = p.id.match(/^gen(\d{2})_/);
-          return match ? Number.parseInt(match[1], 10) === genNum : false;
-        });
+        persons = persons.filter((p) => p.generation === genNum);
       }
     }
     return c.json(persons);
@@ -430,16 +427,9 @@ export function registerApiRoutes(app: Hono): void {
     return c.json(dirs);
   });
 
-  // ─── GET /api/editor/file ────────────────────────────────────────────────
-  // 单文件布局下没有「一代一个文件」可整代回写：直接改项目根的 family.toml。
-  app.get("/api/editor/file", (c) =>
-    c.json({ error: "单文件布局：请直接编辑项目根的 family.toml" }, 501),
-  );
-  app.post("/api/editor/save", (c) =>
-    c.json({ error: "单文件布局：整代回写已取消，请用增删人 / 增删关系接口" }, 501),
-  );
-
   // ─── POST /api/editor/add ────────────────────────────────────────────────
+  // 整代 TOML 回写端点（/api/editor/file、/api/editor/save）在单文件模型下已删除：
+  // UI 早已只调用下面的增删人 / 增删关系接口，保留 501 只会留一个用户可达的死入口。
   app.post("/api/editor/add", async (c) => {
     const p = projectPath();
     const body = await c.req.json<{
@@ -451,8 +441,15 @@ export function registerApiRoutes(app: Hono): void {
       birth_order_text?: string;
       zi?: string;
       courtesy_name?: string;
+      born?: string;
+      birth_text?: string;
+      died?: string;
+      death_text?: string;
       note?: string;
       story?: string;
+      photo?: string;
+      photos?: string[];
+      married_to?: string;
     }>();
     if (!body?.name || typeof body.name !== "string") {
       return c.json({ error: "Missing person name" }, 400);
@@ -470,7 +467,12 @@ export function registerApiRoutes(app: Hono): void {
         sex,
         rank: body.rank ?? body.birth_order_text,
         zi: body.zi ?? body.courtesy_name,
+        born: body.born ?? body.birth_text,
+        died: body.died ?? body.death_text,
         note: body.note ?? body.story,
+        // 单文件模型只有一张照片；旧表单一次传多张时取第一张。
+        photo: body.photo ?? body.photos?.[0],
+        marriedTo: body.married_to,
       });
       writeFamily(family, join(p, "family.toml"));
       return c.json({ success: true, id });
@@ -570,6 +572,7 @@ export function registerApiRoutes(app: Hono): void {
       note?: string;
       story?: string;
       photo?: string;
+      married_to?: string;
     }>();
     const sex: "m" | "f" | undefined =
       body.sex === "m" || body.sex === "f"
@@ -590,6 +593,7 @@ export function registerApiRoutes(app: Hono): void {
         died: body.died ?? body.death_text,
         note: body.note ?? body.story,
         photo: body.photo,
+        marriedTo: body.married_to,
       });
       writeFamily(next, join(p, "family.toml"));
       return c.json({ success: true });
@@ -627,13 +631,16 @@ export function registerApiRoutes(app: Hono): void {
     }>();
     try {
       const family = loadFamily(p);
+      // 旧客户端把亲子两端也发成 person1/person2；两种字段名都收，避免静默 undefined。
+      const parentId = body.parent ?? body.person1;
+      const childId = body.child ?? body.person2;
       const next =
         body.type === "spouse"
           ? addRelation(family, { type: "spouse", husband: body.person1!, wife: body.person2! })
           : body.type === "parent_child"
-            ? addRelation(family, { type: "parent_child", parent: body.parent!, child: body.child! })
+            ? addRelation(family, { type: "parent_child", parent: parentId!, child: childId! })
             : body.type === "adoption"
-              ? addRelation(family, { type: "adoption", adopter: body.parent!, child: body.child! })
+              ? addRelation(family, { type: "adoption", adopter: parentId!, child: childId! })
               : null;
       if (!next) return c.json({ error: "Unsupported relationship type" }, 400);
       writeFamily(next, join(p, "family.toml"));

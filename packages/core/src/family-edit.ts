@@ -65,6 +65,10 @@ export type NewPerson = {
   born?: string;
   died?: string;
   note?: string;
+  /** 相对项目根的单张照片路径。 */
+  photo?: string;
+  /** 外嫁去向。写入本世的 `o` 表（女儿 id → 外族丈夫）。 */
+  marriedTo?: string;
   /** 可选：指定 id；不给就按 `{世代}-{slug}` 生成唯一 id。 */
   id?: string;
 };
@@ -83,7 +87,14 @@ export function addPerson(family: Family, input: NewPerson): { family: Family; i
   if (input.born !== undefined && input.born.trim() !== "") person.born = input.born.trim();
   if (input.died !== undefined && input.died.trim() !== "") person.died = input.died.trim();
   if (input.note !== undefined && input.note.trim() !== "") person.note = input.note.trim();
+  if (input.photo !== undefined && input.photo.trim() !== "") person.photo = input.photo.trim();
   gen.p.push(person);
+
+  // 外嫁不是 Person 字段：它属于本世的 `o` 表（女儿 id → 外族丈夫）。
+  if (input.marriedTo !== undefined && input.marriedTo.trim() !== "") {
+    gen.o = gen.o ?? {};
+    gen.o[id] = input.marriedTo.trim();
+  }
 
   return { family: next, id };
 }
@@ -93,14 +104,28 @@ export type PersonPatch = Partial<Omit<NewPerson, "gen" | "id">>;
 /** 改一个人的展示字段。不能改 id；要改 sex 要过规则 4（父链）自检。 */
 export function updatePerson(family: Family, id: string, patch: PersonPatch): Family {
   const next = clone(family);
-  const { person } = requirePerson(next, id);
-  for (const key of ["name", "rank", "zi", "born", "died", "note"] as const) {
+  const { gen, person } = requirePerson(next, id);
+  for (const key of ["name", "rank", "zi", "born", "died", "note", "photo"] as const) {
     const value = patch[key];
     if (value === undefined) continue;
     if (value.trim() === "") delete person[key];
     else person[key] = value.trim();
   }
   if (patch.sex !== undefined) person.sex = patch.sex;
+
+  // 外嫁同样按「空字符串等于删」处理，落在本世 `o` 表。
+  if (patch.marriedTo !== undefined) {
+    const marriedTo = patch.marriedTo.trim();
+    if (marriedTo === "") {
+      if (gen.o) {
+        delete gen.o[id];
+        if (Object.keys(gen.o).length === 0) delete gen.o;
+      }
+    } else {
+      gen.o = gen.o ?? {};
+      gen.o[id] = marriedTo;
+    }
+  }
   return next;
 }
 

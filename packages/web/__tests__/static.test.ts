@@ -177,6 +177,23 @@ describe("persons SSR", () => {
     }
   });
 
+  test("inline script parses without syntax error（模板字符串里 \\/ 会掉反斜杠）", async () => {
+    const dir = setupProject();
+    try {
+      const res = await app.request("/persons");
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+      const target = scripts.find((s) => s.includes("promptDeletePerson"));
+      expect(target).toBeDefined();
+      // 曾经在 html`` 里写 /^resources\//，模板字符串把 \/ 变成 /，生成 /^resources// → SyntaxError
+      expect(() => new Function(target as string)).not.toThrow();
+    } finally {
+      setProjectPath(null);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("empty generation renders no rows", async () => {
     const dir = setupProject();
     try {

@@ -14,12 +14,6 @@ import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
 
-/** 世代号从 ID 前缀推导（gen01_… / geneal_01_…）。 */
-function genOf(id: string): number {
-  const m = id.match(/^(?:gen|geneal_)(\d{2})_/);
-  return m ? Number.parseInt(m[1], 10) : NaN;
-}
-
 export default function PersonsPage({ gen }: { gen?: string }) {
   const projectPath = getProjectPath();
   if (!projectPath) {
@@ -47,9 +41,10 @@ export default function PersonsPage({ gen }: { gen?: string }) {
 
   // ?gen=N 世代过滤（服务端，支持 dashboard 世代链深链）
   const genParam = gen !== undefined && /^\d+$/.test(gen) ? Number.parseInt(gen, 10) : NaN;
+  // 世代来自数据（personsOf 写入），不从 id 前缀解析：单文件模型的 id 是不透明句柄。
   const persons = Number.isNaN(genParam)
     ? allPersons
-    : allPersons.filter((p) => genOf(p.id) === genParam);
+    : allPersons.filter((p) => p.generation === genParam);
 
   return (
     <Layout title="族人" currentPage="persons">
@@ -96,7 +91,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
           <tbody id="persons-tbody">
             {persons.map((p) => {
               const searchText = (p.name + " " + (p.courtesy_name || "")).toLowerCase();
-              const genNum = genOf(p.id);
+              const genNum = p.generation;
               const genderCell =
                 p.gender === "male" ? (
                   <span class="gender-m"><i class="fa-solid fa-mars"></i> 男</span>
@@ -111,7 +106,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
                     <a href={`/person/${escapeHtml(p.id)}`} style="font-weight: 500; color: var(--sa-primary); text-decoration: none;">{escapeHtml(p.name)}</a>
                     {p.courtesy_name ? <span class="zi"> 字{escapeHtml(p.courtesy_name)}</span> : null}
                   </td>
-                  <td>{Number.isNaN(genNum) ? "—" : <span class="gen-badge">{genNum} 世</span>}</td>
+                  <td>{genNum == null ? "—" : <span class="gen-badge">{genNum} 世</span>}</td>
                   <td>{genderCell}</td>
                   <td class="lifespan">
                     <span class="year">{p.birth_year ?? "—"}</span>
@@ -284,7 +279,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
       deletePhotosToRemove = zeroRef.map(function(ph) { return ph.path; });
       htmlStr += '<p style="font-weight: 600; margin: var(--sa-space-sm) 0 var(--sa-space-2xs);">照片文件</p>';
       htmlStr += '<p style="font-size: var(--sa-text-sm); margin: 0; word-break: break-all;">' +
-        zeroRef.map(function(ph) { return esc(String(ph.path).replace(/^resources\//, '')); }).join('、') + '</p>';
+        zeroRef.map(function(ph) { return esc(String(ph.path).replace(/^resources\\//, '')); }).join('、') + '</p>';
       htmlStr += '<label style="display: flex; align-items: center; gap: var(--sa-space-2xs); font-size: var(--sa-text-sm); margin-top: var(--sa-space-2xs); cursor: pointer;">' +
         '<input type="checkbox" id="delete-photos-cb" checked> 同时删除这些照片文件</label>';
     }
@@ -308,7 +303,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
       const cb = document.getElementById('delete-photos-cb');
       if (cb && cb.checked) {
         return Promise.all(deletePhotosToRemove.map(function(path) {
-          const name = String(path).replace(/^resources\//, '');
+          const name = String(path).replace(/^resources\\//, '');
           return fetch('/api/resources/' + encodeURIComponent(name), { method: 'DELETE' }).catch(function() {});
         })).then(function() { return null; });
       }

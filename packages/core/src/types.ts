@@ -9,6 +9,8 @@
 export type Person = {
   id: string;
   name: string;
+  /** 所属世代号（1 起）。ID 是不透明句柄，世代从数据来，不从 id 前缀猜。 */
+  generation?: number;
   gender?: "male" | "female";
   courtesy_name?: string;
   birth_order?: number;

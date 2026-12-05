@@ -98,6 +98,52 @@ describe("POST /api/editor/add —— 加一个人", () => {
     const res = await post("/api/editor/add", { generation: 9, name: "无", sex: "m" });
     expect(res.status).toBe(400);
   });
+
+  test("born/died/photo/married_to 落盘，旧字段名继续兼容", async () => {
+    const res = await post("/api/editor/add", {
+      generation: 2,
+      name: "淑兰",
+      sex: "f",
+      zi: "蕙卿",
+      rank: "长女",
+      born: "乾隆十年",
+      died: "嘉庆三年",
+      note: "适毛门。",
+      photo: "resources/shulan.png",
+      married_to: "毛门王守义",
+    });
+    expect(res.status).toBe(200);
+    const { id } = (await res.json()) as { id: string };
+    const fam = family();
+    const added = fam.g[1].p.find((p) => p.id === id)!;
+    expect(added.zi).toBe("蕙卿");
+    expect(added.rank).toBe("长女");
+    expect(added.born).toBe("乾隆十年");
+    expect(added.died).toBe("嘉庆三年");
+    expect(added.note).toBe("适毛门。");
+    expect(added.photo).toBe("resources/shulan.png");
+    expect(fam.g[1].o?.[id]).toBe("毛门王守义");
+  });
+
+  test("旧表单字段名（courtesy_name/birth_text/photos）仍能落盘", async () => {
+    const res = await post("/api/editor/add", {
+      generation: 2,
+      name: "文昭",
+      sex: "m",
+      courtesy_name: "明甫",
+      birth_text: "康熙二十年",
+      death_text: "乾隆初",
+      photos: ["resources/wenzhao.png", "resources/second.png"],
+    });
+    expect(res.status).toBe(200);
+    const { id } = (await res.json()) as { id: string };
+    const added = family().g[1].p.find((p) => p.id === id)!;
+    expect(added.zi).toBe("明甫");
+    expect(added.born).toBe("康熙二十年");
+    expect(added.died).toBe("乾隆初");
+    // 单文件模型只有一张照片，取第一张。
+    expect(added.photo).toBe("resources/wenzhao.png");
+  });
 });
 
 describe("PUT /api/persons/:id —— 改一个人", () => {
@@ -124,9 +170,64 @@ describe("PUT /api/persons/:id —— 改一个人", () => {
     expect(family().g[0].p.find((p) => p.id === "1-zhoushi")!.note).toBeUndefined();
   });
 
+  test("更新 born/died/photo/zi/rank/note；空字符串等于删字段", async () => {
+    const res = await put("/api/persons/1-guangzu", {
+      born: "明永乐年间",
+      died: "天顺二年",
+      photo: "resources/guangzu.png",
+      zi: "德明",
+      rank: "始祖",
+      note: "自山西迁居。",
+    });
+    expect(res.status).toBe(200);
+
+    let p = family().g[0].p.find((x) => x.id === "1-guangzu")!;
+    expect(p.born).toBe("明永乐年间");
+    expect(p.died).toBe("天顺二年");
+    expect(p.photo).toBe("resources/guangzu.png");
+    expect(p.zi).toBe("德明");
+    expect(p.rank).toBe("始祖");
+    expect(p.note).toBe("自山西迁居。");
+
+    await put("/api/persons/1-guangzu", {
+      born: "",
+      died: "",
+      photo: "",
+      zi: "",
+      rank: "",
+      note: "",
+    });
+    p = family().g[0].p.find((x) => x.id === "1-guangzu")!;
+    expect(p.born).toBeUndefined();
+    expect(p.died).toBeUndefined();
+    expect(p.photo).toBeUndefined();
+    expect(p.zi).toBeUndefined();
+    expect(p.rank).toBeUndefined();
+    expect(p.note).toBeUndefined();
+  });
+
+  test("更新 married_to：写入 o 表，空字符串清掉", async () => {
+    await put("/api/persons/1-zhoushi", { married_to: "小王村王三" });
+    expect(family().g[0].o?.["1-zhoushi"]).toBe("小王村王三");
+
+    await put("/api/persons/1-zhoushi", { married_to: "" });
+    expect(family().g[0].o).toBeUndefined();
+  });
+
   test("人不存在返回 404", async () => {
     const res = await put("/api/persons/9-xxx", { name: "无" });
     expect(res.status).toBe(404);
+  });
+});
+
+describe("整代 TOML 回写端点已删除", () => {
+  test("GET /api/editor/file 与 POST /api/editor/save 不再是 501", async () => {
+    const file = await app.request("/api/editor/file");
+    const save = await post("/api/editor/save", { toml: "x" });
+    expect(file.status).toBe(404);
+    expect(save.status).toBe(404);
+    expect(file.status).not.toBe(501);
+    expect(save.status).not.toBe(501);
   });
 });
 
@@ -138,6 +239,14 @@ describe("POST / DELETE /api/editor/relation —— 加减关系", () => {
     const res = await post("/api/editor/relation", { type: "parent_child", parent: "1-guangzu", child: id });
     expect(res.status).toBe(200);
     expect(family().g[0].c?.["1-guangzu"]).toEqual([id]);
+  });
+
+  test("亲子关系也接受旧字段名 person1/person2", async () => {
+    const added = await post("/api/editor/add", { generation: 2, name: "文昭", sex: "m" });
+    const { id } = (await added.json()) as { id: string };
+    const res = await post("/api/editor/relation", { type: "parent_child", person1: "1-guangzu", person2: id });
+    expect(res.status).toBe(200);
+    expect(family().g[0].c?.["1-guangzu"]).toContain(id);
   });
 
   test("加配偶：写进同一户", async () => {

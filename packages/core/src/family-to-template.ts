@@ -44,6 +44,7 @@ export function personsOf(family: Family): Person[] {
       const legacy: Record<string, unknown> = {
         id: p.id,
         name: p.name,
+        generation: gen.n,
         gender: p.sex === "f" ? "female" : "male",
         photos: p.photo !== undefined ? [p.photo] : [],
       };

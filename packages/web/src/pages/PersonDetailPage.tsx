@@ -29,12 +29,6 @@ interface RelativeItem {
   label?: string;
 }
 
-/** 世代号从 ID 前缀推导（gen01_… / geneal_01_…）。 */
-function genOf(id: string): number {
-  const m = id.match(/^(?:gen|geneal_)(\d{2})_/);
-  return m ? Number.parseInt(m[1], 10) : NaN;
-}
-
 /** 中文数字（1–12，用于世代显示，如 第三世）。 */
 const CN_NUM = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一", "十二"];
 
@@ -65,8 +59,8 @@ function relTag(item: RelativeItem, role: RelRole): string {
 /** 关系 meta：世代 + 生卒（若对方有记录）。 */
 function relMeta(item: RelativeItem): string {
   const p = item.person;
-  const genNum = genOf(p.id);
-  const gen = Number.isNaN(genNum) ? "" : `第${genNum}世`;
+  const genNum = p.generation;
+  const gen = genNum == null ? "" : `第${genNum}世`;
   const life = lifeSpan(p);
   return [gen, life].filter(Boolean).join(" · ");
 }
@@ -142,8 +136,8 @@ export default function PersonDetailPage({ id }: { id: string }) {
   const headerLife = eraText && years ? `${eraText}（${years}）` : (eraText || years || "生卒不详");
   const infoLife = [person.birth_text, person.death_text].filter(Boolean).join(" · ") || years || "—";
   const courtesy = (person.courtesy_name ?? "").replace(/^字/, ""); // 信息卡去「字」前缀
-  const genNum = genOf(person.id);
-  const genText = Number.isNaN(genNum) ? "—" : `第${CN_NUM[genNum] ?? genNum}世（gen${String(genNum).padStart(2, "0")}）`;
+  const genNum = person.generation;
+  const genText = genNum == null ? "—" : `第${CN_NUM[genNum] ?? genNum}世`;
 
   const relSections: Array<{ title: string; icon: string; items: RelativeItem[]; role: RelRole }> = [
     { title: "父母", icon: "fa-solid fa-people-arrows", items: parents, role: "parent" },

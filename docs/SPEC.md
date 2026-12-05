@@ -141,7 +141,7 @@ Bun（运行时 + 包管理 + 测试）· TypeScript `strict` · cac（CLI 参�
 ## 9. 失败与边界
 
 - **父链缺失**（当前真实数据）：`sample-project` 有 96 人没有父（第十二至十六世，第十四世 78 人）。原因是转录时「N 子：名字列表」没落进数据；`validate` 报红，`generate` 被拦。这是数据问题，不是校验过严。
-- **编辑器写回未接**：单文件布局下 `TomlDataSource.saveGeneration` 直接报错，维护台的增删改暂无写回。读、校验、生成三条路径都可用。
+- **编辑器写回已接**：加人/改人/删人、加/删关系直接改根 `family.toml`（`family-edit.ts` 纯函数 + `writeFamily()`）。表单字段与 Person 的 9 个字段一一对应，`married_to` 落 `o` 表。整代 TOML 回写端点已删除——单文件下没有「一代一个文件」可覆盖。
 - **旧布局仍可读**：目录里有 `genealogy.yaml` + `genNN_*` 而没有 `family.toml` 时，`parseProject` 走旧解析并适配；两边都在时 `family.toml` 优先。转换工具：`bun run packages/core/scripts/to-family.ts <dir> --write`。
 - **出嗣链不检测环**：A→B→C→A 的收养环路会产出错误的继承关系，见 [rejected/2026-07-04-adoption-cycle-detection](../.agents/notes/rejected/2026-07-04-adoption-cycle-detection.md)。
 - **PDF 依赖 Node + Chromium**：`PdfOutputPlugin` 直接 `spawn("node", …)`；Bun 下 `chromium.launch()` 会挂起，所以走 Node 子进程。PATH 里没有 node 时 PDF 相关测试会红。

@@ -30,9 +30,6 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
     border-radius: var(--sa-radius); padding: var(--sa-space-sm) var(--sa-space-md);
   }
   .life-title { font-size: var(--sa-text-sm); font-weight: 600; color: var(--sa-text-secondary); margin-bottom: var(--sa-space-xs); }
-  .date-row { display: flex; gap: var(--sa-space-2xs); margin-bottom: var(--sa-space-xs); }
-  .date-row .date-year { flex: 1.6; }
-  .date-row .date-md { flex: 1; }
   .direction-row { display: flex; gap: var(--sa-space-md); align-items: center; margin-bottom: var(--sa-space-sm); }
   .direction-row label { display: flex; align-items: center; gap: var(--sa-space-2xs); font-size: var(--sa-text-sm); cursor: pointer; }
   .static-field { font-size: var(--sa-text-base); padding: var(--sa-space-xs) 0; color: var(--sa-text); }
@@ -93,26 +90,14 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
               <p class="field-hint">女儿出嫁去向（适），性别为女时显示</p>
               <input type="text" id="add-married-to" class="field" placeholder="如 赵氏" style="margin-bottom: var(--sa-space-sm);" />
             </div>
-            <p class="field-hint">出生日期（可选）：可只填年，填了"日"必须同时填"月"；不知精确年月，可改填纪年文字（如"乾隆十年"）</p>
+            <p class="field-hint">生卒（可选）：写谱面原话即可，如「乾隆十年」「光緒甲辰」；一个自由文本，不拆年月日</p>
             <div class="life-row">
               <div class="life-group">
-                <div class="life-title">出生</div>
-                <div class="date-row">
-                  <input type="number" id="add-birth-year" class="field date-year" placeholder="年" min="1" />
-                  <input type="number" id="add-birth-month" class="field date-md" placeholder="月" min="1" max="12" />
-                  <input type="number" id="add-birth-day" class="field date-md" placeholder="日" min="1" max="31" />
-                </div>
-                <label class="field-hint" style="display:block; margin-bottom: var(--sa-space-2xs);">纪年（文字）</label>
+                <div class="life-title">生</div>
                 <input type="text" id="add-birth-text" class="field" placeholder="如 乾隆十年" />
               </div>
               <div class="life-group">
-                <div class="life-title">逝世</div>
-                <div class="date-row">
-                  <input type="number" id="add-death-year" class="field date-year" placeholder="年" min="1" />
-                  <input type="number" id="add-death-month" class="field date-md" placeholder="月" min="1" max="12" />
-                  <input type="number" id="add-death-day" class="field date-md" placeholder="日" min="1" max="31" />
-                </div>
-                <label class="field-hint" style="display:block; margin-bottom: var(--sa-space-2xs);">纪年（文字）</label>
+                <div class="life-title">卒</div>
                 <input type="text" id="add-death-text" class="field" placeholder="如 道光三年" />
               </div>
             </div>
@@ -134,8 +119,8 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
             </div>
             <div class="field">
               <label>照片</label>
-              <p class="field-hint">可一次多选上传，点缩略图右上角 × 移除</p>
-              <input type="file" id="photo-input" multiple accept="image/*" style="margin-bottom: var(--sa-space-xs);" />
+              <p class="field-hint">单张照片（可选），点缩略图右上角 × 移除</p>
+              <input type="file" id="photo-input" accept="image/*" style="margin-bottom: var(--sa-space-xs);" />
               <div class="photo-grid" id="photo-preview"></div>
             </div>
           </div>

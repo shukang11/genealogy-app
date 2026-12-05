@@ -88,6 +88,7 @@ function escapeHtml(str) {
 }
 
 function genOf(p) {
+  if (p && p.generation != null) return p.generation;
   var m = /^gen(\\d{2})_/.exec(p.id || '');
   return m ? parseInt(m[1], 10) : null;
 }

@@ -1,7 +1,8 @@
 
 let personMap = new Map();
+let personGenMap = new Map(); // id → 世代号（由 /api/persons 提供，不解析 id）
 let submitting = false;
-let photos = [];          // current photo paths (uploaded + existing in edit mode)
+let photos = [];          // single photo path (uploaded or existing in edit mode)
 let derivedGen = null;    // generation auto-derived from counterpart relation
 let relationshipsCache = null;
 let deletePhotosToRemove = [];
@@ -36,8 +37,8 @@ async function loadPersonsForDatalist() {
     const persons = await res.json();
     let htmlOpts = '';
     persons.forEach(function(p) {
-      const m = String(p.id || '').match(/^(?:gen|geneal_)(\d+)_/);
-      const genNum = m ? parseInt(m[1], 10) : '??';
+      const genNum = p.generation != null ? p.generation : '??';
+      if (p.generation != null) personGenMap.set(p.id, p.generation);
       const label = '第' + genNum + '世 · ' + p.name + ' (' + p.id + ')';
       personMap.set(label, p.id);
       htmlOpts += '<option value="' + esc(label) + '"></option>';
@@ -88,15 +89,17 @@ function removePhoto(btn) {
 }
 
 async function uploadPhotos(files) {
-  for (const file of files) {
-    const fd = new FormData();
-    fd.append('file', file);
-    const res = await fetch('/api/resources', { method: 'POST', body: fd });
-    const data = await res.json();
-    if (!res.ok || data.error) throw new Error(data.error || '照片上传失败');
-    photos.push(data.path);
-    renderPhoto(data.path);
-  }
+  // 单文件模型只有一张 photo：新上传替换旧图，不静默丢掉第二张。
+  const file = files[0];
+  if (!file) return;
+  const fd = new FormData();
+  fd.append('file', file);
+  const res = await fetch('/api/resources', { method: 'POST', body: fd });
+  const data = await res.json();
+  if (!res.ok || data.error) throw new Error(data.error || '照片上传失败');
+  photos = [data.path];
+  document.getElementById('photo-preview').innerHTML = '';
+  renderPhoto(data.path);
 }
 
 async function getRelationships() {
@@ -118,9 +121,8 @@ function deriveGenerationFromCounterpart() {
   const id = personMap.get(text);
   const relType = document.getElementById('rel-type').value;
   if (!id || !relType) return;
-  const m = String(id).match(/^(?:gen|geneal_)(\d+)_/);
-  if (!m) return;
-  const counterpartGen = parseInt(m[1], 10);
+  const counterpartGen = personGenMap.get(id);
+  if (counterpartGen === undefined) return;
   let derived = counterpartGen;
   if (relType === 'parent_child') {
     const dirParent = document.querySelector('input[name="rel-direction"]:checked');
@@ -205,13 +207,6 @@ async function submitForm() {
   const nameEl = document.getElementById('add-name');
   const genderEl = document.getElementById('add-gender');
   const ziEl = document.getElementById('add-zi');
-  const birthYearEl = document.getElementById('add-birth-year');
-  const birthMonthEl = document.getElementById('add-birth-month');
-  const birthDayEl = document.getElementById('add-birth-day');
-  const deathYearEl = document.getElementById('add-death-year');
-  const deathMonthEl = document.getElementById('add-death-month');
-  const deathDayEl = document.getElementById('add-death-day');
-  const orderEl = document.getElementById('add-birth-order');
   const orderTextEl = document.getElementById('add-birth-order-text');
   const storyEl = document.getElementById('add-story');
   const relTypeEl = document.getElementById('rel-type');
@@ -223,16 +218,6 @@ async function submitForm() {
   const gender = genderEl.value;
   if (!gen || !name || !gender) { showError('请选择世代、输入姓名并选择性别'); return; }
   const genNum = parseInt(gen, 10);
-
-  const birthMonth = toInt(birthMonthEl);
-  const birthDay = toInt(birthDayEl);
-  const deathMonth = toInt(deathMonthEl);
-  const deathDay = toInt(deathDayEl);
-  const birthYear = toInt(birthYearEl);
-  const deathYear = toInt(deathYearEl);
-  if (birthDay !== undefined && birthMonth === undefined) { showError('出生日需要先填写出生月'); return; }
-  if (deathDay !== undefined && deathMonth === undefined) { showError('逝世日需要先填写逝世月'); return; }
-  if (birthYear !== undefined && deathYear !== undefined && deathYear < birthYear) { showError('逝世年份不能早于出生年份'); return; }
 
   const counterpartText = counterpartEl.value.trim();
   const counterpartId = counterpartText !== '' ? personMap.get(counterpartText) : undefined;
@@ -275,21 +260,14 @@ async function submitForm() {
       body: JSON.stringify({
         generation: genNum,
         name: name,
-        courtesy_name: ziEl.value.trim() || undefined,
-        gender: gender,
-        birth_year: toInt(birthYearEl),
-        birth_month: birthMonth,
-        birth_day: birthDay,
-        death_year: toInt(deathYearEl),
-        death_month: deathMonth,
-        death_day: deathDay,
-        birth_text: document.getElementById('add-birth-text').value.trim() || undefined,
-        death_text: document.getElementById('add-death-text').value.trim() || undefined,
-        birth_order: toInt(orderEl),
-        birth_order_text: orderTextEl.value.trim() || undefined,
-        story: storyEl.value.trim() || undefined,
+        sex: gender === '女' ? 'f' : 'm',
+        zi: ziEl.value.trim() || undefined,
+        rank: orderTextEl.value.trim() || undefined,
+        born: document.getElementById('add-birth-text').value.trim() || undefined,
+        died: document.getElementById('add-death-text').value.trim() || undefined,
+        note: storyEl.value.trim() || undefined,
+        photo: photos[0] || undefined,
         married_to: document.getElementById('add-married-to').value.trim() || undefined,
-        photos: photos,
       }),
     });
     const data = await res.json();
@@ -327,15 +305,14 @@ async function submitForm() {
         return;
       }
 
+      // 亲子端点读 parent/child，配偶端点读 person1/person2：按类型发对字段名。
+      const relPayload = relTypeEl.value === 'parent_child'
+        ? { type: relTypeEl.value, parent: person1, child: person2 }
+        : { type: relTypeEl.value, person1: person1, person2: person2 };
       const relRes = await fetch('/api/editor/relation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: relTypeEl.value,
-          person1: person1,
-          person2: person2,
-          notes: notesEl.value.trim() || undefined,
-        }),
+        body: JSON.stringify(Object.assign(relPayload, { notes: notesEl.value.trim() || undefined })),
       });
       const relData = await relRes.json();
       if (!relRes.ok || relData.error) {
@@ -364,8 +341,7 @@ async function initEditMode() {
     const person = data.person;
     document.getElementById('edit-person-name').textContent = person.name;
     document.getElementById('edit-person-id-static').textContent = person.id;
-    const m = String(person.id || '').match(/^(?:gen|geneal_)(\d+)_/);
-    const genNum = m ? parseInt(m[1], 10) : null;
+    const genNum = person.generation != null ? person.generation : null;
     let genLabel = genNum ? '第' + genNum + '世' : '未知世代';
     try {
       const gensRes = await fetch('/api/generations');
@@ -377,12 +353,6 @@ async function initEditMode() {
 
     document.getElementById('add-zi').value = person.courtesy_name || '';
     document.getElementById('add-gender').value = person.gender === 'male' ? '男' : person.gender === 'female' ? '女' : '';
-    document.getElementById('add-birth-year').value = person.birth_year || '';
-    document.getElementById('add-birth-month').value = person.birth_month || '';
-    document.getElementById('add-birth-day').value = person.birth_day || '';
-    document.getElementById('add-death-year').value = person.death_year || '';
-    document.getElementById('add-death-month').value = person.death_month || '';
-    document.getElementById('add-death-day').value = person.death_day || '';
     document.getElementById('add-birth-text').value = person.birth_text || '';
     document.getElementById('add-death-text').value = person.death_text || '';
     document.getElementById('add-birth-order').value = person.birth_order || '';
@@ -391,7 +361,7 @@ async function initEditMode() {
     document.getElementById('add-married-to').value = person.married_to || '';
     const marriedWrap = document.getElementById('married-wrap');
     if (marriedWrap) marriedWrap.style.display = person.gender === 'female' ? 'block' : 'none';
-    photos = Array.isArray(person.photos) ? person.photos.slice() : [];
+    photos = Array.isArray(person.photos) ? person.photos.slice(0, 1) : [];
     photos.forEach(function(path) { renderPhoto(path); });
   } catch (err) {
     showError(err.message);
@@ -404,16 +374,6 @@ async function submitEdit() {
   const gender = genderEl.value;
   if (!gender) { showError('请选择性别'); return; }
 
-  const birthYear = toInt(document.getElementById('add-birth-year'));
-  const birthMonth = toInt(document.getElementById('add-birth-month'));
-  const birthDay = toInt(document.getElementById('add-birth-day'));
-  const deathYear = toInt(document.getElementById('add-death-year'));
-  const deathMonth = toInt(document.getElementById('add-death-month'));
-  const deathDay = toInt(document.getElementById('add-death-day'));
-  if (birthDay !== undefined && birthMonth === undefined) { showError('出生日需要先填写出生月'); return; }
-  if (deathDay !== undefined && deathMonth === undefined) { showError('逝世日需要先填写逝世月'); return; }
-  if (birthYear !== undefined && deathYear !== undefined && deathYear < birthYear) { showError('逝世年份不能早于出生年份'); return; }
-
   submitting = true;
   const btn = document.getElementById('submit-btn');
   btn.disabled = true;
@@ -424,21 +384,15 @@ async function submitEdit() {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        courtesy_name: document.getElementById('add-zi').value.trim() || undefined,
-        gender: gender,
-        birth_year: birthYear,
-        birth_month: birthMonth,
-        birth_day: birthDay,
-        death_year: deathYear,
-        death_month: deathMonth,
-        death_day: deathDay,
-        birth_text: document.getElementById('add-birth-text').value.trim() || undefined,
-        death_text: document.getElementById('add-death-text').value.trim() || undefined,
-        birth_order: toInt(document.getElementById('add-birth-order')),
-        birth_order_text: document.getElementById('add-birth-order-text').value.trim() || undefined,
-        story: document.getElementById('add-story').value.trim() || undefined,
-        married_to: document.getElementById('add-married-to').value.trim() || undefined,
-        photos: photos,
+        // 编辑时发空字符串 = 清空该字段（core 的 updatePerson 按此语义处理）。
+        sex: gender === '女' ? 'f' : 'm',
+        zi: document.getElementById('add-zi').value.trim(),
+        rank: document.getElementById('add-birth-order-text').value.trim(),
+        born: document.getElementById('add-birth-text').value.trim(),
+        died: document.getElementById('add-death-text').value.trim(),
+        note: document.getElementById('add-story').value.trim(),
+        photo: photos[0] || '',
+        married_to: document.getElementById('add-married-to').value.trim(),
       }),
     });
     const data = await res.json();
@@ -477,12 +431,6 @@ function clearForm() {
   document.getElementById('add-name').value = '';
   document.getElementById('add-zi').value = '';
   document.getElementById('add-gender').value = '';
-  document.getElementById('add-birth-year').value = '';
-  document.getElementById('add-birth-month').value = '';
-  document.getElementById('add-birth-day').value = '';
-  document.getElementById('add-death-year').value = '';
-  document.getElementById('add-death-month').value = '';
-  document.getElementById('add-death-day').value = '';
   document.getElementById('add-birth-text').value = '';
   document.getElementById('add-death-text').value = '';
   document.getElementById('add-birth-order').value = '';

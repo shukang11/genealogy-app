@@ -89,6 +89,24 @@ describe("加人物", () => {
   test("世代不存在要报错", () => {
     expect(() => addPerson(base(), { gen: 9, name: "X", sex: "m" })).toThrow(/第 9 世不存在/);
   });
+
+  test("生卒/照片/外嫁按单文件字段落位", () => {
+    const { family, id } = addPerson(base(), {
+      gen: 2,
+      name: "淑兰",
+      sex: "f",
+      born: " 乾隆十年 ",
+      died: "嘉庆三年",
+      photo: "resources/shulan.png",
+      marriedTo: " 毛门王守义 ",
+    });
+    const added = family.g[1].p.find((p) => p.id === id)!;
+    expect(added.born).toBe("乾隆十年");
+    expect(added.died).toBe("嘉庆三年");
+    expect(added.photo).toBe("resources/shulan.png");
+    expect(added.rank).toBeUndefined();
+    expect(family.g[1].o?.[id]).toBe("毛门王守义");
+  });
 });
 
 describe("改人物", () => {
@@ -98,6 +116,32 @@ describe("改人物", () => {
     expect(person.zi).toBe("汉三");
     expect(person.note).toBe("住北京");
     expect(person.rank).toBeUndefined();
+  });
+
+  test("改生卒、照片；空字符串等于删字段", () => {
+    const withValues = updatePerson(base(), "2-wenqi", {
+      born: "乾隆十年",
+      died: "嘉庆三年",
+      photo: "resources/wenqi.png",
+    });
+    let person = withValues.g[1].p.find((p) => p.id === "2-wenqi")!;
+    expect(person.born).toBe("乾隆十年");
+    expect(person.died).toBe("嘉庆三年");
+    expect(person.photo).toBe("resources/wenqi.png");
+
+    const cleared = updatePerson(withValues, "2-wenqi", { born: "", died: "", photo: "" });
+    person = cleared.g[1].p.find((p) => p.id === "2-wenqi")!;
+    expect(person.born).toBeUndefined();
+    expect(person.died).toBeUndefined();
+    expect(person.photo).toBeUndefined();
+  });
+
+  test("改外嫁：写进 o 表，空字符串清掉并回收空表", () => {
+    const married = updatePerson(base(), "2-weishi", { marriedTo: "小王村王三" });
+    expect(married.g[1].o?.["2-weishi"]).toBe("小王村王三");
+
+    const cleared = updatePerson(married, "2-weishi", { marriedTo: "" });
+    expect(cleared.g[1].o).toBeUndefined();
   });
 
   test("找不到人报错", () => {
