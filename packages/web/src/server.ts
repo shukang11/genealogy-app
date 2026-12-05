@@ -64,6 +64,13 @@ app.get("/assets/editor.js", async (_c) => {
   });
 });
 
+app.get("/assets/telemetry.js", async (_c) => {
+  const file = Bun.file(join(webAssetsRoot, "telemetry.js"));
+  return new Response(file, {
+    headers: { "Content-Type": "text/javascript; charset=utf-8" },
+  });
+});
+
 // ─── Project resources (uploaded images) ──────────────────────────────────
 app.get("/project-resources/*", async (c) => {
   if (!projectPath) return c.notFound();

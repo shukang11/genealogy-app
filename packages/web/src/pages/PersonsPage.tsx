@@ -189,9 +189,32 @@ export default function PersonsPage({ gen }: { gen?: string }) {
     renderPage();
   }
 
+  let searchTimer = null;
   document.getElementById('search-input').addEventListener('input', function() {
     currentPage = 0;
     renderPage();
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(function() {
+      if (!window.GenTelemetry) return;
+      // 只报命中的条数，不报搜索词。
+      window.GenTelemetry.track('search', {
+        route: '/persons',
+        payload: { resultCount: getFilteredRows().length },
+      });
+    }, 500);
+  });
+
+  document.querySelectorAll('.gen-filter .gen-block').forEach(function(link) {
+    link.addEventListener('click', function() {
+      var href = link.getAttribute('href') || '';
+      var matched = href.match(/[?&]gen=(\d+)/);
+      if (!window.GenTelemetry) return;
+      window.GenTelemetry.track('filter', {
+        route: '/persons',
+        payload: matched ? { generation: Number(matched[1]) } : undefined,
+      });
+      window.GenTelemetry.flush();
+    });
   });
 
   // ── 删除后果对话框（页面自包含） ──

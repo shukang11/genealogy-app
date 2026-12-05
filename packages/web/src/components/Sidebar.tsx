@@ -21,6 +21,7 @@ const PRIMARY_LINKS: NavLink[] = [
 const TOOL_LINKS: NavLink[] = [
   { href: "/validation", label: "校验", icon: "fa-regular fa-circle-check", page: "validation" },
   { href: "/generate", label: "生成输出", icon: "fa-regular fa-file-lines", page: "generate" },
+  { href: "/activity", label: "活动", icon: "fa-regular fa-clock", page: "activity" },
 ];
 
 const FOOTER_LINKS: NavLink[] = [

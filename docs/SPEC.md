@@ -123,6 +123,16 @@ family.toml ──parseFamily──▶ Family ──validateFamily──▶ 5 �
 - **维护台页面是实现，不是原型**：改界面直接改 `packages/web/src/pages/`，不要另开 HTML 原型。`prototypes/` 只留 `style-guide.html`（成品态参照）与 `_template.html`（新屏骨架）。
 - 维护台（`packages/web`）：Hono + React SSR，本地端口 3000/3001，读写一律经 core。
 
+### 维护台活动日志（本地，append-only）
+
+- **位置**：项目目录（含 `family.toml` 的目录）下 `data/logs/journal-YYYYMMDD.jsonl`，一行一个 JSON 事件。临时/测试项目同样落在其项目目录；运行日志不入库（`data/` 已在 `.gitignore`）。
+- **会话**：cookie `gen_session`，请求头 `X-Gen-Session`；客户端缺失时由 `packages/web/src/assets/telemetry.js` 生成，服务端缺失时生成并回写响应头。
+- **写入点**：`packages/web/src/routes/api.ts` 的加人、改人、删人、加关系、删关系成功与失败；UI 事件经 `POST /api/telemetry` 批量上报。
+- **schema（v1）**：`v,id,ts,session,actor,type,action,route,target,before,after,payload,durationMs,ok,error,requestId`。`type` 为 `mutation|ui|validate|export`；`action` 含 `person.add|person.update|person.delete|relation.add|relation.remove|page.view|form.open|form.submit|form.cancel|search|filter|relation_flow_start|validation_run`。`before`/`after` 只放该人/该关系的字段，不写整份 `family.toml`。
+- **隐私边界**：不记照片二进制、不记完整数据文件、不记任何密钥；遥测只收事件名、路由（去掉查询串）、目标 id/name、字段计数、时间戳与会话，不收搜索词等用户输入文本。
+- **读取**：`GET /api/journal`（`session/type/action/date/limit/offset`）、`GET /api/journal/sessions`、`GET /api/journal/stats`；页面 `/activity` 展示总览、会话列表、时间线与按会话回放。
+- **旁路**：日志写失败只 `console.warn` 后忽略，不改变业务响应状态。
+
 ## 7. 命令
 
 | 命令 | 作用 |

@@ -228,6 +228,9 @@ data/
 manual-text-family/output/index.html
 my_test_project/output/
 
+# 维护台操作日志（项目目录内 data/logs，运行时生成，不入库）
+**/data/logs/
+
 # Genealogy app - generated project directories
 demo_project/
 my_test_project/

@@ -55,6 +55,18 @@ async function runValidation() {
     const res = await fetch('/api/validate', { method: 'POST' });
     const data = await res.json();
     if (data.error) throw new Error(data.error);
+    const allResults = data.results || [];
+    const errorCount = allResults.filter(function(r) { return r.type === 'error'; }).length;
+    const warningCount = allResults.filter(function(r) { return r.type === 'warning'; }).length;
+    if (window.GenTelemetry) {
+      window.GenTelemetry.track('validation_run', {
+        route: '/validation',
+        type: 'validate',
+        ok: errorCount === 0,
+        payload: { errors: errorCount, warnings: warningCount },
+      });
+      window.GenTelemetry.flush();
+    }
     let html = '<div class="card" style="margin-top: var(--sa-space-md);">';
     if (data.results && data.results.length > 0) {
       // ValidationResult.type is 'error' | 'warning' | 'info' (level is a
@@ -84,6 +96,15 @@ async function runValidation() {
     html += '</div>';
     results.innerHTML = html;
   } catch (err) {
+    if (window.GenTelemetry) {
+      window.GenTelemetry.track('validation_run', {
+        route: '/validation',
+        type: 'validate',
+        ok: false,
+        payload: { errors: 1, warnings: 0 },
+      });
+      window.GenTelemetry.flush();
+    }
     results.innerHTML = '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i> 校验失败: ' + esc(err.message) + '</div>';
   } finally {
     btn.disabled = false;

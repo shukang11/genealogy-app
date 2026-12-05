@@ -11,6 +11,17 @@ const stateEl = document.getElementById('editor-state');
 const EDIT_ID = stateEl ? (stateEl.getAttribute('data-edit-id') || null) : null;
 const CURRENT_PERSON_ID = EDIT_ID;
 
+// UI 遥测：只报事件名与结构化字段，不读表单文本。
+const FORM_OPENED_AT = Date.now();
+let relationFlowStarted = false;
+function trackTelemetry(action, options) {
+  try {
+    if (window.GenTelemetry) window.GenTelemetry.track(action, options);
+  } catch (_err) {
+    // 遥测失败不影响表单
+  }
+}
+
 async function loadGenerationsForForm() {
   try {
     const res = await fetch('/api/generations');
@@ -121,6 +132,13 @@ function deriveGenerationFromCounterpart() {
   const id = personMap.get(text);
   const relType = document.getElementById('rel-type').value;
   if (!id || !relType) return;
+  if (!relationFlowStarted) {
+    relationFlowStarted = true;
+    trackTelemetry('relation_flow_start', {
+      target: { kind: 'person', id: id },
+      payload: { relationType: relType },
+    });
+  }
   const counterpartGen = personGenMap.get(id);
   if (counterpartGen === undefined) return;
   let derived = counterpartGen;
@@ -248,6 +266,13 @@ async function submitForm() {
     if (!confirm('未登记关系，将标记为孤儿记录，确认继续？')) return;
   }
 
+  trackTelemetry('form.submit', {
+    route: '/editor',
+    target: counterpartId ? { kind: 'person', id: counterpartId } : undefined,
+    payload: { generation: genNum, relationType: relTypeEl.value || undefined },
+    durationMs: Date.now() - FORM_OPENED_AT,
+  });
+
   submitting = true;
   const btn = document.getElementById('submit-btn');
   btn.disabled = true;
@@ -374,6 +399,12 @@ async function submitEdit() {
   const gender = genderEl.value;
   if (!gender) { showError('请选择性别'); return; }
 
+  trackTelemetry('form.submit', {
+    route: '/editor',
+    target: { kind: 'person', id: EDIT_ID },
+    durationMs: Date.now() - FORM_OPENED_AT,
+  });
+
   submitting = true;
   const btn = document.getElementById('submit-btn');
   btn.disabled = true;
@@ -408,6 +439,7 @@ async function submitEdit() {
 }
 
 function resetForm() {
+  trackTelemetry('form.cancel', { route: '/editor' });
   // 新增模式：清空整张表单（含关系与照片），回到初始状态
   clearForm();
   const nameEl = document.getElementById('add-name');
@@ -420,6 +452,10 @@ function resetForm() {
 
 // 编辑模式取消：返回该族人详情页
 function cancelEdit() {
+  trackTelemetry('form.cancel', {
+    route: '/editor',
+    target: EDIT_ID ? { kind: 'person', id: EDIT_ID } : undefined,
+  });
   if (EDIT_ID) {
     window.location.href = '/person/' + encodeURIComponent(EDIT_ID);
   } else {
@@ -577,8 +613,13 @@ async function executeDelete() {
 }
 
 if (EDIT_ID) {
+  trackTelemetry('form.open', {
+    route: '/editor',
+    target: { kind: 'person', id: EDIT_ID },
+  });
   initEditMode();
 } else {
+  trackTelemetry('form.open', { route: '/editor' });
   loadGenerationsForForm();
   loadPersonsForDatalist();
 }

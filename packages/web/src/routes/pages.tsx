@@ -15,6 +15,7 @@ import GenerateOutputPage from "../pages/GenerateOutputPage";
 import SettingsPage from "../pages/SettingsPage";
 import AboutPage from "../pages/AboutPage";
 import InitPage from "../pages/InitPage";
+import ActivityPage from "../pages/ActivityPage";
 
 export function registerPageRoutes(app: Hono): void {
   app.get("/", (c) => {
@@ -58,6 +59,17 @@ export function registerPageRoutes(app: Hono): void {
 
   app.get("/about", (c) => {
     return c.html(<AboutPage />);
+  });
+
+  app.get("/activity", (c) => {
+    return c.html(
+      <ActivityPage
+        session={c.req.query("session") || undefined}
+        type={c.req.query("type") || undefined}
+        action={c.req.query("action") || undefined}
+        date={c.req.query("date") || undefined}
+      />,
+    );
   });
 
   app.get("/init", (c) => {

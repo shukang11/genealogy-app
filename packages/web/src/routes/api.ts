@@ -5,7 +5,7 @@
  * write goes through core (Project / family-edit / ResourceManager), so
  * there are no readFileSync/writeFileSync/cpSync/rmSync calls here.
  */
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 import {
   Project,
   HtmlOutputPlugin,
@@ -23,18 +23,314 @@ import {
   removeRelation,
   updatePerson,
 } from "@genealogy/core";
-import type { Relationship } from "@genealogy/core";
+import type { Family, Relationship } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 import { join, resolve, sep } from "node:path";
+import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { getProjectPath, setProjectPath } from "../lib/state";
 import { zipFiles } from "../lib/zip";
+import {
+  appendJournalEvent,
+  computeJournalStats,
+  queryJournal,
+  readJournalEvents,
+  resolveSession,
+  type JournalEvent,
+  type JournalEventType,
+  type JournalTarget,
+} from "../lib/journal";
 
 /** Get the active project path or throw (→ onError 500). */
 function projectPath(): string {
   const p = getProjectPath();
   if (!p) throw new Error("No project loaded");
   return p;
+}
+
+// ─── 操作日志（旁路，写失败不影响业务） ────────────────────────────────────
+
+interface RequestContext {
+  session: string;
+  isNew: boolean;
+  requestId: string;
+}
+
+/** 解析会话（头优先、Cookie 次之、缺失则新建），并把会话回写响应头。 */
+function ensureSession(c: Context): RequestContext {
+  const { session, isNew } = resolveSession(
+    c.req.header("x-gen-session"),
+    c.req.header("cookie"),
+  );
+  const requestId = c.req.header("x-request-id")?.trim() || randomUUID();
+  c.header("X-Gen-Session", session);
+  if (isNew) {
+    c.header(
+      "Set-Cookie",
+      `gen_session=${encodeURIComponent(session)}; Path=/; Max-Age=31536000; SameSite=Lax`,
+    );
+  }
+  return { session, isNew, requestId };
+}
+
+interface MutationRecord {
+  action: string;
+  target?: JournalTarget;
+  payload?: Record<string, unknown>;
+  before?: unknown;
+  after?: unknown;
+  durationMs: number;
+  ok: boolean;
+  error?: string | null;
+}
+
+/** 追加一条 mutation 事件；任何异常都吞掉，绝不改变业务响应。 */
+function recordMutation(c: Context, ctx: RequestContext, record: MutationRecord): void {
+  const project = getProjectPath();
+  if (!project) return;
+  try {
+    appendJournalEvent(project, {
+      v: 1,
+      id: randomUUID(),
+      ts: new Date().toISOString(),
+      session: ctx.session,
+      actor: "human",
+      type: "mutation",
+      action: record.action,
+      route: new URL(c.req.url).pathname,
+      target: record.target,
+      payload: record.payload,
+      before: record.before ?? null,
+      after: record.after ?? null,
+      durationMs: Math.max(0, Math.round(record.durationMs)),
+      ok: record.ok,
+      error: record.error ?? null,
+      requestId: ctx.requestId,
+    });
+  } catch (err) {
+    console.warn(
+      `[journal] 记录失败（忽略）: ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+/** `family.ts` 的数据模型人（不是渲染层的 types.Person）。 */
+type FamilyPerson = Family["g"][number]["p"][number];
+
+function findPersonInFamily(family: Family, id: string): { generation: number; person: FamilyPerson } | null {
+  for (const gen of family.g) {
+    const person = gen.p.find((p) => p.id === id);
+    if (person) return { generation: gen.n, person };
+  }
+  return null;
+}
+
+interface PersonSnapshot {
+  id: string;
+  name: string;
+  sex: string;
+  generation: number;
+  rank?: string;
+  zi?: string;
+  born?: string;
+  died?: string;
+  note?: string;
+  photo?: string;
+  marriedTo?: string;
+}
+
+/** 只取这个人的相关字段，不把整份 family.toml 写进日志。 */
+function personSnapshot(family: Family, id: string): PersonSnapshot | null {
+  const hit = findPersonInFamily(family, id);
+  if (!hit) return null;
+  const p = hit.person;
+  const snapshot: PersonSnapshot = {
+    id: p.id,
+    name: p.name,
+    sex: p.sex,
+    generation: hit.generation,
+  };
+  if (p.rank !== undefined) snapshot.rank = p.rank;
+  if (p.zi !== undefined) snapshot.zi = p.zi;
+  if (p.born !== undefined) snapshot.born = p.born;
+  if (p.died !== undefined) snapshot.died = p.died;
+  if (p.note !== undefined) snapshot.note = p.note;
+  if (p.photo !== undefined) snapshot.photo = p.photo;
+  const marriedTo = family.g.find((g) => g.n === hit.generation)?.o?.[id];
+  if (marriedTo !== undefined) snapshot.marriedTo = marriedTo;
+  return snapshot;
+}
+
+/** 字段名层面的 diff（不记录输入文本）。 */
+function changedFields(before: PersonSnapshot | null, after: PersonSnapshot | null): string[] {
+  if (!before || !after) return [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  const changed: string[] = [];
+  for (const key of keys) {
+    const a = (before as unknown as Record<string, unknown>)[key];
+    const b = (after as unknown as Record<string, unknown>)[key];
+    if (JSON.stringify(a) !== JSON.stringify(b)) changed.push(key);
+  }
+  return changed;
+}
+
+/** 引用某人的关系条数（删人时给日志一个影响面）。 */
+function countFamilyRelations(family: Family, id: string): number {
+  let count = 0;
+  for (const gen of family.g) {
+    for (const row of gen.m ?? []) if (row.includes(id)) count++;
+    for (const kids of Object.values(gen.c ?? {})) if (kids.includes(id)) count++;
+    for (const kids of Object.values(gen.a ?? {})) if (kids.includes(id)) count++;
+    if (gen.o?.[id] !== undefined) count++;
+  }
+  return count;
+}
+
+function descriptorId(type: string, parts: Array<string | undefined>): string {
+  return [type, ...parts.filter(Boolean)].join(":");
+}
+
+type RelationBody = {
+  type: string;
+  parent?: string;
+  child?: string;
+  person1?: string;
+  person2?: string;
+};
+
+/** 关系的最小结构化描述：只放关系类型与两端 id。 */
+function relationDescriptor(type: string, body: RelationBody): Record<string, unknown> {
+  if (type === "parent_child") {
+    return { type, parent: body.parent ?? body.person1, child: body.child ?? body.person2 };
+  }
+  if (type === "spouse") {
+    return { type, husband: body.person1, wife: body.person2 };
+  }
+  if (type === "adoption") {
+    return { type, adopter: body.parent ?? body.person1, child: body.child ?? body.person2 };
+  }
+  return { type };
+}
+
+function relationGeneration(family: Family, type: string, body: RelationBody): number | undefined {
+  const anchor =
+    type === "parent_child" || type === "adoption"
+      ? (body.parent ?? body.person1)
+      : body.person1;
+  return anchor ? findPersonInFamily(family, anchor)?.generation : undefined;
+}
+
+// ─── UI 遥测（只收结构化字段，不收输入文本） ──────────────────────────────
+
+const TELEMETRY_ACTIONS = new Set([
+  "page.view",
+  "form.open",
+  "form.submit",
+  "form.cancel",
+  "search",
+  "filter",
+  "relation_flow_start",
+  "validation_run",
+]);
+const TELEMETRY_TYPES = new Set<JournalEventType>(["ui", "validate", "export"]);
+const TELEMETRY_PAYLOAD_KEYS = new Set([
+  "generation",
+  "fieldCount",
+  "resultCount",
+  "errors",
+  "warnings",
+  "direction",
+  "relationType",
+  "stepCount",
+]);
+
+function sanitizeTarget(input: unknown): JournalTarget | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const raw = input as Record<string, unknown>;
+  const target: JournalTarget = {};
+  if (raw.kind === "person" || raw.kind === "relation" || raw.kind === "project") {
+    target.kind = raw.kind;
+  }
+  if (typeof raw.id === "string" && raw.id.trim() !== "" && raw.id.length <= 120) {
+    target.id = raw.id.trim();
+  }
+  if (typeof raw.name === "string" && raw.name.trim() !== "" && raw.name.length <= 120) {
+    target.name = raw.name.trim();
+  }
+  if (
+    typeof raw.generation === "number" &&
+    Number.isInteger(raw.generation) &&
+    raw.generation >= 1 &&
+    raw.generation <= 99
+  ) {
+    target.generation = raw.generation;
+  }
+  return Object.keys(target).length > 0 ? target : undefined;
+}
+
+function sanitizePayload(input: unknown): Record<string, unknown> | undefined {
+  if (!input || typeof input !== "object") return undefined;
+  const payload: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(input as Record<string, unknown>)) {
+    if (!TELEMETRY_PAYLOAD_KEYS.has(key)) continue;
+    if (typeof value === "number" && Number.isFinite(value)) payload[key] = value;
+    else if (typeof value === "boolean") payload[key] = value;
+    else if (
+      typeof value === "string" &&
+      value.length <= 40 &&
+      (key === "direction" || key === "relationType")
+    ) {
+      payload[key] = value;
+    }
+  }
+  return Object.keys(payload).length > 0 ? payload : undefined;
+}
+
+/** 路由只留 pathname：查询串里可能有用户输入，不进日志。 */
+function sanitizeRoute(input: unknown): string | undefined {
+  if (typeof input !== "string") return undefined;
+  const q = input.indexOf("?");
+  const path = (q >= 0 ? input.slice(0, q) : input).trim();
+  if (!path.startsWith("/") || path.length > 200) return undefined;
+  return path;
+}
+
+function sanitizeTelemetryEvent(raw: unknown, ctx: RequestContext): JournalEvent | null {
+  if (!raw || typeof raw !== "object") return null;
+  const input = raw as Record<string, unknown>;
+  const action = typeof input.action === "string" ? input.action : "";
+  if (!TELEMETRY_ACTIONS.has(action)) return null;
+  const type =
+    typeof input.type === "string" && TELEMETRY_TYPES.has(input.type as JournalEventType)
+      ? (input.type as JournalEventType)
+      : "ui";
+  let ts = new Date().toISOString();
+  if (typeof input.ts === "string") {
+    const parsed = new Date(input.ts);
+    if (!Number.isNaN(parsed.getTime()) && parsed.getTime() <= Date.now() + 5 * 60 * 1000) {
+      ts = parsed.toISOString();
+    }
+  }
+  const durationMs =
+    typeof input.durationMs === "number" && Number.isFinite(input.durationMs)
+      ? Math.min(Math.max(0, Math.round(input.durationMs)), 60 * 60 * 1000)
+      : undefined;
+  return {
+    v: 1,
+    id: randomUUID(),
+    ts,
+    session: ctx.session,
+    actor: "human",
+    type,
+    action,
+    route: sanitizeRoute(input.route),
+    target: sanitizeTarget(input.target),
+    payload: sanitizePayload(input.payload),
+    durationMs,
+    ok: input.ok !== false,
+    error: null,
+    requestId: ctx.requestId,
+  };
 }
 
 /** Load a fresh Project instance (parses + validates from disk). */
@@ -432,6 +728,8 @@ export function registerApiRoutes(app: Hono): void {
   // UI 早已只调用下面的增删人 / 增删关系接口，保留 501 只会留一个用户可达的死入口。
   app.post("/api/editor/add", async (c) => {
     const p = projectPath();
+    const ctx = ensureSession(c);
+    const started = performance.now();
     const body = await c.req.json<{
       generation: number;
       name: string;
@@ -452,6 +750,16 @@ export function registerApiRoutes(app: Hono): void {
       married_to?: string;
     }>();
     if (!body?.name || typeof body.name !== "string") {
+      recordMutation(c, ctx, {
+        action: "person.add",
+        target: { kind: "person", generation: body?.generation },
+        payload: { generation: body?.generation },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: "Missing person name",
+      });
       return c.json({ error: "Missing person name" }, 400);
     }
     const sex: "m" | "f" =
@@ -460,6 +768,15 @@ export function registerApiRoutes(app: Hono): void {
         : body.gender === "female" || body.gender === "女"
           ? "f"
           : "m";
+    const fieldCount = [
+      body.rank ?? body.birth_order_text,
+      body.zi ?? body.courtesy_name,
+      body.born ?? body.birth_text,
+      body.died ?? body.death_text,
+      body.note ?? body.story,
+      body.photo ?? body.photos?.[0],
+      body.married_to,
+    ].filter((v) => typeof v === "string" && v.trim() !== "").length;
     try {
       const { family, id } = addPerson(loadFamily(p), {
         gen: body.generation,
@@ -475,9 +792,29 @@ export function registerApiRoutes(app: Hono): void {
         marriedTo: body.married_to,
       });
       writeFamily(family, join(p, "family.toml"));
+      recordMutation(c, ctx, {
+        action: "person.add",
+        target: { kind: "person", id, name: body.name.trim(), generation: body.generation },
+        payload: { generation: body.generation, fieldCount },
+        before: null,
+        after: personSnapshot(family, id),
+        durationMs: performance.now() - started,
+        ok: true,
+      });
       return c.json({ success: true, id });
     } catch (err) {
-      return c.json({ error: err instanceof Error ? err.message : "写入失败" }, 400);
+      const message = err instanceof Error ? err.message : "写入失败";
+      recordMutation(c, ctx, {
+        action: "person.add",
+        target: { kind: "person", name: body.name.trim(), generation: body.generation },
+        payload: { generation: body.generation, fieldCount },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: message,
+      });
+      return c.json({ error: message }, 400);
     }
   });
   // ─── GET /api/persons/:id/delete-info ────────────────────────────────────
@@ -555,6 +892,8 @@ export function registerApiRoutes(app: Hono): void {
   // ─── PUT /api/persons/:id ────────────────────────────────────────────────
   app.put("/api/persons/:id", async (c) => {
     const p = projectPath();
+    const ctx = ensureSession(c);
+    const started = performance.now();
     const personId = c.req.param("id");
     // 兼容旧表单字段名：courtesy_name→zi、birth_order_text→rank、story→note、*_text→born/died
     const body = await c.req.json<{
@@ -584,6 +923,7 @@ export function registerApiRoutes(app: Hono): void {
             : "m";
     try {
       const family = loadFamily(p);
+      const before = personSnapshot(family, personId);
       const next = updatePerson(family, personId, {
         name: body.name,
         sex,
@@ -596,9 +936,38 @@ export function registerApiRoutes(app: Hono): void {
         marriedTo: body.married_to,
       });
       writeFamily(next, join(p, "family.toml"));
+      const after = personSnapshot(next, personId);
+      const changed = changedFields(before, after);
+      recordMutation(c, ctx, {
+        action: "person.update",
+        target: {
+          kind: "person",
+          id: personId,
+          name: after?.name ?? before?.name,
+          generation: after?.generation ?? before?.generation,
+        },
+        payload: {
+          generation: after?.generation ?? before?.generation,
+          changed,
+          fieldCount: changed.length,
+        },
+        before,
+        after,
+        durationMs: performance.now() - started,
+        ok: true,
+      });
       return c.json({ success: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "写入失败";
+      recordMutation(c, ctx, {
+        action: "person.update",
+        target: { kind: "person", id: personId },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: message,
+      });
       if (message.includes("找不到")) return c.json({ error: "Person not found" }, 404);
       return c.json({ error: message }, 400);
     }
@@ -607,28 +976,60 @@ export function registerApiRoutes(app: Hono): void {
   // ─── DELETE /api/persons/:id ─────────────────────────────────────────────
   app.delete("/api/persons/:id", async (c) => {
     const p = projectPath();
+    const ctx = ensureSession(c);
+    const started = performance.now();
     const personId = c.req.param("id");
     if (c.req.header("X-Confirm-Delete") !== "true") {
+      recordMutation(c, ctx, {
+        action: "person.delete",
+        target: { kind: "person", id: personId },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: "Confirmation header required",
+      });
       return c.json({ error: "Confirmation header required" }, 400);
     }
     const family = loadFamily(p);
-    if (!family.g.some((g) => g.p.some((pp) => pp.id === personId))) {
+    const before = personSnapshot(family, personId);
+    if (!before) {
+      recordMutation(c, ctx, {
+        action: "person.delete",
+        target: { kind: "person", id: personId },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: "Person not found",
+      });
       return c.json({ error: "Person not found" }, 404);
     }
+    const relationsRemoved = countFamilyRelations(family, personId);
     // 删人 + 连带清引用（婚配位、子女、出嗣、外嫁）走 family-edit 的纯函数
     writeFamily(removePerson(family, personId), join(p, "family.toml"));
+    recordMutation(c, ctx, {
+      action: "person.delete",
+      target: {
+        kind: "person",
+        id: before.id,
+        name: before.name,
+        generation: before.generation,
+      },
+      payload: { generation: before.generation, relationCount: relationsRemoved },
+      before,
+      after: null,
+      durationMs: performance.now() - started,
+      ok: true,
+    });
     return c.json({ success: true });
   });
   // ─── POST /api/editor/relation ───────────────────────────────────────────
   app.post("/api/editor/relation", async (c) => {
     const p = projectPath();
-    const body = await c.req.json<{
-      type: string;
-      parent?: string;
-      child?: string;
-      person1?: string;
-      person2?: string;
-    }>();
+    const ctx = ensureSession(c);
+    const started = performance.now();
+    const body = await c.req.json<RelationBody>();
     try {
       const family = loadFamily(p);
       // 旧客户端把亲子两端也发成 person1/person2；两种字段名都收，避免静默 undefined。
@@ -642,11 +1043,46 @@ export function registerApiRoutes(app: Hono): void {
             : body.type === "adoption"
               ? addRelation(family, { type: "adoption", adopter: parentId!, child: childId! })
               : null;
-      if (!next) return c.json({ error: "Unsupported relationship type" }, 400);
+      if (!next) {
+        recordMutation(c, ctx, {
+          action: "relation.add",
+          target: { kind: "relation", id: descriptorId(body.type || "unknown", []) },
+          payload: { relationType: body.type },
+          before: null,
+          after: null,
+          durationMs: performance.now() - started,
+          ok: false,
+          error: "Unsupported relationship type",
+        });
+        return c.json({ error: "Unsupported relationship type" }, 400);
+      }
       writeFamily(next, join(p, "family.toml"));
+      recordMutation(c, ctx, {
+        action: "relation.add",
+        target: {
+          kind: "relation",
+          id: descriptorId(body.type, [parentId ?? body.person1, childId ?? body.person2]),
+          generation: relationGeneration(family, body.type, body),
+        },
+        payload: { relationType: body.type, generation: relationGeneration(family, body.type, body) },
+        before: null,
+        after: relationDescriptor(body.type, body),
+        durationMs: performance.now() - started,
+        ok: true,
+      });
       return c.json({ success: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "写入失败";
+      recordMutation(c, ctx, {
+        action: "relation.add",
+        target: { kind: "relation", id: descriptorId(body?.type ?? "unknown", []) },
+        payload: { relationType: body?.type },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: message,
+      });
       if (message.includes("已存在")) return c.json({ error: message }, 409);
       return c.json({ error: message }, 400);
     }
@@ -655,13 +1091,9 @@ export function registerApiRoutes(app: Hono): void {
   // ─── DELETE /api/editor/relation ─────────────────────────────────────────
   app.delete("/api/editor/relation", async (c) => {
     const p = projectPath();
-    const body = await c.req.json<{
-      type: string;
-      parent?: string;
-      child?: string;
-      person1?: string;
-      person2?: string;
-    }>();
+    const ctx = ensureSession(c);
+    const started = performance.now();
+    const body = await c.req.json<RelationBody>();
     try {
       const family = loadFamily(p);
       const next =
@@ -670,11 +1102,47 @@ export function registerApiRoutes(app: Hono): void {
           : body.type === "spouse"
             ? removeRelation(family, { type: "spouse", husband: body.person1!, wife: body.person2! })
             : null;
-      if (!next) return c.json({ error: "Unsupported relationship type" }, 400);
+      if (!next) {
+        recordMutation(c, ctx, {
+          action: "relation.remove",
+          target: { kind: "relation", id: descriptorId(body.type || "unknown", []) },
+          payload: { relationType: body.type },
+          before: null,
+          after: null,
+          durationMs: performance.now() - started,
+          ok: false,
+          error: "Unsupported relationship type",
+        });
+        return c.json({ error: "Unsupported relationship type" }, 400);
+      }
       writeFamily(next, join(p, "family.toml"));
+      const descriptor = relationDescriptor(body.type, body);
+      recordMutation(c, ctx, {
+        action: "relation.remove",
+        target: {
+          kind: "relation",
+          id: descriptorId(body.type, [body.parent ?? body.person1, body.child ?? body.person2]),
+          generation: relationGeneration(family, body.type, body),
+        },
+        payload: { relationType: body.type },
+        before: descriptor,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: true,
+      });
       return c.json({ success: true, removed: 1 });
     } catch (err) {
       const message = err instanceof Error ? err.message : "删除失败";
+      recordMutation(c, ctx, {
+        action: "relation.remove",
+        target: { kind: "relation", id: descriptorId(body?.type ?? "unknown", []) },
+        payload: { relationType: body?.type },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: message,
+      });
       if (message.includes("不存在")) return c.json({ error: "关系未找到" }, 404);
       return c.json({ error: message }, 400);
     }
@@ -727,5 +1195,66 @@ export function registerApiRoutes(app: Hono): void {
     const removed = new ResourceManager(p).removeResource(name);
     if (!removed) return c.json({ error: "Resource not found" }, 404);
     return c.json({ success: true });
+  });
+
+  // ─── POST /api/telemetry ──────────────────────────────────────────────────
+  // UI 侧批量上报（page.view / form.* / search / filter / validation_run）。
+  // 只保留结构化字段；搜索词等用户输入在服务端落盘前就被丢掉。
+  app.post("/api/telemetry", async (c) => {
+    const ctx = ensureSession(c);
+    const project = getProjectPath();
+    const body = await c.req.json<unknown>().catch(() => null);
+    const rawEvents = Array.isArray(body)
+      ? body
+      : body && typeof body === "object" && Array.isArray((body as { events?: unknown[] }).events)
+        ? (body as { events: unknown[] }).events
+        : [];
+    const events = rawEvents
+      .slice(0, 100)
+      .map((raw) => sanitizeTelemetryEvent(raw, ctx))
+      .filter((event): event is JournalEvent => event !== null);
+    let recorded = 0;
+    if (project) {
+      for (const event of events) {
+        if (appendJournalEvent(project, event)) recorded++;
+      }
+    }
+    return c.json({ recorded, session: ctx.session });
+  });
+
+  // ─── GET /api/journal ─────────────────────────────────────────────────────
+  app.get("/api/journal", (c) => {
+    ensureSession(c);
+    const project = getProjectPath();
+    if (!project) return c.json({ total: 0, limit: 100, offset: 0, events: [] });
+    const limit = Number.parseInt(c.req.query("limit") ?? "", 10);
+    const offset = Number.parseInt(c.req.query("offset") ?? "", 10);
+    return c.json(
+      queryJournal(readJournalEvents(project), {
+        session: c.req.query("session") || undefined,
+        type: c.req.query("type") || undefined,
+        action: c.req.query("action") || undefined,
+        date: c.req.query("date") || undefined,
+        limit: Number.isNaN(limit) ? undefined : limit,
+        offset: Number.isNaN(offset) ? undefined : offset,
+      }),
+    );
+  });
+
+  // ─── GET /api/journal/sessions ────────────────────────────────────────────
+  app.get("/api/journal/sessions", (c) => {
+    ensureSession(c);
+    const project = getProjectPath();
+    if (!project) return c.json({ sessions: [] });
+    const stats = computeJournalStats(readJournalEvents(project));
+    return c.json({ sessions: stats.sessions });
+  });
+
+  // ─── GET /api/journal/stats ───────────────────────────────────────────────
+  app.get("/api/journal/stats", (c) => {
+    ensureSession(c);
+    const project = getProjectPath();
+    if (!project) return c.json(computeJournalStats([]));
+    return c.json(computeJournalStats(readJournalEvents(project)));
   });
 }
