@@ -38,6 +38,8 @@ for each plugin: plugin.generate(templateData, { outputDir })
 
 `templateName` 支持 `"default"`（映射到 `modern`）与 `"generation"`，经 CLI `-t, --template` 传入。
 
+**世系图的摆放不变量：一个人一个节点。** 关系是事实（一个人可同时有生父与多个嗣父），摆放边只有一条：由 `union-derive` 派生，每个孩子一条 `parent_child`（生父优先，无生父时用第一条继养）。出嗣与兼祧用 `adoption_out` 表达，在节点/人物页上打标（「出嗣 X」「兼祧 A、B」），**不得靠重复画节点表达**。只有继养、无生父母记录的人落位到嗣父。若将来需要「按房支看继承」，那是独立视图（房支图），不得改动世系图的这一不变量。
+
 ### Web 预览层
 
 `packages/web/src/` 提供本地预览服务器：

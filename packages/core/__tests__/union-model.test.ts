@@ -220,6 +220,42 @@ describe("deriveRelationships（自建样例项目）", () => {
     expect(yuyin.length).toBe(2);
     expect(new Set(yuyin.map((r) => (r as { adoptive_parent: string }).adoptive_parent)).size).toBe(2);
   });
+
+  test("每个孩子只有一条落位边（世系图不会重复画人）", async () => {
+    const { deriveRelationships } = await import("../src/union-derive");
+    const data = parseProject("fixtures/sample-project");
+    const { relationships } = deriveRelationships(data.generations);
+
+    const parentsByChild = new Map<string, string[]>();
+    for (const r of relationships) {
+      if (r.type !== "parent_child") continue;
+      const list = parentsByChild.get(r.child!) ?? [];
+      list.push(r.parent);
+      parentsByChild.set(r.child!, list);
+    }
+
+    const duplicated = [...parentsByChild].filter(([, parents]) => parents.length > 1);
+    expect(duplicated).toEqual([]);
+
+    // 喵入配氏不要求父边（她们在本谱无父母）；其余非始祖世的人必须恰好一条
+    const marriedIn = new Set<string>();
+    for (const gen of data.generations) {
+      for (const u of gen.unions ?? []) {
+        if ((u.kind ?? "marriage") === "married_out") {
+          if (u.husband) marriedIn.add(u.husband);
+        } else if (u.wife) {
+          marriedIn.add(u.wife);
+        }
+      }
+    }
+    for (const gen of data.generations) {
+      if (gen.number === 1) continue;
+      for (const p of gen.persons) {
+        if (marriedIn.has(p.id)) continue;
+        expect(parentsByChild.has(p.id)).toBe(true);
+      }
+    }
+  });
 });
 
 describe("parseProject 读取 unions / child_links", () => {
