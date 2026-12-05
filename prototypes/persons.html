@@ -220,6 +220,11 @@
       color: var(--sa-border-dark);
     }
 
+    .search-bar:focus-within {
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
+    }
+
 
     .add-btn {
       padding: 0.5rem 1rem;
@@ -439,11 +444,12 @@
 .pagination {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  margin-top: 1rem;
-  font-size: 0.8rem;
-  color: var(--sa-text-secondary);
+  gap: var(--sa-space-sm);
+  margin-top: var(--sa-space-md);
+}
+.pagination .page-info {
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-muted);
 }
 
 .pagination .page-btn {
@@ -548,13 +554,13 @@
 
       <nav>
         <a href="dashboard.html">
-          <i class="fa-solid fa-compass"></i> 总览
+          <i class="fa-regular fa-compass"></i> 总览
         </a>
         <a href="generation-mgr.html">
-          <i class="fa-solid fa-layer-group"></i> 世代管理
+          <i class="fa-regular fa-object-group"></i> 世代管理
         </a>
         <a href="persons.html" class="active">
-          <i class="fa-solid fa-users"></i> 族人
+          <i class="fa-regular fa-address-book"></i> 族人
         </a>
         <a href="family-tree.html">
           <i class="fa-solid fa-sitemap"></i> 世系图
@@ -563,10 +569,10 @@
         <div class="sidebar-section">
           <div class="label">工具</div>
           <a href="validation.html">
-            <i class="fa-solid fa-circle-check"></i> 校验
+            <i class="fa-regular fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-export"></i> 生成输出
+            <i class="fa-regular fa-file-lines"></i> 生成输出
           </a>
         </div>
       </nav>
@@ -576,7 +582,7 @@
           <i class="fa-solid fa-gear"></i> 设置
         </a>
         <a href="about.html">
-          <i class="fa-solid fa-circle-info"></i> 关于
+          <i class="fa-regular fa-circle-question"></i> 关于
         </a>
       </div>
     </aside>
@@ -588,7 +594,6 @@
           <h2>族人</h2>
           <div class="meta">
             <span>收录 <span class="num-em" id="personCount">127</span> 人 · 凡 <span class="num-em">11</span> 世</span>
-            <span class="tag">张氏</span>
           </div>
         </div>
         <div class="page-header-right">
@@ -681,11 +686,14 @@
         +'</td></tr>';
     }
     var pagi=document.getElementById("pagination");
-    if(tp<=1){pagi.innerHTML="";return;}
-    var html='<span style="font-size:0.75rem;color:#a0938a;">第 '+curPage+' / '+tp+' 页</span>';
+    var prevDis = curPage<=1 ? " disabled" : "";
+    var nextDis = curPage>=tp ? " disabled" : "";
+    var html='<button type="button" class="sa-btn sa-btn--sm"'+prevDis+' onclick="if(curPage>1){curPage--;render();}return false;"><i class="fa-solid fa-chevron-left"></i> 上一页</button>';
+    html+='<span class="page-info">第 '+curPage+' / '+tp+' 页</span>';
     for(var j=1;j<=tp;j++){
       html+='<a href="#" class="page-btn'+(j===curPage?" active":"")+'" onclick="curPage='+j+';render();return false;">'+j+'</a>';
     }
+    html+='<button type="button" class="sa-btn sa-btn--sm"'+nextDis+' onclick="if(curPage<'+tp+'){curPage++;render();}return false;">下一页 <i class="fa-solid fa-chevron-right"></i></button>';
     pagi.innerHTML=html;
     document.getElementById("personCount").textContent=f.length;
   }

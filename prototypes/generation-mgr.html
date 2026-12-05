@@ -212,7 +212,15 @@
       transition: border-color 0.15s;
     }
 
-    .modal-box .form-group input:focus { border-color: var(--sa-border-dark); }
+    .modal-box .form-group input:focus {
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
+    }
+
+    .modal-box .form-group input[readonly] {
+      background: var(--sa-border-light);
+      color: var(--sa-text-secondary);
+    }
 
     .modal-box .form-group input.small { width: 120px; }
 
@@ -262,20 +270,20 @@
         <p>续修于丙午年</p>
       </div>
       <nav>
-        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
-        <a href="generation-mgr.html" class="active"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
-        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html" class="active"><i class="fa-regular fa-object-group"></i> 世代管理</a>
+        <a href="persons.html"><i class="fa-regular fa-address-book"></i> 族人</a>
         <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
 
         <div class="sidebar-section">
           <div class="label">工具</div>
-          <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
-          <a href="generate-output.html"><i class="fa-solid fa-file-export"></i> 生成输出</a>
+          <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html"><i class="fa-regular fa-file-lines"></i> 生成输出</a>
         </div>
       </nav>
       <div class="sidebar-footer">
         <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
-        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
+        <a href="about.html"><i class="fa-regular fa-circle-question"></i> 关于</a>
       </div>
     </aside>
 
@@ -313,8 +321,7 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="persons.html?gen=1" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
             </div>
           </div>
 
@@ -330,8 +337,7 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="persons.html?gen=2" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
             </div>
           </div>
 
@@ -347,8 +353,7 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="persons.html?gen=3" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
             </div>
           </div>
 
@@ -364,24 +369,23 @@
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
-              <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
+              <a href="persons.html?gen=4" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
             </div>
           </div>
 
-          <!-- Gen 05 -->
+          <!-- Gen 05：无族人，可删 -->
           <div class="gen-card">
             <div class="gen-num">05</div>
             <div class="gen-info">
               <div class="gen-name">第五世</div>
               <div class="gen-meta">
                 <span class="gen-character">承</span>
-                <span>3 人</span>
-                <span>1 组关系</span>
+                <span>0 人</span>
+                <span>0 组关系</span>
               </div>
             </div>
             <div class="gen-actions">
-              <a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
+              <a href="persons.html?gen=5" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>
               <a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>
             </div>
           </div>
@@ -450,7 +454,7 @@
       { num: 2, name: "第二世", char: "文", persons: 8, rels: 5 },
       { num: 3, name: "第三世", char: "守", persons: 15, rels: 8 },
       { num: 4, name: "第四世", char: "继", persons: 10, rels: 4 },
-      { num: 5, name: "第五世", char: "承", persons: 3, rels: 1 },
+      { num: 5, name: "第五世", char: "承", persons: 0, rels: 0 },
     ];
     var CN = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九", "十", "十一"];
 
@@ -503,7 +507,7 @@
       var card = btn.closest(".gen-card");
       var num = parseInt(card.querySelector(".gen-num").textContent, 10);
       var gen = gens.find(function (g) { return g.num === num; });
-      if (!gen) return false;
+      if (!gen || gen.persons > 0 || gen.num === 1) return false;
       deleteTarget = gen;
       document.getElementById("del-gen-name").textContent = gen.name;
       document.getElementById("del-gen-summary").textContent =
@@ -556,8 +560,10 @@
           +   '</div>'
           + '</div>'
           + '<div class="gen-actions">'
-          +   '<a href="editor.html" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>'
-          +   '<a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>'
+          +   '<a href="persons.html?gen=' + g.num + '" class="sa-btn sa-btn--sm"><i class="fa-solid fa-pen-to-square"></i> 编辑</a>'
+          +   (g.persons === 0 && g.num !== 1
+              ? '<a href="#" class="sa-btn sa-btn--sm sa-btn--danger" onclick="return openDeleteModal(this)"><i class="fa-solid fa-trash-can"></i></a>'
+              : "")
           + '</div>'
           + '</div>';
       }).join("");
@@ -581,10 +587,10 @@
   <div class="modal-overlay" id="add-modal">
     <div class="modal-box">
       <h3>添加世代</h3>
-      <p class="modal-desc">新增一个世代目录（genNN_名称），将在项目根目录创建。</p>
+      <p class="modal-desc">新增一个世代目录（genNN_名称）。世代序号必须连续，系统自动追加为下一世。</p>
       <div class="form-group">
         <label for="add-gen-num">世代序号</label>
-        <input type="number" id="add-gen-num" class="small" min="1" placeholder="如 6">
+        <input type="number" id="add-gen-num" class="small" min="1" readonly>
       </div>
       <div class="form-group">
         <label for="add-gen-name">世代名称</label>

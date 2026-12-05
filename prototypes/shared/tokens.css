@@ -156,7 +156,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--sa-space-xs);
-  padding: var(--sa-space-sm) var(--sa-space-sm);
+  padding: var(--sa-space-xs) var(--sa-space-sm);
   border-radius: var(--sa-radius-sm);
   font-size: var(--sa-text-base);
   color: var(--sa-text);
@@ -168,7 +168,7 @@ body {
   width: 1rem;
   text-align: center;
   color: var(--sa-icon);
-  font-size: 0.75rem;
+  font-size: var(--sa-text-sm);
 }
 
 .sa-nav-item:hover {
@@ -247,8 +247,8 @@ body {
 /* ── 小按钮（列表行内操作） ── */
 .sa-btn--sm {
   min-height: 0;
-  padding: 0.3rem 0.6rem;
-  font-size: 0.7rem;
+  padding: var(--sa-space-4xs) var(--sa-space-xs);
+  font-size: var(--sa-text-xs);
 }
 
 .sa-btn:disabled {
@@ -304,7 +304,7 @@ body {
 .gen-block {
   display: inline-flex;
   align-items: center;
-  padding: 0.3rem 0.7rem;
+  padding: var(--sa-space-4xs) var(--sa-space-sm);
   background: var(--sa-surface);
   border: 1px solid var(--sa-border);
   border-radius: var(--sa-radius-sm);
@@ -319,8 +319,8 @@ body {
 
 .gen-arrow {
   color: var(--sa-border-mid);
-  font-size: 0.7rem;
-  margin: 0 0.25rem;
+  font-size: var(--sa-text-sm);
+  margin: 0 var(--sa-space-4xs);
 }
 
 /* ── 活动列表 ── */
@@ -375,4 +375,4 @@ body {
 }
 .sa-error-banner i { color: var(--sa-danger); margin-top: 0.1rem; }
 .sa-error-banner h4 { margin: 0 0 0.15rem; font-size: var(--sa-text-base); font-weight: 600; color: var(--sa-danger); }
-.sa-error-banner p { margin: 0; font-size: 0.75rem; color: var(--sa-danger-text); }
+.sa-error-banner p { margin: 0; font-size: var(--sa-text-sm); color: var(--sa-danger-text); }

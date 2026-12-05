@@ -47,18 +47,26 @@
       display: block; font-size: 0.8rem; color: var(--sa-text-secondary); margin-bottom: 0.3rem; font-weight: 500;
     }
 
-    .form-group input {
+    .form-group input,
+    .form-group textarea {
       width: 100%; padding: 0.55rem 0.75rem;
       font-family: "Noto Serif SC", "Songti SC", serif; font-size: 0.85rem;
       color: var(--sa-text); background: var(--sa-bg); border: 1px solid var(--sa-border); border-radius: 4px;
       outline: none; transition: border-color 0.15s;
     }
 
-    .form-group input:focus { border-color: var(--sa-border-dark); }
+    .form-group textarea { resize: vertical; min-height: 4.5rem; }
 
-    .form-group input::placeholder { color: var(--sa-border-dark); }
+    .form-group input:focus,
+    .form-group textarea:focus {
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
+    }
 
-    .form-hint { font-size: 0.7rem; color: var(--sa-icon); margin-top: 0.2rem; }
+    .form-group input::placeholder,
+    .form-group textarea::placeholder { color: var(--sa-border-dark); }
+
+    .form-hint { font-size: 0.7rem; color: var(--sa-text-muted); margin: var(--sa-space-sm) 0 var(--sa-space-md); }
 
     .form-row { display: flex; gap: 1rem; }
 
@@ -95,11 +103,10 @@
 
     /* ── States ── */
 
-    .state-start, .state-creating, .state-done, .state-error { display: none; }
+    .state-start, .state-creating, .state-error { display: none; }
 
     .main[data-state="start"]   .state-start   { display: block; }
     .main[data-state="creating"].state-creating { display: block; }
-    .main[data-state="done"]    .state-done    { display: block; }
     .main[data-state="error"]   .state-error   { display: block; }
 
     @keyframes shimmer {
@@ -142,40 +149,24 @@
       <div class="init-card">
 
         <div class="brand">
-          <h1>样例</h1>
-          <p>族谱编辑工作台</p>
-        </div>
-
-        <div class="info-card">
-          <i class="fa-solid fa-circle-info"></i>
-          <div>新建项目将创建一个包含 <code>genealogy.yaml</code> 配置文件和第一世代模板的目录。</div>
+          <h1><i class="fa-regular fa-pen-to-square" style="color: var(--sa-primary);"></i> 样例</h1>
+          <p>家谱管理系统</p>
         </div>
 
         <div class="form-group">
-          <label for="proj-name">项目名称 *</label>
-          <input type="text" id="proj-name" placeholder="如：张氏族谱" value="张氏族谱">
-        </div>
-
-        <div class="form-group">
-          <label for="proj-path">保存路径 *</label>
-          <input type="text" id="proj-path" placeholder="如：~/Documents/zhang-family" value="~/Documents/zhang-family">
-          <div class="form-hint">将在此目录下创建 genealogy.yaml 和 gen01_* 目录</div>
+          <label for="proj-name">项目名称 <span style="color: var(--sa-danger);">*</span></label>
+          <input type="text" id="proj-name" placeholder="如 张氏族谱">
         </div>
 
         <div class="form-group">
           <label for="proj-desc">项目描述</label>
-          <input type="text" id="proj-desc" placeholder="如：张氏家族族谱续修" value="">
+          <textarea id="proj-desc" rows="2" placeholder="可选的项目描述"></textarea>
         </div>
 
-        <div class="form-group">
-          <label for="proj-surname">姓氏</label>
-          <input type="text" id="proj-surname" placeholder="如：张" value="张">
-          <div class="form-hint">用于界面显示"张氏"等称谓</div>
-        </div>
+        <p class="form-hint">创建后将自动生成第 1 世代（gen01），可直接添加始祖。</p>
 
         <div class="btn-row">
-          <a href="dashboard.html" class="sa-btn sa-btn--primary"><i class="fa-solid fa-plus"></i> 创建项目</a>
-          <a href="dashboard.html" class="sa-btn"><i class="fa-solid fa-arrow-left"></i> 取消</a>
+          <a href="dashboard.html" class="sa-btn sa-btn--primary" style="flex:1;"><i class="fa-solid fa-plus"></i> 创建项目</a>
         </div>
       </div>
     </div>
@@ -187,35 +178,6 @@
           <h1>样例</h1>
           <p>正在创建项目…</p>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem 0;">
-          <div class="shimmer" style="height: 1rem; width: 80%;"></div>
-          <div class="shimmer" style="height: 1rem; width: 60%;"></div>
-          <div class="shimmer" style="height: 1rem; width: 90%;"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ═══ Done State ═══ -->
-    <div class="state-done">
-      <div class="init-card">
-        <div class="done-state">
-          <i class="fa-solid fa-circle-check"></i>
-          <h3>项目已创建</h3>
-          <p>张氏族谱 · ~/Documents/zhang-family</p>
-          <div class="template-preview">
-gen01_张氏/<br>
-&nbsp;&nbsp;persons.toml<br>
-genealogy.yaml
-          </div>
-          <div style="margin-top: 1.5rem; display: flex; flex-direction: column; gap: 0.6rem;">
-            <a href="generation-mgr.html" class="sa-btn sa-btn--primary" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
-              <i class="fa-solid fa-layer-group"></i> 添加世代
-            </a>
-            <a href="dashboard.html" class="sa-btn" style="display: flex; align-items: center; justify-content: center; gap: 0.4rem;">
-              <i class="fa-solid fa-compass"></i> 进入总览
-            </a>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -223,18 +185,27 @@ genealogy.yaml
     <div class="state-error">
       <div class="init-card">
         <div class="brand">
-          <h1>样例</h1>
-          <p>创建失败</p>
+          <h1><i class="fa-regular fa-pen-to-square" style="color: var(--sa-primary);"></i> 样例</h1>
+          <p>家谱管理系统</p>
         </div>
         <div class="sa-error-banner">
           <i class="fa-solid fa-circle-exclamation"></i>
           <div>
-            <h4>目录已存在</h4>
-            <p>~/Documents/zhang-family 已存在。请选择其他路径或删除现有目录。</p>
+            <h4>创建失败</h4>
+            <p>项目名称不能为空。</p>
           </div>
         </div>
+        <div class="form-group">
+          <label for="proj-name-e">项目名称 <span style="color: var(--sa-danger);">*</span></label>
+          <input type="text" id="proj-name-e" placeholder="如 张氏族谱">
+        </div>
+        <div class="form-group">
+          <label for="proj-desc-e">项目描述</label>
+          <textarea id="proj-desc-e" rows="2" placeholder="可选的项目描述"></textarea>
+        </div>
+        <p class="form-hint">创建后将自动生成第 1 世代（gen01），可直接添加始祖。</p>
         <div class="btn-row">
-          <a href="#" class="sa-btn" style="flex:1;"><i class="fa-solid fa-arrow-left"></i> 返回</a>
+          <a href="dashboard.html" class="sa-btn sa-btn--primary" style="flex:1;"><i class="fa-solid fa-plus"></i> 创建项目</a>
         </div>
       </div>
     </div>

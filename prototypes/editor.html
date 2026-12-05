@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light" />
   <title>样例 — 编辑</title>
+  <link rel="spec-anchor-spec" href="/docs/topics/data-model/00-index" />
     <link rel="stylesheet" href="shared/tokens.css" />
 <link rel="stylesheet" href="shared/assets/vendor/fontawesome/css/all.min.css">
   <style>
@@ -119,7 +120,10 @@
 
     .form-group textarea { resize: vertical; min-height: 60px; }
 
-    .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: var(--sa-border-dark); }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
+    }
 
     .field-hint { font-size: 0.7rem; color: var(--sa-icon); font-weight: 400; }
 
@@ -146,7 +150,10 @@
       transition: border-color 0.15s;
     }
 
-    .life-group input:focus { border-color: var(--sa-border-dark); }
+    .life-group input:focus {
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
+    }
 
     .date-row { display: flex; gap: 0.4rem; margin-bottom: 0.6rem; }
 
@@ -270,20 +277,20 @@
         <p>续修于丙午年</p>
       </div>
       <nav>
-        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
-        <a href="generation-mgr.html"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
-        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html"><i class="fa-regular fa-object-group"></i> 世代管理</a>
+        <a href="persons.html"><i class="fa-regular fa-address-book"></i> 族人</a>
         <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
 
         <div class="sidebar-section">
           <div class="label">工具</div>
-          <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
-          <a href="generate-output.html"><i class="fa-solid fa-file-export"></i> 生成输出</a>
+          <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html"><i class="fa-regular fa-file-lines"></i> 生成输出</a>
         </div>
       </nav>
       <div class="sidebar-footer">
         <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
-        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
+        <a href="about.html"><i class="fa-regular fa-circle-question"></i> 关于</a>
       </div>
     </aside>
 

@@ -111,16 +111,16 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 | 页面标题 h1 | 各页主标题 | serif | 700 | 1.5rem | 1.4 | 0.02em |
 | 区块标题 h2 | 卡片/区块标题 | serif | 700 | 1.15rem | 1.4 | 0.02em |
 | 统计数字 | stat-number | serif | 700 | 1.75rem | 1.3 | 0（`tnum` 等宽） |
-| 正文 copy | 正文、列表行 | serif | 400 | 0.875–1rem | 1.75 | 0 |
-| 辅助文字 | 说明、时间戳 | serif | 400 | 0.75–0.8rem | 1.6 | 0.01em |
-| 极小标签 | 角标、徽标 | serif | 400 | 0.65–0.7rem | 1.5 | 0.05em |
+| 正文 copy | 正文、列表行 | serif | 400 | `--sa-text-base` 0.875rem，或 `--sa-text-body` 1rem | 1.75 | 0 |
+| 辅助文字 | 说明、时间戳 | serif | 400 | `--sa-text-sm` 0.75rem | 1.6 | 0.01em |
+| 极小标签 | 角标、徽标 | serif | 400 | `--sa-text-xs` 0.65rem | 1.5 | 0.05em |
 | 按钮 button | `.sa-btn` | **sans**（`--sa-font-ui`） | 500 | 0.875rem | 1.4 | 0.01em |
 
 - 主内容必须 serif；排版细节（侧栏小字标签、按钮）可用无衬线（`--sa-font-ui`）。
 - 等宽（`--sa-font-mono`）只用于代码、路径、文件树这类需要字符对齐的内容，不给中文正文用。
 - 标题行高取紧（1.4），正文行高取松（1.75）——松紧对比本身是层级的一部分。
 - 标题字距略松（0.02em），有「印出来」的书卷气；正文不放字距。
-- 字体全部本地加载（移除 Google Fonts），兼容 `file://` 离线使用。
+- 不从网络加载字体。字栈回落到本机宋体（仓库不打包字库文件）；Font Awesome 字库在 `prototypes/shared/assets/vendor/fontawesome/`。兼容 `file://` 离线打开。
 
 ### 3.3 间距（有限档位制造节奏）
 
@@ -130,12 +130,12 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 |------|-----|---------|
 | `--sa-space-4xs` | 0.25rem | 极小间隙 |
 | `--sa-space-2xs` | 0.4rem | generation 方块间距 |
-| `--sa-space-xs` | 0.5–0.6rem | 图标与文字间距 |
+| `--sa-space-xs` | 0.5rem | 图标与文字间距 |
 | `--sa-space-sm` | 0.75rem | 侧栏导航项 padding |
 | `--sa-space-md` | 1rem | 卡片间距、网格 gap |
-| `--sa-space-lg` | 1.25–1.5rem | 卡片内 padding |
+| `--sa-space-lg` | 1.25rem | 卡片内 padding |
 | `--sa-space-xl` | 2rem | 大区块间距 |
-| `--sa-space-2xl` | 2.5–3rem | 主内容区 padding |
+| `--sa-space-2xl` | 2.5rem | 主内容区 padding |
 
 **节奏规则**（先判层级，再取值）：
 
@@ -190,17 +190,18 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 
 ### 4.3 典型组件
 
-- **卡片**：`background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 6px; padding: 1.25rem 1.5rem`。无 box-shadow（浮层例外见 3.4）。数据卡片（stat-card）：数字用 `--sa-primary` + `font-feature-settings: "tnum"`。
+- **卡片**：用 `.sa-card`（底 `--sa-surface`、边 `1px solid var(--sa-border)`、圆角 `--sa-radius`、内边距 `--sa-space-lg`）。无 box-shadow（浮层例外见 3.4）。数据卡片（stat-card）：数字用 `--sa-primary` + `font-feature-settings: "tnum"`。
 - **侧栏导航**：宽 220px，`--sa-surface` 底 + 右侧 `--sa-border` 边线。导航项 `padding: 0.5rem 0.75rem`，icon 用 FA Regular 淡化色（`--sa-icon`）；active = `--sa-border-light` 底 + `--sa-primary` 色 + 字重 600。
-- **世代串接条**：`.gen-block` 0.3rem/0.7rem padding、`--sa-surface` 底、4px 圆角、0.75rem；`.gen-block.active` = `--sa-border-light` 底 + `--sa-border-mid` 边 + 字重 600；`.arrow` 用 `--sa-border-mid`。
+- **世代串接条**：`.gen-block` 内边距 `--sa-space-4xs` `--sa-space-sm`、`--sa-surface` 底、`--sa-radius-sm`、字号 `--sa-text-sm`；`.gen-block.active` = `--sa-border-light` 底 + `--sa-border-mid` 边 + 字重 600；箭头用 `--sa-border-mid`。
 - **活动列表**：每行一条，左侧 6px 圆点，右侧时间戳；分割线 `border-bottom: 1px solid var(--sa-border-light)`。
 
 ### 4.4 图标规则
 
-- Font Awesome 6 Free，本地加载：`assets/vendor/fontawesome/css/all.min.css`（离线可用，兼容 `file://`）。
-- 侧栏图标用 `fa-regular`（空心），统一淡化色（`--sa-icon`）；操作卡片图标用 `fa-regular`，置于 `--sa-border-light` 浅底框中。
-- **避免用 solid 实心图标**（太跳），除非是状态指示（校验通过/失败等）。
-- 图标尺寸：侧栏 0.75rem，操作卡片 1rem。
+- Font Awesome 6 Free，本地加载：`shared/assets/vendor/fontawesome/css/all.min.css`（维护台为 `/assets/vendor/fontawesome/css/all.min.css`）。离线可用，兼容 `file://`。
+- 侧栏与操作卡片的装饰图标用 `fa-regular`（空心），统一淡化色（`--sa-icon`）；操作卡片图标置于 `--sa-border-light` 浅底框中。
+- **避免用 solid 实心图标**（太跳），除非是状态指示（校验通过/失败等），或免费 regular 子集没有该字形。
+- 侧栏字形（与维护台侧栏同一套；无空心字形的保留 solid）：总览 `fa-regular fa-compass`、世代管理 `fa-regular fa-object-group`、族人 `fa-regular fa-address-book`、世系图 `fa-solid fa-sitemap`、校验 `fa-regular fa-circle-check`、生成输出 `fa-regular fa-file-lines`、设置 `fa-solid fa-gear`、关于 `fa-regular fa-circle-question`、品牌 `fa-regular fa-pen-to-square`。
+- 图标尺寸：侧栏 `--sa-text-sm`（0.75rem），操作卡片 `--sa-text-body`（1rem）。
 
 ---
 

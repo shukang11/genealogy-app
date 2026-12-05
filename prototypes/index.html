@@ -86,14 +86,42 @@
     .section-title { font-size: 0.75rem; letter-spacing: 0.12em; color: var(--sa-text-muted); margin: 2rem 0 0.75rem; }
     .section-title:first-of-type { margin-top: 0; }
 
+    .mobile-header { display: none; }
+
     @media (max-width: 720px) {
       .sidebar { display: none; }
       .main { padding: 1.5rem; }
       .screen-grid { grid-template-columns: 1fr; }
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: var(--sa-space-sm);
+        padding: var(--sa-space-sm) var(--sa-space-md);
+        background: var(--sa-surface);
+        border-bottom: 1px solid var(--sa-border);
+      }
+      .mobile-header button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--sa-text-secondary);
+        font-size: var(--sa-text-lg);
+        padding: var(--sa-space-4xs);
+      }
+      .mobile-header span {
+        font-size: var(--sa-text-base);
+        font-weight: 600;
+        color: var(--sa-primary);
+      }
     }
   </style>
 </head>
 <body>
+
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
 
   <div class="app">
 
@@ -105,14 +133,14 @@
       </div>
 
       <nav>
-        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
-        <a href="generation-mgr.html"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
-        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html"><i class="fa-regular fa-object-group"></i> 世代管理</a>
+        <a href="persons.html"><i class="fa-regular fa-address-book"></i> 族人</a>
         <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
-        <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
-        <a href="generate-output.html"><i class="fa-solid fa-file-export"></i> 生成输出</a>
+        <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
+        <a href="generate-output.html"><i class="fa-regular fa-file-lines"></i> 生成输出</a>
         <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
-        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
+        <a href="about.html"><i class="fa-regular fa-circle-question"></i> 关于</a>
       </nav>
 
       <div style="padding: 1rem 1.5rem 0; border-top: 1px solid var(--sa-border); margin-top: 1rem;">
@@ -133,27 +161,27 @@
       <div class="section-title">维护台</div>
       <div class="screen-grid">
         <a class="screen-card" href="dashboard.html">
-          <div class="name"><i class="fa-solid fa-compass"></i> 总览</div>
+          <div class="name"><i class="fa-regular fa-compass"></i> 总览</div>
           <div class="path">dashboard.html</div>
           <div class="spec">规格：docs/architecture</div>
         </a>
         <a class="screen-card" href="generation-mgr.html">
-          <div class="name"><i class="fa-solid fa-layer-group"></i> 世代管理</div>
+          <div class="name"><i class="fa-regular fa-object-group"></i> 世代管理</div>
           <div class="path">generation-mgr.html</div>
           <div class="spec">规格：docs/topics/data-model</div>
         </a>
         <a class="screen-card" href="persons.html">
-          <div class="name"><i class="fa-solid fa-users"></i> 族人</div>
+          <div class="name"><i class="fa-regular fa-address-book"></i> 族人</div>
           <div class="path">persons.html</div>
           <div class="spec">规格：docs/topics/data-model</div>
         </a>
         <a class="screen-card" href="person-detail.html">
-          <div class="name"><i class="fa-solid fa-user"></i> 族人详情</div>
+          <div class="name"><i class="fa-regular fa-user"></i> 族人详情</div>
           <div class="path">person-detail.html</div>
           <div class="spec">规格：docs/topics/data-model</div>
         </a>
         <a class="screen-card" href="editor.html">
-          <div class="name"><i class="fa-solid fa-pen-to-square"></i> 录入 / 编辑</div>
+          <div class="name"><i class="fa-regular fa-pen-to-square"></i> 录入 / 编辑</div>
           <div class="path">editor.html</div>
           <div class="spec">规格：docs/topics/data-model</div>
         </a>
@@ -163,12 +191,12 @@
           <div class="spec">规格：docs/topics/artifacts</div>
         </a>
         <a class="screen-card" href="validation.html">
-          <div class="name"><i class="fa-solid fa-circle-check"></i> 校验</div>
+          <div class="name"><i class="fa-regular fa-circle-check"></i> 校验</div>
           <div class="path">validation.html</div>
           <div class="spec">规格：docs/topics/pipeline</div>
         </a>
         <a class="screen-card" href="generate-output.html">
-          <div class="name"><i class="fa-solid fa-file-export"></i> 生成输出</div>
+          <div class="name"><i class="fa-regular fa-file-lines"></i> 生成输出</div>
           <div class="path">generate-output.html</div>
           <div class="spec">规格：docs/topics/artifacts</div>
         </a>
@@ -192,7 +220,7 @@
           <div class="spec">规格：docs/topics/product</div>
         </a>
         <a class="screen-card" href="about.html">
-          <div class="name"><i class="fa-solid fa-circle-info"></i> 关于</div>
+          <div class="name"><i class="fa-regular fa-circle-question"></i> 关于</div>
           <div class="path">about.html</div>
           <div class="spec">规格：docs/architecture</div>
         </a>

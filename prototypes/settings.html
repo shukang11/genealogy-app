@@ -216,7 +216,8 @@
 
     .form-group input:focus,
     .form-group textarea:focus {
-      border-color: var(--sa-border-dark);
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
     }
 
     .form-group textarea {
@@ -234,6 +235,20 @@
       color: var(--sa-icon);
       margin-top: 0.2rem;
     }
+
+    .success-banner {
+      display: flex;
+      align-items: center;
+      gap: var(--sa-space-xs);
+      padding: var(--sa-space-sm) var(--sa-space-md);
+      background: var(--sa-success-soft);
+      border: 1px solid var(--sa-success-border);
+      border-radius: var(--sa-radius);
+      color: var(--sa-success-text);
+      font-size: var(--sa-text-sm);
+    }
+
+    .success-banner i { color: var(--sa-success); }
 
     .form-row {
       display: flex;
@@ -363,13 +378,13 @@
 
       <nav>
         <a href="dashboard.html">
-          <i class="fa-solid fa-compass"></i> 总览
+          <i class="fa-regular fa-compass"></i> 总览
         </a>
         <a href="generation-mgr.html">
-          <i class="fa-solid fa-layer-group"></i> 世代管理
+          <i class="fa-regular fa-object-group"></i> 世代管理
         </a>
         <a href="persons.html">
-          <i class="fa-solid fa-users"></i> 族人
+          <i class="fa-regular fa-address-book"></i> 族人
         </a>
         <a href="family-tree.html">
           <i class="fa-solid fa-sitemap"></i> 世系图
@@ -378,10 +393,10 @@
         <div class="sidebar-section">
           <div class="label">工具</div>
           <a href="validation.html">
-            <i class="fa-solid fa-circle-check"></i> 校验
+            <i class="fa-regular fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-export"></i> 生成输出
+            <i class="fa-regular fa-file-lines"></i> 生成输出
           </a>
         </div>
       </nav>
@@ -391,7 +406,7 @@
           <i class="fa-solid fa-gear"></i> 设置
         </a>
         <a href="about.html">
-          <i class="fa-solid fa-circle-info"></i> 关于
+          <i class="fa-regular fa-circle-question"></i> 关于
         </a>
       </div>
     </aside>
@@ -408,46 +423,30 @@
       <div class="state-normal">
         <div class="card">
           <div class="card-title">项目信息</div>
-          <div class="card-desc">编辑项目的基本元数据</div>
           <div class="form-group">
             <label for="proj-name">项目名称</label>
-            <input type="text" id="proj-name" value="样例张氏族谱" placeholder="输入项目名称">
+            <input type="text" id="proj-name" value="样例" placeholder="输入项目名称">
+            <div class="form-hint">项目/目录标识，仅供内部识别</div>
+          </div>
+          <div class="form-group">
+            <label for="proj-title">封面谱题 <span class="form-hint">可选</span></label>
+            <input type="text" id="proj-title" value="张氏族谱" placeholder="如：张氏族谱">
+            <div class="form-hint">PDF 封面与页面标题所用书名；留空则使用项目名称</div>
           </div>
           <div class="form-group">
             <label for="proj-desc">项目描述</label>
             <textarea id="proj-desc" placeholder="输入项目描述">样例张氏家族世系编纂项目，续修于丙午年。收录族人逾千，横跨七代。</textarea>
           </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label for="proj-version">版本号</label>
-              <input type="text" id="proj-version" value="v2.1.0" placeholder="如 v1.0.0">
-              <div class="form-hint">建议遵循语义化版本</div>
-            </div>
-            <div class="form-group">
-              <label for="proj-edition">编纂年份</label>
-              <input type="text" id="proj-edition" value="丙午年（2026）" readonly>
-              <div class="form-hint">系统自动生成</div>
-            </div>
-          </div>
+          <div class="success-banner" style="margin-bottom: var(--sa-space-sm);"><i class="fa-solid fa-circle-check"></i> 设置已保存</div>
           <div class="btn-row">
-            <button class="sa-btn sa-btn--primary"><i class="fa-solid fa-floppy-disk"></i> 保存更改</button>
-            <button class="sa-btn"><i class="fa-solid fa-rotate-left"></i> 撤销</button>
-          </div>
-        </div>
-        <div class="card">
-          <div class="card-title">数据管理</div>
-          <div class="card-desc">导出项目数据存档，或从先前备份导入</div>
-          <div class="btn-row">
-            <button class="sa-btn"><i class="fa-solid fa-download"></i> 导出为 JSON</button>
-            <button class="sa-btn"><i class="fa-solid fa-file-export"></i> 导出为 CSV</button>
-            <button class="sa-btn"><i class="fa-solid fa-upload"></i> 从文件导入</button>
+            <button class="sa-btn sa-btn--primary"><i class="fa-solid fa-floppy-disk"></i> 保存设置</button>
           </div>
         </div>
         <div class="card danger-zone">
-          <div class="card-title">危险区域</div>
-          <div class="card-desc">以下操作不可撤销，请谨慎执行</div>
+          <div class="card-title">危险操作</div>
+          <div class="card-desc">删除项目将永久移除所有数据，此操作不可撤销。</div>
           <div class="btn-row">
-            <button class="sa-btn sa-btn--danger"><i class="fa-solid fa-trash-can"></i> 删除本项目</button>
+            <button class="sa-btn sa-btn--danger"><i class="fa-solid fa-trash-can"></i> 删除项目</button>
           </div>
         </div>
       </div>
@@ -472,10 +471,18 @@
           <div class="card-title">项目信息</div>
           <div class="form-group">
             <label for="proj-name-e">项目名称</label>
-            <input type="text" id="proj-name-e" value="样例张氏族谱">
+            <input type="text" id="proj-name-e" value="样例">
+          </div>
+          <div class="form-group">
+            <label for="proj-title-e">封面谱题 <span class="form-hint">可选</span></label>
+            <input type="text" id="proj-title-e" value="张氏族谱" placeholder="如：张氏族谱">
+          </div>
+          <div class="form-group">
+            <label for="proj-desc-e">项目描述</label>
+            <textarea id="proj-desc-e">样例张氏家族世系编纂项目，续修于丙午年。收录族人逾千，横跨七代。</textarea>
           </div>
           <div class="btn-row">
-            <button class="sa-btn sa-btn--primary"><i class="fa-solid fa-floppy-disk"></i> 重新保存</button>
+            <button class="sa-btn sa-btn--primary"><i class="fa-solid fa-floppy-disk"></i> 保存设置</button>
           </div>
         </div>
       </div>

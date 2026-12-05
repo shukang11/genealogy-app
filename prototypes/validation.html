@@ -395,6 +395,28 @@
         color: var(--sa-primary);
       }
     }
+
+    .result-table { width: 100%; border-collapse: collapse; margin-top: var(--sa-space-sm); }
+    .result-table th {
+      text-align: left;
+      font-size: var(--sa-text-sm);
+      font-weight: 600;
+      color: var(--sa-text-secondary);
+      padding: var(--sa-space-xs) var(--sa-space-sm);
+      border-bottom: 1px solid var(--sa-border);
+    }
+    .result-table td {
+      padding: var(--sa-space-sm);
+      border-bottom: 1px solid var(--sa-border-light);
+      font-size: var(--sa-text-base);
+      vertical-align: top;
+    }
+    .result-table .path {
+      font-family: var(--sa-font-mono);
+      font-size: var(--sa-text-sm);
+      color: var(--sa-text-muted);
+    }
+    .sa-badge { margin-right: var(--sa-space-2xs); }
   </style>
 </head>
 <body>
@@ -416,13 +438,13 @@
 
       <nav>
         <a href="dashboard.html">
-          <i class="fa-solid fa-compass"></i> 总览
+          <i class="fa-regular fa-compass"></i> 总览
         </a>
         <a href="generation-mgr.html">
-          <i class="fa-solid fa-layer-group"></i> 世代管理
+          <i class="fa-regular fa-object-group"></i> 世代管理
         </a>
         <a href="persons.html">
-          <i class="fa-solid fa-users"></i> 族人
+          <i class="fa-regular fa-address-book"></i> 族人
         </a>
         <a href="family-tree.html">
           <i class="fa-solid fa-sitemap"></i> 世系图
@@ -431,10 +453,10 @@
         <div class="sidebar-section">
           <div class="label">工具</div>
           <a href="validation.html" class="active">
-            <i class="fa-solid fa-circle-check"></i> 校验
+            <i class="fa-regular fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-export"></i> 生成输出
+            <i class="fa-regular fa-file-lines"></i> 生成输出
           </a>
         </div>
       </nav>
@@ -444,7 +466,7 @@
           <i class="fa-solid fa-gear"></i> 设置
         </a>
         <a href="about.html">
-          <i class="fa-solid fa-circle-info"></i> 关于
+          <i class="fa-regular fa-circle-question"></i> 关于
         </a>
       </div>
     </aside>
@@ -453,62 +475,36 @@
     <main class="main" data-state="normal">
       <div class="page-header">
         <h2>校验</h2>
-        <div class="meta">数据完整性与结构一致性检查</div>
       </div>
-      <div class="state-normal">
-        <div class="summary-row" id="summaryRow">
-          <div class="summary-item"><div class="num" id="statChecks">3</div><div class="label">检查项</div></div>
-          <div class="summary-item"><div class="num" id="statPass">2</div><div class="label">通过</div></div>
-          <div class="summary-item"><div class="num" id="statWarn">1</div><div class="label">告警</div></div>
-          <div class="summary-item"><div class="num" id="statError">0</div><div class="label">错误</div></div>
-        </div>
-        <div class="toolbar">
-          <span class="sa-btn sa-btn--primary" id="runBtn" onclick="runValidation()">
-            <i class="fa-solid fa-play" id="runIcon"></i> <span id="runLabel">运行校验</span>
-          </span>
-          <span class="last-run" id="lastRun">尚未运行校验</span>
-        </div>
-        <div id="levelCards">
-          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L1 项目结构</span><span class="level-status"><span class="sa-badge sa-badge--success">通过</span><span style="font-size:0.7rem;color:#a0938a;">3 项</span></span></div><div class="level-detail"><ul><li><span class="file-ref">genealogy.yaml</span> 配置文件存在且可读</li><li><span class="file-ref">gen01_* … gen05_*</span> 世代目录齐全（5 个世代，编号连续）</li><li><span class="file-ref">persons.toml</span> 每个世代目录均含族人数据文件</li></ul></div></div>
-          <div class="level-card"><div class="level-head"><span class="status-icon warn"><i class="fa-solid fa-triangle-exclamation"></i></span><span class="level-label">L2 数据完整性</span><span class="level-status"><span class="sa-badge sa-badge--warning">1 项警告</span></span></div><div class="level-detail"><ul><li><i class="fa-solid fa-circle-check pass" style="color:var(--sa-success);font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 所有族人 ID 格式有效且无重复</li><li><i class="fa-solid fa-circle-check pass" style="color:var(--sa-success);font-size:0.7rem;margin-top:0.2rem;flex-shrink:0;"></i> 姓名字段均已填写，性别值合法</li><li><span class="warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></span> <code style="font-size:0.75rem;color:#6b5e55;">gen04_zhangshifang_004</code> 出生年份不合理（超出世代对应区间） <span class="file-ref" style="margin-left:auto;">警告</span></li></ul></div></div>
-          <div class="level-card"><div class="level-head"><span class="status-icon pass"><i class="fa-solid fa-circle-check"></i></span><span class="level-label">L3 关系一致性</span><span class="level-status"><span class="sa-badge sa-badge--success">通过</span><span style="font-size:0.7rem;color:#a0938a;">0 项错误</span></span></div><div class="level-detail"><ul><li><span class="file-ref">亲子关系</span> 所有父子引用均指向存在的族人</li><li><span class="file-ref">配偶关系</span> 双方人物引用有效</li><li><span class="file-ref">孤儿记录</span> 无未关联关系的族人（gen01 始祖豁免）</li></ul></div></div>
-        </div>
+      <div class="card" style="margin-bottom: var(--sa-space-md);">
+        <p style="color: var(--sa-text-secondary);">点击"运行校验"以检查数据完整性。</p>
+        <p style="font-size: var(--sa-text-sm); color: var(--sa-text-muted); margin-top: var(--sa-space-sm);">族人: 42 · 世代: 7 · 关系: 38</p>
       </div>
-      <div class="state-empty">
-        <div class="empty-state">
-          <i class="fa-solid fa-circle-check"></i>
-          <h3>尚未运行校验</h3>
-          <p>点击上方「运行校验」按钮开始检查项目数据。</p>
+      <button class="sa-btn sa-btn--primary" type="button"><i class="fa-solid fa-play"></i> 运行校验</button>
+      <div class="card" style="margin-top: var(--sa-space-md);">
+        <div style="margin-bottom: var(--sa-space-sm);">
+          <span class="sa-badge sa-badge--danger">错误: 1</span>
+          <span class="sa-badge sa-badge--warning">警告: 1</span>
         </div>
-      </div>
-      <div class="state-loading">
-        <div class="summary-row">
-          <div class="summary-item loading"><div class="num">—</div><div class="label">检查项</div></div>
-          <div class="summary-item loading"><div class="num">—</div><div class="label">通过</div></div>
-          <div class="summary-item loading"><div class="num">—</div><div class="label">告警</div></div>
-          <div class="summary-item loading"><div class="num">—</div><div class="label">错误</div></div>
-        </div>
-        <div class="toolbar"><span class="sa-btn sa-btn--primary"><i class="fa-solid fa-spinner fa-spin"></i> 校验中…</span></div>
-        <div class="loading-overlay"><div class="spinner"></div><p>正在检查项目结构与数据一致性…</p></div>
+        <table class="result-table">
+          <thead>
+            <tr><th>级别</th><th>消息</th><th>路径</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><i class="fa-solid fa-circle-xmark" style="color: var(--sa-danger);"></i></td>
+              <td>出生年份晚于卒年</td>
+              <td class="path">gen04_张世芳/persons.toml</td>
+            </tr>
+            <tr>
+              <td><i class="fa-solid fa-triangle-exclamation" style="color: var(--sa-warning);"></i></td>
+              <td>出生年份超出该世代常见区间</td>
+              <td class="path">gen04_张世芳/persons.toml</td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </main>
-    <script>
-    function runValidation(){
-      var main=document.querySelector(".main"),runBtn=document.getElementById("runBtn"),lastRun=document.getElementById("lastRun");
-      main.setAttribute("data-state","loading");
-      runBtn.onclick=null;
-      setTimeout(function(){
-        main.setAttribute("data-state","normal");
-        runBtn.innerHTML='<i class="fa-solid fa-rotate"></i> 重新校验';
-        runBtn.onclick=runValidation;
-        lastRun.textContent="已运行：刚刚";
-        document.getElementById("statChecks").textContent=3;
-        document.getElementById("statPass").textContent=2;
-        document.getElementById("statWarn").textContent=1;
-        document.getElementById("statError").textContent=0;
-      },1500);
-    }
-    </script>
   </div>
 
 </body>

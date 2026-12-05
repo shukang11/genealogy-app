@@ -23,30 +23,61 @@
 
   <!-- 本页实现的规格（机读契约，不在界面显示） -->
   <link rel="spec-anchor-spec" href="/docs/architecture" />
+  <style>
+    .mobile-header { display: none; }
+    @media (max-width: 720px) {
+      .sa-sidebar { display: none; }
+      .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: var(--sa-space-sm);
+        padding: var(--sa-space-sm) var(--sa-space-md);
+        background: var(--sa-surface);
+        border-bottom: 1px solid var(--sa-border);
+      }
+      .mobile-header button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        color: var(--sa-text-secondary);
+        font-size: var(--sa-text-lg);
+        padding: var(--sa-space-4xs);
+      }
+      .mobile-header span {
+        font-size: var(--sa-text-base);
+        font-weight: 600;
+        color: var(--sa-primary);
+      }
+    }
+  </style>
 </head>
 <body>
+  <header class="mobile-header">
+    <button id="menu-toggle" aria-label="展开导航">☰</button>
+    <span>样例</span>
+  </header>
   <div class="sa-screen">
 
     <!-- ====== 侧栏导航 ====== -->
     <aside class="sa-sidebar">
       <div style="padding: var(--sa-space-md); border-bottom: 1px solid var(--sa-border);">
         <h1 style="font-size: var(--sa-text-lg); font-weight: 700; margin: 0; line-height: 1.4;">
-          <i class="fa-solid fa-pen-to-square" style="margin-right: var(--sa-space-2xs); color: var(--sa-primary);"></i>
+          <i class="fa-regular fa-pen-to-square" style="margin-right: var(--sa-space-2xs); color: var(--sa-primary);"></i>
           样例
         </h1>
         <p style="font-size: var(--sa-text-sm); color: var(--sa-text-muted); margin: var(--sa-space-4xs) 0 0;">
-          古典简约风原型
+          续修于丙午年
         </p>
       </div>
 
       <nav style="flex: 1; overflow-y: auto; padding: var(--sa-space-sm);">
         <!-- 导航项示例：active 类标记当前页 -->
         <a href="#" class="sa-nav-item active">
-          <i class="fa-solid fa-compass"></i>
+          <i class="fa-regular fa-compass"></i>
           页面一
         </a>
         <a href="#" class="sa-nav-item">
-          <i class="fa-solid fa-file-lines"></i>
+          <i class="fa-regular fa-file-lines"></i>
           页面二
         </a>
         <a href="#" class="sa-nav-item">
