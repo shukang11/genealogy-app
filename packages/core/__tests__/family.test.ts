@@ -77,6 +77,15 @@ describe("单文件格式", () => {
     expect(lines.find((l) => l.includes("仲甫"))).toContain('rank = "长子", zi = "仲甫", note = "住北京。"');
   });
 
+  test("每一世前有导航注释，长篇文件里好定位", () => {
+    const lines = serializeFamily(base()).split("\n");
+    const banners = lines.filter((l) => l.startsWith("# ══"));
+    expect(banners).toEqual(["# ══ 始祖 · 甲", "# ══ 第二世 · 乙"]);
+    // 注释不影响解析
+    writeFileSync(path, serializeFamily(base()), "utf8");
+    expect(parseFamily(path).g.length).toBe(2);
+  });
+
   test("缺 name / 缺 [[g]] / 性别非 m|f 都报错，不猜", () => {
     writeFileSync(path, 'title = "x"\n', "utf8");
     expect(() => parseFamily(path)).toThrow(FamilyParseError);

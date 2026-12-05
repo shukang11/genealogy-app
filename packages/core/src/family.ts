@@ -156,6 +156,10 @@ export function serializeFamily(family: Family): string {
 
   for (const gen of family.g) {
     out.push("");
+    // 导航横幅：1500 行的文件里，帮人快速定位一世
+    const names = gen.p.filter((p) => p.sex === "m").slice(0, 4).map((p) => p.name);
+    const label = gen.name ?? `第${gen.n}世`;
+    out.push(`# ══ ${label}${names.length > 0 ? " · " + names.join(" ") + (gen.p.filter((p) => p.sex === "m").length > 4 ? " …" : "") : ""}`);
     out.push("[[g]]");
     out.push(`n = ${gen.n}`);
     if (gen.name !== undefined) out.push(`name = ${escape(gen.name)}`);

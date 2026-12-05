@@ -41,11 +41,30 @@ function main(): void {
   const generations: Generation[] = [];
   // 排行序必须全项目查：子女在下一代，不在父亲那一代的 persons 里
   const birthOrderOf = new Map<string, number>();
+
+  /**
+   * 新 id：`{世代}-{旧 id 里的拼音}`，如 `3-shougui`、`13-baolan`。
+   * 拼音从旧 id 里取（`gen13_baolan_001` → `baolan`），让 id 能直接搜、也能看出是谁；
+   * 同一世拼音撞车时追加 `-2`、`-3`（如四位「刘氏」）。
+   */
+  const taken = new Map<number, Set<string>>();
+  const deriveId = (oldId: string, genNumber: number): string => {
+    const match = /^gen\d{2}_([^_]+)(?:_\d+)?$/.exec(oldId);
+    const slug = (match?.[1] ?? oldId.replace(/\W+/g, "_")).toLowerCase();
+    const used = taken.get(genNumber) ?? new Set<string>();
+    taken.set(genNumber, used);
+    let id = `${genNumber}-${slug}`;
+    let i = 2;
+    while (used.has(id)) id = `${genNumber}-${slug}-${i++}`;
+    used.add(id);
+    return id;
+  };
+
   for (const gen of data.generations) {
-    gen.persons.forEach((p, i) => {
-      newId.set(p.id, `${gen.number}-${String(i + 1).padStart(3, "0")}`);
+    for (const p of gen.persons) {
+      newId.set(p.id, deriveId(p.id, gen.number));
       birthOrderOf.set(p.id, p.birth_order ?? 999);
-    });
+    }
   }
   const map = (id: string | undefined): string | undefined => (id ? newId.get(id) : undefined);
 
