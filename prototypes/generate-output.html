@@ -196,15 +196,20 @@
     .preview-loading .shimmer-line { margin-bottom: 0.6rem; }
     .preview-loading-text { font-size: 0.78rem; color: var(--sa-text-muted); text-align: center; margin-top: 0.6rem; }
 
-    /* ── 真实产物预览 · HTML 站点（modern 模板同款：顶栏 + D3 世系图 + 缩放） ── */
-    .site-preview {
-      width: min(660px, 100%);
-      background: #fff;
+    .preview-site {
+      width: 100%;
+      background: var(--sa-surface);
       border: 1px solid var(--sa-border);
-      border-radius: 8px;
-      box-shadow: 0 4px 14px rgba(60, 55, 64, 0.1);
+      border-radius: var(--sa-radius);
       overflow: hidden;
       text-align: left;
+    }
+    .preview-site iframe {
+      display: block;
+      width: 100%;
+      height: 600px;
+      border: 0;
+      background: var(--sa-surface);
     }
     .browser-bar {
       display: flex; align-items: center; gap: 0.35rem;
@@ -215,145 +220,10 @@
     .browser-bar .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sa-border-mid); }
     .browser-bar .browser-url {
       margin-left: 0.5rem;
-      background: #fff; border: 1px solid var(--sa-border); border-radius: 999px;
+      background: var(--sa-surface); border: 1px solid var(--sa-border); border-radius: 999px;
       font-size: 0.62rem; color: var(--sa-text-muted); padding: 0.1rem 0.6rem;
     }
     .browser-bar .browser-url i { font-size: 0.55rem; margin-right: 0.3rem; color: var(--sa-success); }
-    .site {
-      background: #f8fafc;
-      font-family: var(--sa-font-ui);
-    }
-    .site-topbar {
-      position: relative; z-index: 2;
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem;
-      padding: 0.7rem 0.9rem;
-      background: rgba(255, 255, 255, 0.92);
-      border-bottom: 1px solid var(--sa-border-light);
-    }
-    .site-brand h1 { font-size: 0.95rem; font-weight: 700; color: #334155; margin: 0; display: flex; align-items: center; gap: 0.4rem; }
-    .site-brand h1 i { color: #2563eb; font-size: 0.8rem; }
-    .site-brand p { font-size: 0.68rem; color: #64748b; margin: 0.15rem 0 0; }
-    .site-search {
-      display: flex; align-items: center; gap: 0.4rem;
-      background: #f1f5f9; border-radius: 6px;
-      padding: 0.3rem 0.65rem; font-size: 0.7rem; color: #94a3b8;
-      white-space: nowrap;
-    }
-    .site-search i { font-size: 0.65rem; color: #9ca3af; }
-    .site-tree { position: relative; height: 250px; overflow-x: auto; }
-    .tree-links { position: absolute; inset: 0; width: 600px; height: 250px; }
-    .tree-links path { fill: none; stroke: #b8a99c; stroke-width: 1.5; }
-    .tnode {
-      position: absolute; width: 118px; height: 58px; box-sizing: border-box;
-      background: #fffcf8; border: 1px solid #d6c9bc; border-radius: 6px;
-      padding: 0.45rem 0.55rem;
-      display: flex; flex-direction: column; justify-content: center; gap: 0.1rem;
-      font-size: 0.68rem; line-height: 1.3;
-    }
-    .tnode.t-male { background: #eef2f8; border-color: #a0b4cc; }
-    .tnode.t-female { background: #faf0f1; border-color: #d4a0a6; }
-    .tnode.t-root { border-color: var(--sa-primary); border-width: 2px; }
-    .tnode.t-adopted { border-style: dashed; }
-    .tnode .t-order {
-      align-self: flex-start;
-      background: #efe8df; color: #6b5e55; border-radius: 3px;
-      font-size: 0.55rem; padding: 0 0.3rem; line-height: 1.4;
-    }
-    .tnode .t-name { font-weight: 600; color: #3c3740; display: flex; align-items: center; gap: 0.3rem; }
-    .tnode .t-name i { font-size: 0.6rem; color: #3c6b8a; }
-    .tnode.t-female .t-name i { color: #b85a6a; }
-    .tnode .t-life { font-size: 0.58rem; color: #6b5e55; }
-    .site-zoom {
-      position: absolute; right: 0.75rem; bottom: 0.75rem; z-index: 3;
-      display: flex; flex-direction: column; gap: 0.35rem;
-    }
-    .site-zoom button {
-      width: 1.6rem; height: 1.6rem;
-      background: #fff; border: 1px solid var(--sa-border); border-radius: 50%;
-      color: #475569; font-size: 0.6rem; cursor: pointer;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
-      display: flex; align-items: center; justify-content: center;
-    }
-
-    /* ── 真实产物预览 · HTML 站点（generation 模板：传统世代名录） ── */
-    .site-list {
-      width: min(560px, 100%);
-      background: #fffdf8; border: 1px solid var(--sa-border); border-radius: 8px;
-      box-shadow: 0 4px 14px rgba(60, 55, 64, 0.1);
-      text-align: left; overflow: hidden;
-    }
-    .sl-head { padding: 0.9rem 1.1rem; border-bottom: 2px solid var(--sa-primary); background: var(--sa-surface); }
-    .sl-brand { font-size: 1rem; font-weight: 700; color: var(--sa-primary); letter-spacing: 0.05em; }
-    .sl-sub { font-size: 0.68rem; color: var(--sa-text-muted); margin-top: 0.1rem; }
-    .sl-body { padding: 0.9rem 1.1rem 1.1rem; }
-    .sl-gen h3 {
-      font-size: 0.8rem; font-weight: 700; color: var(--sa-text);
-      border-bottom: 1px solid var(--sa-border-mid);
-      padding-bottom: 0.25rem; margin: 0.8rem 0 0.4rem;
-    }
-    .sl-gen:first-child h3 { margin-top: 0; }
-    .sl-table { width: 100%; border-collapse: collapse; font-size: 0.74rem; }
-    .sl-table td {
-      padding: 0.28rem 0.4rem; border-bottom: 1px dashed var(--sa-border-light);
-      color: var(--sa-text-secondary);
-    }
-    .sl-table .sl-ord { width: 3.4em; color: var(--sa-primary); font-weight: 600; }
-    .sl-table .sl-name { color: var(--sa-text); font-weight: 600; width: 7em; }
-    .sl-table .sl-zi { color: var(--sa-text-muted); }
-    .sl-table .sl-life { text-align: right; color: var(--sa-text-muted); }
-
-    /* ── 真实产物预览 · PDF 书册（A4 打印版式，同 pdf.tsx） ── */
-    .pdf-sheets { display: flex; gap: 1.25rem; justify-content: center; align-items: flex-start; flex-wrap: wrap; }
-    .sheet {
-      position: relative; width: 340px;
-      background: #fff; border: 1px solid var(--sa-border-mid);
-      box-shadow: 0 2px 8px rgba(60, 55, 64, 0.08);
-      padding: 21px 21px;                 /* ≈ 18mm @96dpi */
-      text-align: left;
-    }
-    .sheet .page-mark {
-      position: absolute; bottom: 8px; right: 14px;
-      font-size: 0.6rem; color: var(--sa-border-dark); letter-spacing: 0.08em;
-    }
-    .pdf { color: #2b2b2b; font-size: 9pt; line-height: 1.7; }
-    .cover {
-      min-height: 415px; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; text-align: center;
-      border-bottom: 1px dashed var(--sa-border);
-    }
-    .cover .brand { font-size: 8pt; letter-spacing: 0.2em; color: var(--sa-primary); }
-    .cover h1 { font-size: 26pt; font-weight: 700; color: #2b2b2b; margin: 14px 0 6px; }
-    .cover .desc { font-size: 9pt; color: #666; max-width: 82%; }
-    .cover .meta { margin-top: 22px; font-size: 9pt; color: #444; }
-    .cover .version { margin-top: 6px; font-size: 7pt; color: #999; }
-    .roster-title { font-size: 14pt; font-weight: 700; text-align: center; margin-bottom: 12px; }
-    .roster-legend {
-      display: flex; gap: 0.8rem; flex-wrap: wrap;
-      font-size: 8pt; color: #4a4a4a;
-      margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #c9c2b8;
-    }
-    .gen-head {
-      font-size: 11pt; font-weight: 700; color: #1a1a1a;
-      border-bottom: 2px solid #7a7a7a;
-      padding-bottom: 3px; margin: 12px 0 8px;
-    }
-    .person-block {
-      margin-bottom: 10px; padding: 7px 9px;
-      border: 1px solid #c9c2b8; border-left: 4px solid #7a7a7a;
-    }
-    .pb-head { display: flex; align-items: baseline; gap: 0.5em; flex-wrap: wrap; }
-    .pb-head .ord { font-size: 8pt; font-weight: 700; }
-    .pb-head .name { font-weight: 700; font-size: 10pt; }
-    .pb-head .zi, .pb-head .life { font-size: 8pt; }
-    .pb-row { margin-top: 4px; font-size: 8.5pt; }
-    .pb-row .label { font-weight: 700; }
-    .pb-children { margin: 4px 0 0 0.9em; list-style: none; padding: 0; font-size: 8.5pt; }
-    .pb-children li { padding: 1px 0; }
-    .sheet-note {
-      margin-top: 10px; padding-top: 6px; border-top: 1px dashed var(--sa-border-mid);
-      font-size: 7pt; color: var(--sa-text-muted); text-align: center;
-    }
-
     /* 预览工具条 */
     .preview-toolbar { display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.25rem; }
     .preview-toolbar .spacer { flex: 1; }
@@ -468,21 +338,21 @@
       </div>
 
       <nav>
-        <a href="dashboard.html"><i class="fa-solid fa-compass"></i> 总览</a>
-        <a href="generation-mgr.html"><i class="fa-solid fa-layer-group"></i> 世代管理</a>
-        <a href="persons.html"><i class="fa-solid fa-users"></i> 族人</a>
+        <a href="dashboard.html"><i class="fa-regular fa-compass"></i> 总览</a>
+        <a href="generation-mgr.html"><i class="fa-regular fa-object-group"></i> 世代管理</a>
+        <a href="persons.html"><i class="fa-regular fa-address-book"></i> 族人</a>
         <a href="family-tree.html"><i class="fa-solid fa-sitemap"></i> 世系图</a>
 
         <div class="sidebar-section">
           <div class="label">工具</div>
-          <a href="validation.html"><i class="fa-solid fa-circle-check"></i> 校验</a>
-          <a href="generate-output.html" class="active"><i class="fa-solid fa-file-export"></i> 生成输出</a>
+          <a href="validation.html"><i class="fa-regular fa-circle-check"></i> 校验</a>
+          <a href="generate-output.html" class="active"><i class="fa-regular fa-file-lines"></i> 生成输出</a>
         </div>
       </nav>
 
       <div class="sidebar-footer">
         <a href="settings.html"><i class="fa-solid fa-gear"></i> 设置</a>
-        <a href="about.html"><i class="fa-solid fa-circle-info"></i> 关于</a>
+        <a href="about.html"><i class="fa-regular fa-circle-question"></i> 关于</a>
       </div>
     </aside>
 
@@ -545,7 +415,7 @@
             </div>
             <p class="artifact-desc">单文件 A4 书册，版式固定，适合打印与存档。</p>
             <ul class="artifact-feats">
-              <li><i class="fa-solid fa-circle"></i> 封面 + 族人名录（世代分组的表格）</li>
+              <li><i class="fa-solid fa-circle"></i> 封面 + 族人名录（按世分块，配偶与子女附于名下）</li>
               <li><i class="fa-solid fa-circle"></i> 按印刷优化排版，黑白打印清晰</li>
             </ul>
             <div class="artifact-fit"><i class="fa-regular fa-moon"></i>适合：打印装订 · 纸质存档</div>
@@ -597,13 +467,13 @@
           </div>
           <div class="config-row pdf-only">
             <span class="config-label">正文</span>
-            <span class="config-value">族人名录（按世代分组表格，不跨页截断）</span>
+            <span class="config-value">族人名录（按世分块，人块不跨页截断）</span>
           </div>
         </div>
 
         <div class="gen-actions">
           <button class="sa-btn sa-btn--primary" onclick="generatePreview()">
-            <i class="fa-solid fa-eye"></i> 下一步：生成预览
+            <i class="fa-solid fa-eye"></i> 生成并预览
           </button>
         </div>
         </div><!-- /panel-1 选择产物 -->
@@ -625,148 +495,23 @@
             </div>
             <div class="preview-body" id="preview-body" hidden>
             <div class="preview-frame">
-              <!-- HTML 站点预览：modern 模板真实版式（顶栏 / D3 世系图 / 缩放） -->
-              <div class="site-preview html-only block" id="site-preview">
+              <div class="preview-site html-only block" id="site-html">
                 <div class="browser-bar">
                   <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                  <span class="browser-url"><i class="fa-solid fa-lock"></i>output/index.html</span>
+                  <span class="browser-url"><i class="fa-solid fa-lock"></i>/output/index.html</span>
                 </div>
-                <div class="site">
-                  <div class="site-topbar">
-                    <div class="site-brand">
-                      <h1><i class="fa-solid fa-sitemap"></i> 样例张氏族谱</h1>
-                      <p>共 127 位族人 • 11 个世代</p>
-                    </div>
-                    <div class="site-search"><i class="fa-solid fa-magnifying-glass"></i> 搜索族人…</div>
-                  </div>
-                  <div class="site-tree">
-                    <svg class="tree-links" viewBox="0 0 600 250" aria-hidden="true">
-                      <path d="M126 125 H205 M205 125 V84 H323 M205 125 V174 H323 M323 84 H420 V57 H538 M323 84 H420 V125 H538 M323 174 H420 V193 H538"/>
-                    </svg>
-                    <div class="tnode t-male t-root" style="left: 8px; top: 96px;">
-                      <span class="t-order">始祖</span>
-                      <span class="t-name"><i class="fa-solid fa-mars"></i>张守荣</span>
-                      <span class="t-life">1600 – 1665</span>
-                    </div>
-                    <div class="tnode t-male" style="left: 205px; top: 55px;">
-                      <span class="t-order">长子</span>
-                      <span class="t-name"><i class="fa-solid fa-mars"></i>张文昇</span>
-                      <span class="t-life">1630 – 1695</span>
-                    </div>
-                    <div class="tnode t-male t-adopted" style="left: 205px; top: 145px;">
-                      <span class="t-order">次子</span>
-                      <span class="t-name"><i class="fa-solid fa-mars"></i>张文起</span>
-                      <span class="t-life">1635 – 1690</span>
-                    </div>
-                    <div class="tnode t-male" style="left: 420px; top: 28px;">
-                      <span class="t-order">长子</span>
-                      <span class="t-name"><i class="fa-solid fa-mars"></i>张廷璧</span>
-                      <span class="t-life">1660 – 1720</span>
-                    </div>
-                    <div class="tnode t-male" style="left: 420px; top: 96px;">
-                      <span class="t-order">次子</span>
-                      <span class="t-name"><i class="fa-solid fa-mars"></i>张廷玉</span>
-                      <span class="t-life">1665 – 1724</span>
-                    </div>
-                    <div class="tnode t-female" style="left: 420px; top: 164px;">
-                      <span class="t-order">长女</span>
-                      <span class="t-name"><i class="fa-solid fa-venus"></i>张氏</span>
-                      <span class="t-life">适 李氏</span>
-                    </div>
-                    <div class="site-zoom">
-                      <button type="button" aria-label="放大"><i class="fa-solid fa-plus"></i></button>
-                      <button type="button" aria-label="缩小"><i class="fa-solid fa-minus"></i></button>
-                      <button type="button" aria-label="适配"><i class="fa-solid fa-expand"></i></button>
-                    </div>
-                  </div>
-                </div>
+                <iframe id="preview-frame" title="HTML 站点预览" src="family-tree.html"></iframe>
               </div>
-
-              <!-- HTML 站点预览：generation 模板真实版式（传统世代名录） -->
-              <div class="site-list html-only block" id="site-list" hidden>
-                <div class="sl-head">
-                  <div class="sl-brand">样例张氏族谱</div>
-                  <div class="sl-sub">续修于丙午年 · 十一世 · 一百二十七人</div>
+              <div class="preview-site pdf-only block" id="site-pdf">
+                <div class="browser-bar">
+                  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                  <span class="browser-url"><i class="fa-solid fa-lock"></i>/output/genealogy.pdf</span>
                 </div>
-                <div class="sl-body">
-                  <div class="sl-gen">
-                    <h3>第 1 世 · 始祖</h3>
-                    <table class="sl-table">
-                      <tbody>
-                        <tr><td class="sl-ord">始祖</td><td class="sl-name">张守荣</td><td class="sl-zi">字孟仪</td><td class="sl-life">1600–1665</td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div class="sl-gen">
-                    <h3>第 2 世 · 二世</h3>
-                    <table class="sl-table">
-                      <tbody>
-                        <tr><td class="sl-ord">长子</td><td class="sl-name">张文昇</td><td class="sl-zi">字奎山</td><td class="sl-life">1630–1695</td></tr>
-                        <tr><td class="sl-ord">次子</td><td class="sl-name">张文起</td><td class="sl-zi"></td><td class="sl-life">出嗣 文昇</td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                  <div class="sl-gen">
-                    <h3>第 3 世 · 三世</h3>
-                    <table class="sl-table">
-                      <tbody>
-                        <tr><td class="sl-ord">长子</td><td class="sl-name">张廷璧</td><td class="sl-zi">字子瑜</td><td class="sl-life">1660–1720</td></tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-
-              <!-- PDF 书册预览：A4 打印真实版式（封面 + 族人名录） -->
-              <div class="pdf-sheets pdf-only" id="pdf-sheets">
-                <section class="sheet">
-                  <div class="pdf">
-                    <div class="cover">
-                      <div class="brand">族谱</div>
-                      <h1>样例张氏族谱</h1>
-                      <p class="desc">续修于丙午年，收录张氏一脉族人，以世代为序，溯本追源。</p>
-                      <p class="meta">十一世 · 一百二十七人</p>
-                      <p class="version">版本 v0.1.0</p>
-                    </div>
-                  </div>
-                  <span class="page-mark">第 1 页</span>
-                </section>
-                <section class="sheet">
-                  <div class="pdf">
-                    <h1 class="roster-title">族人名录</h1>
-                    <div class="roster-legend">
-                      <span>配×氏＝配偶</span><span>子女＝膝下</span><span>适＝出嫁</span><span>出嗣＝过继</span>
-                    </div>
-                    <div class="gen-head">第 1 世 · 始祖</div>
-                    <div class="person-block">
-                      <div class="pb-head"><span class="ord">始祖</span><span class="name">张守荣</span><span class="zi">字孟仪</span><span class="life">1600 – 1665</span></div>
-                      <div class="pb-row"><span class="label">配</span> 王氏</div>
-                      <ul class="pb-children">
-                        <li>长子 张文昇</li>
-                        <li>次子 张文起</li>
-                        <li class="daughter">长女 张氏（适 赵氏）</li>
-                      </ul>
-                    </div>
-                    <div class="gen-head">第 2 世 · 二世</div>
-                    <div class="person-block">
-                      <div class="pb-head"><span class="name">张文昇</span><span class="zi">字奎山</span><span class="life">1630 – 1695</span></div>
-                      <div class="pb-row"><span class="label">配</span> 李氏</div>
-                      <ul class="pb-children">
-                        <li>长子 张廷璧</li>
-                      </ul>
-                    </div>
-                    <div class="person-block">
-                      <div class="pb-head"><span class="name">张文起</span><span class="life">1635 – 1690</span></div>
-                      <div class="pb-row"><span class="note">出嗣 文昇</span></div>
-                    </div>
-                    <p class="sheet-note">… 后续世代略 · 实际产物 A4 · 共 18 页</p>
-                  </div>
-                  <span class="page-mark">第 2 页</span>
-                </section>
+                <iframe id="preview-frame-pdf" title="PDF 书册预览" src="pdf-book.html"></iframe>
               </div>
             </div>
             <div class="preview-caption">
-              <span class="html-only block">与 output/ 站点一致的产物版式（modern 模板 · 交互式世系图）</span>
+              <span id="preview-caption-text" class="html-only block">与 output/ 站点一致的产物版式（modern 模板 · 交互式世系图）</span>
               <span class="pdf-only block">与 genealogy.pdf 一致的 A4 打印书册版式（封面 + 族人名录）</span>
             </div>
             <div class="preview-toolbar">
@@ -780,9 +525,8 @@
               <a class="sa-btn sa-btn--sm html-only" id="open-link" href="family-tree.html" target="_blank">
                 <i class="fa-solid fa-arrow-up-right-from-square"></i> 在浏览器打开
               </a>
-              <button class="sa-btn sa-btn--sm sa-btn--primary" id="export-btn" onclick="exportOutput()">
-                <i class="fa-solid fa-file-arrow-down"></i>
-                <span id="export-label">导出到 output/</span>
+              <button class="sa-btn sa-btn--sm sa-btn--primary" id="download-btn" onclick="goToStep(3)">
+                <i class="fa-solid fa-file-arrow-down"></i> 下一步：下载
               </button>
             </div>
             </div>
@@ -793,7 +537,7 @@
         <div id="export-section" hidden>
           <div class="success-banner">
             <i class="fa-solid fa-circle-check"></i>
-            <span id="export-status">谱牒已导出至 output/</span>
+            <span id="export-status">生成完成，请在下方下载产物</span>
           </div>
 
           <div class="export-actions">
@@ -805,30 +549,11 @@
             </button>
           </div>
 
-          <div class="section-title">输出文件列表</div>
+          <div class="section-title">输出文件列表 <span class="tag-planned">多页站点规划中</span></div>
 
-          <!-- HTML 产物 -->
           <div class="html-only block" id="file-list-html">
-            <div class="dir-tree" style="margin-bottom: 1rem;">
-              <span class="tree-line"><span class="dir">output/</span></span>
-              <span class="tree-line indent-1"><i class="fa-solid fa-file"></i> index.html</span>
-              <span class="tree-line indent-1"><span class="dir">pages/</span></span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> intro.html</span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> tree.html</span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> roster.html</span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> stories.html</span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> appendix.html</span>
-              <span class="tree-line indent-1"><span class="dir">assets/</span></span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> style.css</span>
-              <span class="tree-line indent-2"><i class="fa-solid fa-file"></i> cover.jpg</span>
-            </div>
             <div class="file-list">
-              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/index.html</span><span class="file-size">42 KB</span></div>
-              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/intro.html</span><span class="file-size">8 KB</span></div>
-              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/tree.html</span><span class="file-size">24 KB</span></div>
-              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/roster.html</span><span class="file-size">56 KB</span></div>
-              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/pages/stories.html</span><span class="file-size">18 KB</span></div>
-              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/assets/style.css</span><span class="file-size">6 KB</span></div>
+              <div class="file-item"><i class="fa-solid fa-file-lines"></i><span class="file-path">output/index.html</span><span class="file-size">42 KB</span><a class="file-action" href="family-tree.html" download><i class="fa-solid fa-download"></i> 下载</a></div>
             </div>
           </div>
 
@@ -843,6 +568,9 @@
               </div>
             </div>
           </div>
+          <p class="preview-caption" style="text-align: left; padding-left: 0;">
+            说明：Web 端提供生成与下载；如需将产物固定导出到项目 output/ 目录，请使用 CLI 的 <code>genealogy generate</code>。
+          </p>
         </div>
       </div>
 
@@ -952,17 +680,17 @@
     /* HTML 站点预览随模板切换（modern 世系图 / generation 世代名录） */
     function applyTemplatePreview() {
       const isGeneration = document.getElementById('template-select').value === 'generation';
-      document.getElementById('site-preview').hidden = isGeneration;
-      document.getElementById('site-list').hidden = !isGeneration;
       document.getElementById('preview-title').textContent = isGeneration
         ? '产物预览 · HTML 站点（传统世代）'
         : '产物预览 · HTML 站点（现代）';
       document.getElementById('preview-meta').textContent =
         '模板：' + document.getElementById('template-select').value + ' · 丙午年续修';
+      document.getElementById('preview-caption-text').textContent =
+        '与 output/ 站点一致的产物版式（真实文件，模板：' + document.getElementById('template-select').value + '）';
     }
 
     function generatePreview() {
-      showPanel(2);   // 直接进入预览步骤，loading 在预览面板内展示
+      showPanel(2);
       document.getElementById('preview-loading').hidden = false;
       document.getElementById('preview-body').hidden = true;
       document.getElementById('preview-section').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -975,20 +703,12 @@
           document.getElementById('preview-title').textContent = '产物预览 · PDF 书册';
           document.getElementById('preview-meta').textContent = '固定书册版式 · A4 打印';
         }
-        document.getElementById('export-label').textContent = format === 'html' ? '导出到 output/' : '下载 PDF';
+        exported = true;
+        updateStepAccessibility();
       }, 900);
     }
 
-    function exportOutput() {
-      exported = true;
-      showPanel(3);
-      document.getElementById('export-status').textContent = format === 'html'
-        ? '谱牒已导出至 output/'
-        : '谱牒 PDF 已下载';
-      setStep(3);
-    }
-
-    // 初始：「导出」步骤不可达；进度条位于第 1 步
+    // 初始：「下载」步骤不可达；进度条位于第 1 步
     updateStepAccessibility();
     updateProgress(1);
   </script>
