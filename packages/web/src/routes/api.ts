@@ -21,6 +21,7 @@ import {
   addRelation,
   removePerson,
   removeRelation,
+  updatePerson,
 } from "@genealogy/core";
 import type { Relationship } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
@@ -553,33 +554,87 @@ export function registerApiRoutes(app: Hono): void {
   app.put("/api/persons/:id", async (c) => {
     const p = projectPath();
     const personId = c.req.param("id");
+    // 兼容旧表单字段名：courtesy_name→zi、birth_order_text→rank、story→note、*_text→born/died
     const body = await c.req.json<{
-      courtesy_name?: string;
+      name?: string;
+      sex?: "m" | "f";
       gender?: string;
-      birth_year?: number;
-      birth_month?: number;
-      birth_day?: number;
-      birth_text?: string;
-      death_year?: number;
-      death_month?: number;
-      death_day?: number;
-      death_text?: string;
-      birth_order?: number;
+      rank?: string;
       birth_order_text?: string;
+      zi?: string;
+      courtesy_name?: string;
+      born?: string;
+      birth_text?: string;
+      died?: string;
+      death_text?: string;
+      note?: string;
       story?: string;
-      photos?: string[];
-      married_to?: string;
+      photo?: string;
     }>();
-    // Find person in the generation file matching their ID prefix
-    // 关系写回走 family.toml 的四张表；id 是不透明句柄，不做世代前缀解析。
+    const sex: "m" | "f" | undefined =
+      body.sex === "m" || body.sex === "f"
+        ? body.sex
+        : body.gender === undefined
+          ? undefined
+          : body.gender === "female" || body.gender === "女"
+            ? "f"
+            : "m";
+    try {
+      const family = loadFamily(p);
+      const next = updatePerson(family, personId, {
+        name: body.name,
+        sex,
+        rank: body.rank ?? body.birth_order_text,
+        zi: body.zi ?? body.courtesy_name,
+        born: body.born ?? body.birth_text,
+        died: body.died ?? body.death_text,
+        note: body.note ?? body.story,
+        photo: body.photo,
+      });
+      writeFamily(next, join(p, "family.toml"));
+      return c.json({ success: true });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "写入失败";
+      if (message.includes("找不到")) return c.json({ error: "Person not found" }, 404);
+      return c.json({ error: message }, 400);
+    }
+  });
+
+  // ─── DELETE /api/persons/:id ─────────────────────────────────────────────
+  app.delete("/api/persons/:id", async (c) => {
+    const p = projectPath();
+    const personId = c.req.param("id");
+    if (c.req.header("X-Confirm-Delete") !== "true") {
+      return c.json({ error: "Confirmation header required" }, 400);
+    }
+    const family = loadFamily(p);
+    if (!family.g.some((g) => g.p.some((pp) => pp.id === personId))) {
+      return c.json({ error: "Person not found" }, 404);
+    }
+    // 删人 + 连带清引用（婚配位、子女、出嗣、外嫁）走 family-edit 的纯函数
+    writeFamily(removePerson(family, personId), join(p, "family.toml"));
+    return c.json({ success: true });
+  });
+  // ─── POST /api/editor/relation ───────────────────────────────────────────
+  app.post("/api/editor/relation", async (c) => {
+    const p = projectPath();
+    const body = await c.req.json<{
+      type: string;
+      parent?: string;
+      child?: string;
+      person1?: string;
+      person2?: string;
+    }>();
     try {
       const family = loadFamily(p);
       const next =
         body.type === "spouse"
-          ? addRelation(family, { type: "spouse", husband: body.person1, wife: body.person2 })
+          ? addRelation(family, { type: "spouse", husband: body.person1!, wife: body.person2! })
           : body.type === "parent_child"
-            ? addRelation(family, { type: "parent_child", parent: body.person1, child: body.person2 })
-            : null;
+            ? addRelation(family, { type: "parent_child", parent: body.parent!, child: body.child! })
+            : body.type === "adoption"
+              ? addRelation(family, { type: "adoption", adopter: body.parent!, child: body.child! })
+              : null;
       if (!next) return c.json({ error: "Unsupported relationship type" }, 400);
       writeFamily(next, join(p, "family.toml"));
       return c.json({ success: true });
@@ -589,7 +644,8 @@ export function registerApiRoutes(app: Hono): void {
       return c.json({ error: message }, 400);
     }
   });
-  // ─── POST /api/editor/relation ────────────────────────────────────────────
+
+  // ─── DELETE /api/editor/relation ─────────────────────────────────────────
   app.delete("/api/editor/relation", async (c) => {
     const p = projectPath();
     const body = await c.req.json<{
@@ -616,7 +672,6 @@ export function registerApiRoutes(app: Hono): void {
       return c.json({ error: message }, 400);
     }
   });
-  // ─── DELETE /api/editor/relation ─────────────────────────────────────────
   app.post("/api/resources", async (c) => {
     const p = projectPath();
     const form = await c.req.formData();
