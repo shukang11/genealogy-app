@@ -73,16 +73,25 @@ describe("person detail SSR", () => {
       'name = "独行"',
       'gender = "male"',
     ];
+    const uncle = [
+      'id = "gen01_uncle_001"',
+      'name = "仲父"',
+      'gender = "male"',
+    ];
 
     writeGenPersons(projectDir, 1, [
       `[[persons]]\n${father.join("\n")}`,
       `[[persons]]\n${mother.join("\n")}`,
       `[[persons]]\n${other.join("\n")}`,
       `[[persons]]\n${alone.join("\n")}`,
+      `[[persons]]\n${uncle.join("\n")}`,
       '[[unions]]\nid = "u_p1"\nhusband = "gen01_father_001"\nwife = "gen01_mother_001"\norder = 1',
       '[[child_links]]\nunion = "u_p1"\nchild = "gen01_child1_001"\nkind = "biological"',
       '[[child_links]]\nunion = "u_p1"\nchild = "gen01_child2_002"\nkind = "biological"',
       '[[unions]]\nid = "u_p2"\nhusband = "gen01_other_001"\nkind = "marriage"',
+      '[[child_links]]\nunion = "u_p2"\nchild = "gen01_child1_001"\nkind = "adoptive"',
+      '[[unions]]\nid = "u_p3"\nhusband = "gen01_uncle_001"\nkind = "marriage"',
+      '[[child_links]]\nunion = "u_p3"\nchild = "gen01_child1_001"\nkind = "adoptive"',
     ]);
     // 子女必须落在下一代（child_links 世代 = 单元世代 + 1）
     mkdirSync(join(projectDir, "gen02_第二世"), { recursive: true });
@@ -163,9 +172,12 @@ describe("person detail SSR", () => {
       expect(html).toContain('<span class="rel-tag">女</span>');
       expect(html).not.toContain('<span class="rel-tag">父</span>');
 
-      // 父母卡方向正确（父边由单元本族一方推导；母边要看人物页直接读 unions，属遗留项）
+      // 父母卡方向正确：父母双方都出（父/母），出嗣另记嗣父
       const child = await fetch("gen01_child1_001");
       expect(child).toContain('<span class="rel-tag">父</span>');
+      expect(child).toContain('<span class="rel-tag">母</span>');
+      // 两条 adoptive → 兼祧
+      expect(child).toContain('兼祧');
     } finally {
       setProjectPath(null);
       rmSync(dir, { recursive: true, force: true });
@@ -180,8 +192,9 @@ describe("person detail SSR", () => {
       expect(child).not.toContain('<span class="rel-tag">夫</span>');
       expect(child).not.toContain('<span class="rel-tag">兄弟</span>');
 
-      // other 只在自己的单元里，与 child1 无关系
+      // other 只是 child1 的嗣父，不是配偶/兄弟
       const other = await fetch("gen01_other_001");
+      expect(other).toContain('<span class="rel-tag">嗣子</span>');
       expect(other).not.toContain('<span class="rel-tag">夫</span>');
       expect(other).not.toContain('<span class="rel-tag">兄弟</span>');
       expect(other).not.toContain('<span class="rel-tag">妻</span>');

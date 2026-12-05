@@ -25,6 +25,8 @@ export interface PersonDetailData {
 interface RelativeItem {
   person: Person;
   relation: Relationship;
+  /** 覆盖默认 tag（如「嗣父」「嗣母」「兼祧」）。 */
+  label?: string;
 }
 
 /** 世代号从 ID 前缀推导（gen01_… / geneal_01_…）。 */
@@ -41,6 +43,7 @@ type RelRole = "parent" | "child" | "spouse" | "sibling";
 
 /** 关系在相对当前人下的显示 tag（父/母/夫/妻/子/女/兄弟/姐妹…）。按方向角色，而非仅按关系类型。 */
 function relTag(item: RelativeItem, role: RelRole): string {
+  if (item.label) return item.label;
   const g = item.person.gender;
   switch (role) {
     case "parent":
@@ -106,54 +109,66 @@ export default function PersonDetailPage({ id }: { id: string }) {
     );
   }
 
-  // Resolve relationships
-  const allRelationships = project.getAllRelationships();
+  // 关系以婚配单元为唯一事实源：父母双方都能出，出嗣/兼祧有独立标签
+  const generations = project.getGenerations();
   const personMap = new Map(allPersons.map((p: Person) => [p.id, p]));
   const parents: RelativeItem[] = [];
   const spouses: RelativeItem[] = [];
   const children: RelativeItem[] = [];
   const siblings: RelativeItem[] = [];
 
-  for (const rel of allRelationships) {
-    if (rel.type === "parent_child") {
-      if (rel.child === id) {
-        const p = personMap.get(rel.parent);
-        if (p) parents.push({ person: p, relation: rel });
-      }
-      if (rel.parent === id) {
-        const c = personMap.get(rel.child ?? "");
-        if (c) children.push({ person: c, relation: rel });
-      }
-    } else if (rel.type === "spouse") {
-      // 仅当前人参与该配偶关系时才记录，避免污染他人页面
-      if (rel.person1 === id || rel.person2 === id) {
-        const otherId = rel.person1 === id ? rel.person2 : rel.person1;
-        const sp = personMap.get(otherId);
-        if (sp) spouses.push({ person: sp, relation: rel });
-      }
-    } else if (rel.type === "sibling") {
-      if (rel.person1 === id || rel.person2 === id) {
-        const otherId = rel.person1 === id ? rel.person2 : rel.person1;
-        const sb = personMap.get(otherId);
-        if (sb) siblings.push({ person: sb, relation: rel });
-      }
-    } else if (rel.type === "adoption") {
-      if (rel.child === id) {
-        const p = personMap.get(rel.parent);
-        if (p) parents.push({ person: p, relation: rel });
-      }
-      if (rel.parent === id && rel.child) {
-        const c = personMap.get(rel.child);
-        if (c) children.push({ person: c, relation: rel });
-      }
-    } else if (rel.type === "adoption_out") {
-      if (rel.adoptive_child === id) {
-        const bio = personMap.get(rel.biological_parent);
-        if (bio) parents.push({ person: bio, relation: rel });
-        const adoptive = personMap.get(rel.adoptive_parent);
-        if (adoptive) parents.push({ person: adoptive, relation: rel });
-      }
+  const unionRows = generations.flatMap((gen) => (gen.unions ?? []).map((u) => ({ u, gen: gen.number })));
+  const unionById = new Map(unionRows.map((x) => [x.u.id, x.u]));
+  const links = generations.flatMap((gen) => gen.childLinks ?? []);
+
+  // 父母：本人挂靠在哪个单元上，父母双方都列；adoptive 记嗣父/嗣母
+  const myLinks = links.filter((l) => l.child === id);
+  const adoptiveCount = myLinks.filter((l) => l.kind === "adoptive").length;
+  for (const link of myLinks) {
+    const u = unionById.get(link.union);
+    if (!u) continue;
+    for (const side of [u.husband, u.wife]) {
+      const p = side ? personMap.get(side) : undefined;
+      if (!p) continue;
+      const isFather = p.gender === "male";
+      const base = link.kind === "adoptive"
+        ? (adoptiveCount > 1 ? (isFather ? "嗣父·兼祧" : "嗣母·兼祧") : (isFather ? "嗣父" : "嗣母"))
+        : (isFather ? "父" : "母");
+      parents.push({ person: p, relation: { type: "parent_child", parent: p.id, child: id }, label: base });
     }
+  }
+
+  // 子女：本人参与的所有单元下的挂靠
+  const myUnionIds = new Set(
+    unionRows.filter((x) => x.u.husband === id || x.u.wife === id).map((x) => x.u.id),
+  );
+  for (const link of links) {
+    if (!myUnionIds.has(link.union)) continue;
+    const c = personMap.get(link.child);
+    if (!c) continue;
+    const label = link.kind === "adoptive" ? (c.gender === "male" ? "嗣子" : "嗣女") : undefined;
+    children.push({ person: c, relation: { type: "parent_child", parent: id, child: c.id }, label });
+  }
+
+  // 配偶：本人参与单元的另一方（外族一方不是 Person，不列）
+  for (const { u } of unionRows) {
+    if (u.husband !== id && u.wife !== id) continue;
+    const otherId = u.husband === id ? u.wife : u.husband;
+    const sp = otherId ? personMap.get(otherId) : undefined;
+    if (sp) spouses.push({ person: sp, relation: { type: "spouse", person1: id, person2: sp.id } });
+  }
+
+  // 兄弟姐妹：同一生物单元下的其他孩子
+  const siblingIds = new Set<string>();
+  for (const link of myLinks) {
+    if (link.kind !== "biological") continue;
+    for (const other of links) {
+      if (other.union === link.union && other.child !== id && other.kind === "biological") siblingIds.add(other.child);
+    }
+  }
+  for (const sid of siblingIds) {
+    const sb = personMap.get(sid);
+    if (sb) siblings.push({ person: sb, relation: { type: "sibling", person1: id, person2: sid } });
   }
 
   // ── 生卒展示（对齐原型：原文为主，公历年为辅） ──

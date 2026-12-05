@@ -7,10 +7,10 @@
  *
  * 规则：
  * - `spouse`：单元的两方都在册且都不是外族一方。
- * - `parent_child`：biological 挂靠取本族一方为父；adoptive 挂靠同时作为亲子边，
- *   使嗣子女在嗣父母块下也有位置（与旧数据形状一致）。
+ * - `parent_child`：每个孩子**只出一条**（生父优先，无生父时用第一条继养）——
+ *   这是世系图的落位依据，兼祧不能让孩子在树上重复出现。
  * - `adoption_out`：同一孩子既有 biological 又有 adoptive 挂靠时生成，
- *   三方齐（生父、嗣父、孩子），兼祧即多条 adoptive。
+ *   三方齐（生父、嗣父、孩子），兼祧即多条 adoptive。仅靠继养挂靠的孩子另行告警。
  */
 import type { GenerationData } from "./types";
 import type { Relationship } from "./models";
@@ -49,6 +49,7 @@ export function deriveRelationships(generations: GenerationData[]): DerivedRelat
   // 子女挂靠
   const biologicalParents = new Map<string, string[]>();
   const adoptiveParents = new Map<string, string[]>();
+  const allParents = new Map<string, string[]>();
 
   for (const gen of generations) {
     for (const link of gen.childLinks ?? []) {
@@ -63,7 +64,9 @@ export function deriveRelationships(generations: GenerationData[]): DerivedRelat
         continue;
       }
 
-      relationships.push({ type: "parent_child", parent, child: link.child });
+      const all = allParents.get(link.child) ?? [];
+      all.push(parent);
+      allParents.set(link.child, all);
 
       if (link.kind === "biological") {
         const list = biologicalParents.get(link.child) ?? [];
@@ -75,6 +78,12 @@ export function deriveRelationships(generations: GenerationData[]): DerivedRelat
         adoptiveParents.set(link.child, list);
       }
     }
+  }
+
+  // 落位边：每个孩子一条（生父优先）
+  for (const [child, parents] of allParents) {
+    const placement = biologicalParents.get(child)?.[0] ?? parents[0];
+    if (placement) relationships.push({ type: "parent_child", parent: placement, child });
   }
 
   // 出嗣 / 兼祧：生父 + 嗣父 + 孩子

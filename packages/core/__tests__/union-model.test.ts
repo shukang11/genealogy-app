@@ -211,7 +211,7 @@ describe("deriveRelationships（自建样例项目）", () => {
 
     expect(warnings).toEqual([]);
     expect(count("spouse")).toBe(8); // 9 个单元，其中外嫁单元没有在册配偶
-    expect(count("parent_child")).toBe(15); // 14 条挂靠 + 兼祧的第二条
+    expect(count("parent_child")).toBe(12); // 每个孩子一条落位边
     expect(count("adoption_out")).toBe(3); // 守荣 1 + 玉印兼祧 2
 
     const yuyin = relationships.filter(
