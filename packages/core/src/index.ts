@@ -47,6 +47,11 @@ export type { Family, FamilyIndex, FamilyIssue, Generation, Person, Sex } from "
 // 单文件模型 → 渲染上下文（切换数据来源期间的兼容层）
 export { personsOf, relationshipsOf, templateDataFromFamily } from "./family-to-template";
 
+// 单文件项目装载（CLI 与维护台的统一入口）
+export { FAMILY_FILE, hasFamilyFile, loadFamily, loadProject } from "./load";
+export type { LoadedProject } from "./load";
+export { familyToProjectData } from "./family-to-project";
+
 // Relationship resolver exports
 export { RelationshipResolver } from "./relationship-resolver";
 

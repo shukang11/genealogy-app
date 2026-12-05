@@ -5,7 +5,7 @@
  * Future implementations: SQLite, JSON, REST API.
  */
 
-import { readdirSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "smol-toml";
 import type { Generation, GenerationMeta } from "./parser";
@@ -74,6 +74,11 @@ export class TomlDataSource implements DataSource {
 
   /** Serialize generation data back to persons.toml. */
   async saveGeneration(genNumber: number, gen: GenerationData): Promise<void> {
+    if (existsSync(join(this.projectPath, "family.toml"))) {
+      throw new Error(
+        "这个项目是单文件布局（family.toml），编辑器写回还没接。先用 CLI 或直接改 family.toml。",
+      );
+    }
     const genDirPath = this._findGenDir(genNumber);
     const personsFile = join(genDirPath, "persons.toml");
 

@@ -13,7 +13,7 @@
  *   `sort_order`/`photos` 在 767 人里使用率全为 0，删；将来要用加一条字段 + 一次迁移即可。
  * - **一人一行**（inline table），改一个人只动一行，diff 干净。
  *
- * 校验只剩 4 条：id 唯一且世代连续、引用存在、挂靠跨一代、男性有父。
+ * 校验只剩 5 条：id 唯一且世代连续、引用存在、挂靠跨一代、男性有父、一人一户。
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { parse as parseToml } from "smol-toml";
@@ -273,6 +273,7 @@ export type FamilyIssue = {
  * 2. `m`/`c`/`a`/`o` 引用的 id 都存在。
  * 3. `c`/`a` 的子是「父世 + 1」；`m` 的丈夫与配氏同一世。
  * 4. 非第一世、非娶入的配氏、非外嫁的女儿，都必须有父（出现在某个 `c` 或 `a` 里）。
+ * 5. 一个人只能出现在一户婚配里（多配写在同一行）。
  */
 export function validateFamily(family: Family): FamilyIssue[] {
   const issues: FamilyIssue[] = [];
@@ -330,6 +331,20 @@ export function validateFamily(family: Family): FamilyIssue[] {
       if (marriedIn.has(p.id) || marriedOut.has(p.id)) continue;
       if (fatherOf.has(p.id) || adoptersOf.has(p.id)) continue;
       err(`第 ${gen.n} 世 ${p.name} 没有父（不在任何 c 或 a 里）`, p.id);
+    }
+  }
+
+  // 5. 一个人只能有一户婚配（多配写在同一行）
+  for (const gen of family.g) {
+    const seenInRow = new Set<string>();
+    for (const row of gen.m ?? []) {
+      for (const id of row) {
+        if (seenInRow.has(id)) {
+          const target = person.get(id)?.person;
+          err(`第 ${gen.n} 世 ${target?.name ?? id} 出现在多户婚配里；多配应写在同一行`, id);
+        }
+        seenInRow.add(id);
+      }
     }
   }
 

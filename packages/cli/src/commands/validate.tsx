@@ -7,8 +7,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Text, Box, useApp } from "ink";
-import { Project } from "@genealogy/core";
-import { Validator } from "@genealogy/core";
+import { hasFamilyFile, loadProject } from "@genealogy/core";
 import type { ValidationResult } from "@genealogy/core";
 import { classifyResults, RESULT_SYMBOLS, RESULT_COLORS } from "../utils/validate-helpers";
 
@@ -25,19 +24,23 @@ const Validate: React.FC<ValidateProps> = ({ projectPath }) => {
 
   useEffect(() => {
     try {
-      const project = new Project(projectPath);
-      if (!project.exists()) {
+      if (!hasFamilyFile(projectPath)) {
         setErrorMsg(
-          `Project does not exist at: ${projectPath}. No genealogy.yaml found.`,
+          `${projectPath} 里没有 family.toml。旧布局请先转换：bun run packages/core/scripts/to-family.ts ${projectPath} --write`,
         );
         setPhase("error");
         return;
       }
 
       setPhase("loading");
-      const parsed = project.load();
-      const validator = new Validator(parsed);
-      const validationResults = validator.validateProject();
+      const { issues } = loadProject(projectPath);
+      // 5 条规则的结果映射成既有展示形状（error / warning + 人名提示）
+      const validationResults: ValidationResult[] = issues.map((issue, i) => ({
+        level: 1,
+        type: issue.level,
+        message: issue.message,
+        path: issue.id,
+      }));
       setResults(validationResults);
       setPhase("done");
     } catch (err) {
@@ -63,10 +66,8 @@ const Validate: React.FC<ValidateProps> = ({ projectPath }) => {
       <Box flexDirection="column">
         <Text>Project found. Running validators…</Text>
         <Box marginTop={1}>
-          <Text dimColor>L1  Structure ─── Scanning directories</Text>
+          <Text dimColor>检查 family.toml ─── 结构、引用、挂靠、父链、婚配</Text>
         </Box>
-        <Text dimColor>L2  Integrity ─── Checking person fields</Text>
-        <Text dimColor>L3  Relations ─── Crossing references</Text>
       </Box>
     );
   }

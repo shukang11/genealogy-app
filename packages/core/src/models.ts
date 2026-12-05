@@ -33,7 +33,11 @@ export type PersonStatus = z.infer<typeof StatusSchema>;
  */
 export const PersonSchema = z
   .object({
-    id: z.string().min(1, "ID不能为空").regex(/^(gen\d{2}_[^_]+_\d{3,}|geneal_\d{2}_[^_]+_\w+)$/, "ID格式无效（必须为 genXX_name_XXX 或 geneal_XX_name_xxx）"),
+    /**
+     * ID 是不透明句柄：只要求非空、全项目唯一、不复用；结构不参与解析。
+     * （旧版强制 `genXX_name_NNN`，与 docs/topics/data-model 的「ID 规则」相反，已改。）
+     */
+    id: z.string().min(1, "ID不能为空"),
     name: z.string().min(1, "姓名不能为空"),
     gender: z
       .enum(["male", "female"], {

@@ -116,16 +116,10 @@ describe("PersonSchema", () => {
 
   // ── Adversarial: id ──────────────────────────────────────────────────────
 
-  test("rejects id 'abc' (invalid format)", () => {
-    expect(() =>
-      PersonSchema.parse({ id: "abc", name: "测试" }),
-    ).toThrow(/ID格式无效/);
-  });
-
-  test("rejects id 'gen01_' (incomplete — missing name and sequence)", () => {
-    expect(() =>
-      PersonSchema.parse({ id: "gen01_", name: "测试" }),
-    ).toThrow(/ID格式无效/);
+  test("accepts any non-empty id (ID is an opaque handle per the data-model contract)", () => {
+    for (const id of ["abc", "gen01_", "1-guangzu", "3-shougui", "u-3-1"]) {
+      expect(PersonSchema.parse({ id, name: "测试" }).id).toBe(id);
+    }
   });
 
   test("rejects empty id string", () => {

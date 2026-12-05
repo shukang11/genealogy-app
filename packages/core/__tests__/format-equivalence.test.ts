@@ -37,10 +37,12 @@ function sortedRecord(record: Record<string, string[]>): Record<string, string[]
 function outlineOld(projectDir: string): Outline {
   const data = parseProject(projectDir);
   const nameOf = new Map<string, string>();
+  const namesToId = new Map<string, string>();
   const orderOf = new Map<string, number>();
   for (const gen of data.generations) {
     for (const p of gen.persons) {
       nameOf.set(p.id, p.name);
+      namesToId.set(p.name, p.id);
       orderOf.set(p.id, p.birth_order ?? 999);
     }
   }
@@ -57,16 +59,20 @@ function outlineOld(projectDir: string): Outline {
           list.push({ name: nameOf.get(u.wife)!, order: u.order ?? 99 });
           wivesByHusband.set(u.husband, list);
         } else if (u.husband && !u.wife && !u.external_wife) {
-          solo.push(nameOf.get(u.husband)!);
+          solo.push(u.husband);
         } else if (u.external_husband && u.wife) {
           marriedOut[nameOf.get(u.wife)!] = u.external_husband;
         }
       }
-      // 一户 = 丈夫 + 全部配氏（按 order），与新格式的 m 一行对应
+      // 一户 = 丈夫 + 全部配氏（按 order），与新格式的 m 一行对应；
+      // 同一丈夫既有「配氏未入册」又有带配氏单元时，归并为一行（多配本就在一行里）
       for (const [husband, wives] of wivesByHusband) {
         households.push([nameOf.get(husband)!, ...wives.sort((a, b) => a.order - b.order).map((w) => w.name)]);
       }
-      for (const husband of solo) households.push([husband]);
+      for (const husbandId of solo) {
+        if (wivesByHusband.has(husbandId)) continue;
+        households.push([nameOf.get(husbandId)!]);
+      }
       const clanOf = (unionId: string) => {
         const u = (gen.unions ?? []).find((x) => x.id === unionId);
         const id = u?.husband ?? u?.wife;

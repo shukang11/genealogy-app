@@ -136,9 +136,10 @@ export function toFamily(data: ProjectData, projectName: string): { family: Fami
       return person;
     });
 
-    // 婚配
+    // 婚配：一个人只有一行。同一丈夫的多个单元（含「配氏未入册」）合并成一行，
+    // 配氏按 order 排；只有单人户的丈夫保留单人行。
     const wivesByHusband = new Map<string, Array<{ id: string; order: number }>>();
-    const soloHusband: string[] = [];
+    const soloHusband = new Set<string>();
     const o: Record<string, string> = {};
     for (const u of gen.unions ?? []) {
       if (u.husband && u.wife) {
@@ -148,8 +149,7 @@ export function toFamily(data: ProjectData, projectName: string): { family: Fami
       } else if (!u.husband && u.wife && u.external_husband) {
         o[map(u.wife)!] = u.external_husband;
       } else if (u.husband && !u.wife && !u.external_wife) {
-        // 有婚配但配氏未入册：单人一户，不丢掉「他成过婚」这条信息
-        soloHusband.push(map(u.husband)!);
+        soloHusband.add(u.husband);
       } else {
         droppedLinks++;
       }
@@ -157,8 +157,9 @@ export function toFamily(data: ProjectData, projectName: string): { family: Fami
     const m: string[][] = [];
     for (const [husband, wives] of wivesByHusband) {
       m.push([map(husband)!, ...wives.sort((a, b) => a.order - b.order).map((w) => map(w.id)!)]);
+      soloHusband.delete(husband);
     }
-    for (const husband of soloHusband) m.push([husband]);
+    for (const husband of soloHusband) m.push([map(husband)!]);
 
     // 子女 / 出嗣
     const clanOf = (unionId: string): string | undefined => {

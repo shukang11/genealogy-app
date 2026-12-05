@@ -233,6 +233,8 @@ demo_project/
 my_test_project/
 testproj/
 test-workspace/
+# 真实谱项目（单文件 family.toml，本地数据不入库）
+sample-project/
 
 # 迁移产物：备份副本与对账报告（数据本身不入库，产物也不入）
 *.pre-unions/

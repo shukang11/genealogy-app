@@ -19,6 +19,8 @@ import { parse as parseYaml } from "smol-toml";
 import { PersonSchema, UnionSchema, ChildLinkSchema } from "./models";
 import type { Person, Relationship, Union, ChildLink } from "./models";
 import { deriveRelationships } from "./union-derive";
+import { familyToProjectData } from "./family-to-project";
+import { hasFamilyFile, loadFamily } from "./load";
 import type { ProjectData, GenerationData, GenerationMeta, GenealogyConfig } from "./types";
 
 // Re-export types
@@ -266,10 +268,17 @@ function setNestedValue(obj: Record<string, unknown>, keys: string[], value: str
 
 /**
  * Scan a project directory for all genNN_* directories and parse each one.
+ *
+ * 项目里存在 `family.toml` 时优先读它（单文件布局），并适配成旧内存形状；
+ * 没有才扫世代目录。两边都在时单文件优先，旧目录不再参与。
  */
 export function parseProject(projectPath: string): ProjectData {
   if (!existsSync(projectPath)) {
     throw new ParseError(`Project path does not exist: ${projectPath}`, projectPath);
+  }
+
+  if (hasFamilyFile(projectPath)) {
+    return familyToProjectData(loadFamily(projectPath), projectPath);
   }
 
   // Parse config

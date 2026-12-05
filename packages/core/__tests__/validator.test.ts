@@ -216,18 +216,23 @@ describe("Validator — L2 data integrity", () => {
     expect(l2Errors.some((r) => r.message.includes("死亡年份"))).toBe(true);
   });
 
-  test("invalid person ID format → L2 error", () => {
-    const v = new Validator(
-      makeProject(
-        [makeGen({ persons: [makePerson("bad_id", "张三")] })],
-        FIXTURE_DIR,
-      ),
+  test("any non-empty id passes; empty id is an L2 error", () => {
+    // ID 是不透明句柄（docs/topics/data-model「ID 规则」）：形状不参与解析
+    const okProject = makeProject(
+      [makeGen({ persons: [makePerson("bad_id", "张三")] })],
+      FIXTURE_DIR,
     );
-    const results = v.validateProject();
+    const okResults = new Validator(okProject).validateProject();
+    expect(okResults.some((r) => r.message.includes("ID格式无效"))).toBe(false);
 
-    const l2Errors = levelResults(results, 2).filter((r) => r.type === "error");
+    const badProject = makeProject(
+      [makeGen({ persons: [makePerson("", "张三")] })],
+      FIXTURE_DIR,
+    );
+    const l2Errors = levelResults(new Validator(badProject).validateProject(), 2).filter(
+      (r) => r.type === "error",
+    );
     expect(l2Errors.length).toBeGreaterThanOrEqual(1);
-    expect(l2Errors.some((r) => r.message.includes("ID格式无效"))).toBe(true);
   });
 });
 

@@ -12,6 +12,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { parseProject, createTemplateToml } from "./parser";
+import { hasFamilyFile, loadFamily } from "./load";
+import { validateFamily } from "./family";
 import type { DataSource } from "./datasource";
 import { TomlDataSource } from "./datasource";
 import type { ProjectData } from "./types";
@@ -36,8 +38,13 @@ export class Project {
   /**
    * Check whether the project directory contains a genealogy.yaml file.
    */
+  /**
+   * Check whether the project directory contains a project file.
+   *
+   * 单文件布局是 `family.toml`；旧布局是 `genealogy.yaml` + 世代目录。
+   */
   exists(): boolean {
-    return existsSync(join(this.projectPath, "genealogy.yaml"));
+    return existsSync(join(this.projectPath, "family.toml")) || existsSync(join(this.projectPath, "genealogy.yaml"));
   }
 
   /**
@@ -217,19 +224,26 @@ export class Project {
   load(): ProjectData {
     if (!this.exists()) {
       throw new Error(
-        `Project does not exist at: ${this.projectPath}. No genealogy.yaml found.`,
+        `Project does not exist at: ${this.projectPath}. No family.toml or genealogy.yaml found.`,
       );
     }
 
-    // Step 1 — parse
+    // Step 1 — parse（单文件布局优先）
     const parsed = parseProject(this.projectPath);
     this.data = parsed;
 
     // Step 2 — validate
-    const validator = new Validator(parsed);
-    const validationResults = validator.validateProject();
-    this.validationResults = validationResults;
-    const errors = validationResults.filter((r) => r.type === "error");
+    // 单文件布局走 5 条可判规则；旧布局仍走三层校验器（它查磁盘布局）
+    const familyIssues = hasFamilyFile(this.projectPath) ? validateFamily(loadFamily(this.projectPath)) : [];
+    this.validationResults = hasFamilyFile(this.projectPath)
+      ? familyIssues.map((issue) => ({
+          level: 1 as const,
+          type: issue.level,
+          message: issue.message,
+          path: issue.id,
+        }))
+      : new Validator(parsed).validateProject();
+    const errors = this.validationResults.filter((r) => r.type === "error");
     if (errors.length > 0) {
       throw new Error(
         `Project validation failed with ${errors.length} error(s):\n${errors.map((e) => `  - ${e.message}`).join("\n")}`,

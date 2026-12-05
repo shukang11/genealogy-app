@@ -237,7 +237,7 @@ notes = "empty generation"
     expect(() => parseGenerationDirectory(dir)).toThrow("Malformed TOML");
   });
 
-  test("throws on invalid person ID format", () => {
+  test("ID 是不透明句柄：任何非空 id 都收（形状不参与解析）", () => {
     const dir = setupGenDir(
       "gen04_test",
       `[meta]
@@ -248,9 +248,8 @@ id = "bad_id"
 name = "某人"
 `,
     );
-    expect(() => parseGenerationDirectory(dir)).toThrow(
-      "Person validation error",
-    );
+    const gen = parseGenerationDirectory(dir);
+    expect(gen.persons[0].id).toBe("bad_id");
   });
 
   test("拒绝旧格式 [[relationships]]，并提示迁移", () => {

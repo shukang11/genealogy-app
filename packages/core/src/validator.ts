@@ -389,13 +389,12 @@ export class Validator {
     }
 
     for (const person of allPersons) {
-      // 1. ID format
-      const parsed = IDManager.parseId(person.id);
-      if (!parsed) {
+      // 1. ID 非空（ID 是不透明句柄，形状不参与解析：见 docs/topics/data-model「ID 规则」）
+      if (person.id.trim() === "") {
         results.push({
           level: 2,
           type: "error",
-          message: `人物ID格式无效: ${person.id}`,
+          message: "人物ID为空",
           path: person.id,
         });
       }
