@@ -42,7 +42,8 @@ export class HtmlOutputPlugin implements OutputPlugin {
     const outputPath = join(outputDir, "index.html");
     writeFileSync(outputPath, htmlContent, "utf-8");
 
-    // 4. Copy static assets
+    // 4. Copy static assets (renderer-owned: css/js/vendor, incl. tokens.css and
+    //    the person-panel drawer). Generation does not read outside packages/renderer.
     this._copyAssets(outputDir);
 
     // 5. Copy user images (photos) from the project resources dir
@@ -54,7 +55,7 @@ export class HtmlOutputPlugin implements OutputPlugin {
   }
 
   /**
-   * Copy renderer-bundled static assets (d3/tailwind/fontawesome/app.js/style.css)
+   * Copy renderer-bundled static assets (d3/fontawesome/tokens.css/person-panel.js/…)
    * to outputDir/assets/. Skips silently if the asset root is absent.
    */
   private _copyAssets(outputDir: string): void {

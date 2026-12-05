@@ -132,6 +132,7 @@ git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不�
 
 同一个会变的事实只允许有一个家；下面三处已经单源化，改的时候不要开第二个：
 
-- **视觉 token**：`--sa-*` 只在 `prototypes/shared/tokens.css` 声明；维护台经 `/assets/tokens.css` 消费，`packages/web/src/assets/shared.css` **不得再声明**（守卫：`packages/web/__tests__/tokens.test.ts`）。
+- **视觉 token**：`--sa-*` 只在 `prototypes/shared/tokens.css` 声明；维护台经 `/assets/tokens.css` 消费，`packages/web/src/assets/shared.css` **不得再声明**（守卫：`packages/web/__tests__/tokens.test.ts`）。导出站的 `packages/renderer/assets/css/tokens.css` 是其中 `:root` 块的副本，改源后同步（守卫：`packages/renderer/__tests__/assets.test.ts`）。
+- **共用 UI 资产**：人物抽屉与抽屉样式的源在 `prototypes/shared/assets/`（维护台经 `/assets/*` 直接消费）；导出站在 `packages/renderer/assets/` 自带一份（逐字节守卫同上）。`person-panel.js` 的真源是 `packages/renderer/src/person-panel.ts`，两份副本均从它 `bun build` 出来（守卫：`packages/renderer/__tests__/person-panel.test.ts`）。
 - **工具版本**：只在 root `package.json`；代码读 `TOOL_VERSION`（`@genealogy/core`），页面与测试不写字面版本号；新建项目的 `genealogy.yaml` 初值同源。
 - **进度与决策**：当前任务 `handoff/active.md`；决策 `.agents/notes/`；产品规格 `docs/topics/`。不要再建 `document/` 一类的第二套。

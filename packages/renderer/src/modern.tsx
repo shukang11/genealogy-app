@@ -26,6 +26,7 @@ function ModernTemplate({ project, familyData }: ModernTemplateProps) {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="color-scheme" content="light" />
         <title>{`${project.title || project.name} - 家谱可视化`}</title>
 
         {/* Dependencies (local vendor copies) */}
@@ -34,6 +35,8 @@ function ModernTemplate({ project, familyData }: ModernTemplateProps) {
         <link rel="stylesheet" href="./assets/vendor/fontawesome/css/all.min.css" />
 
         {/* Custom Styles */}
+        <link rel="stylesheet" href="./assets/css/tokens.css" />
+        <link rel="stylesheet" href="./assets/css/detail-panel.css" />
         <link rel="stylesheet" href="./assets/css/style.css" />
       </head>
 
@@ -91,33 +94,18 @@ function ModernTemplate({ project, familyData }: ModernTemplateProps) {
         </div>
 
         {/* Detail Side Panel */}
-        <div
-          id="detail-panel"
-          className="absolute top-0 right-0 h-full w-96 bg-white/95 backdrop-blur-md shadow-2xl z-20 border-l border-gray-100 hidden-panel translate-x-full"
-        >
-          <div className="h-full flex flex-col">
-            <div className="p-4 border-b flex justify-between items-center bg-white/50">
-              <h3 id="panel-name" className="font-bold text-gray-700">详细信息</h3>
-              <button
-                id="panel-close"
-                aria-label="关闭"
-                className="w-8 h-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
-              >
-                <i className="fa-solid fa-xmark"></i>
-              </button>
+        <div id="detail-panel" className="detail-panel">
+          <div className="panel-header">
+            <h3 id="panel-name">详细信息</h3>
+            <button id="panel-close" type="button" aria-label="关闭" className="panel-close">
+              <i className="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+          <div id="detail-panel-content" className="panel-body">
+            <div id="detail-grid" className="detail-grid">
+              <p className="detail-empty">点击节点查看详情</p>
             </div>
-            <div
-              id="detail-panel-content"
-              className="flex-1 overflow-y-auto p-6"
-            >
-              <div id="detail-grid">
-                <div className="text-center text-gray-400 mt-20">
-                  <i className="fas fa-mouse-pointer mb-2 text-2xl"></i>
-                  <p>点击节点查看详情</p>
-                </div>
-              </div>
-              <div id="relations-container"></div>
-            </div>
+            <div id="relations-container"></div>
           </div>
         </div>
       </main>
@@ -131,6 +119,7 @@ function ModernTemplate({ project, familyData }: ModernTemplateProps) {
 
         {/* Application Script */}
         <script src="./assets/js/tree-metrics.js"></script>
+        <script src="./assets/js/person-panel.js"></script>
         <script src="./assets/js/app.js"></script>
       </body>
     </html>

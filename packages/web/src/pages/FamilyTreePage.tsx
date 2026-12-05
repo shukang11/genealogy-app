@@ -29,6 +29,7 @@ export default function FamilyTreePage() {
 
   return (
     <Layout title="世系图" currentPage="family-tree">
+      <link rel="stylesheet" href="/assets/css/detail-panel.css" />
       <div class="page-header">
         <h1>世系图</h1>
         <span style="color: var(--sa-text-muted); font-size: var(--sa-text-sm);">{personCount} 位族人 · {generationCount} 个世代</span>
@@ -65,7 +66,7 @@ export default function FamilyTreePage() {
           <div id="detail-panel" class="detail-panel">
             <div class="panel-header">
               <h3 id="panel-name">详情</h3>
-              <button class="panel-close" id="panel-close"><i class="fa-solid fa-xmark"></i></button>
+              <button class="panel-close" id="panel-close" type="button" aria-label="关闭"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="panel-body">
               <div class="detail-grid" id="detail-grid"></div>
@@ -77,6 +78,7 @@ export default function FamilyTreePage() {
 
       {html`
 <script src="/assets/vendor/d3/d3.min.js"></script>
+<script src="/assets/js/person-panel.js"></script>
 <script>
 function escapeHtml(str) {
   if (str == null) return '';
@@ -89,6 +91,12 @@ function genOf(p) {
   var m = /^gen(\\d{2})_/.exec(p.id || '');
   return m ? parseInt(m[1], 10) : null;
 }
+
+var graph = { persons: [], relationships: [] };
+var controller = PersonPanel.mount({
+  panel: document.getElementById('detail-panel'),
+  readGraph: function () { return graph; },
+});
 
 var cardW = 140, cardH = 64;
 
@@ -113,6 +121,19 @@ async function loadFamilyTree() {
         '<div class="empty-state" style="padding: var(--sa-space-2xl);"><i class="fa-solid fa-users"></i><p>暂无族人数据</p></div>');
       return;
     }
+
+    var syncGraph = function () {
+      graph.persons = persons.map(function (p) {
+        var generation = genOf(p);
+        return generation == null ? p : Object.assign({}, p, { generation: generation });
+      });
+      graph.relationships = relationships;
+    };
+    syncGraph();
+    var openPerson = function (personId) {
+      syncGraph();
+      controller.open(personId);
+    };
 
     // ── Build hierarchy from flat persons + relationships ──
     var personMap = {};
@@ -298,7 +319,7 @@ async function loadFamilyTree() {
 
       cardGroup.on('click', function (event) {
         event.stopPropagation();
-        openDetailPanel(p.id, persons, relationships);
+        openPerson(p.id);
       });
 
       // ── Spouse cards ──
@@ -329,7 +350,7 @@ async function loadFamilyTree() {
           }
           spouseG.on('click', function (event) {
             event.stopPropagation();
-            openDetailPanel(sp.id, persons, relationships);
+            openPerson(sp.id);
           });
 
           sel.insert('line', ':first-child').attr('class', 'spouse-link-line')
@@ -404,128 +425,11 @@ async function loadFamilyTree() {
     }
     window.addEventListener('resize', handleResize);
 
-    // ── Close panel on background click / close button ──
-    svg.on('click', function () {
-      var panel = document.getElementById('detail-panel');
-      if (panel) panel.classList.remove('open');
-    });
-    var panelClose = document.getElementById('panel-close');
-    if (panelClose) {
-      panelClose.addEventListener('click', function () {
-        var panel = document.getElementById('detail-panel');
-        if (panel) panel.classList.remove('open');
-      });
-    }
-
   } catch (err) {
     loading.style.display = 'none';
     document.getElementById('tree-container').insertAdjacentHTML('beforeend',
       '<div class="error-banner" style="margin: var(--sa-space-md);"><i class="fa-solid fa-circle-exclamation"></i> 加载失败: ' + escapeHtml(err.message) + '</div>');
   }
-}
-
-/* ─── Detail Panel ─── */
-function openDetailPanel(personId, persons, relationships) {
-  var personMap = {};
-  persons.forEach(function (p) { personMap[p.id] = p; });
-
-  var p = personMap[personId];
-  if (!p) return;
-
-  document.getElementById('panel-name').textContent = p.name || '详情';
-  var grid = document.getElementById('detail-grid');
-  if (!grid) return;
-
-  var html = '';
-  html += '<div class="label">姓名</div><div class="value">' + escapeHtml(p.name) + '</div>';
-  if (p.courtesy_name) {
-    html += '<div class="label">字</div><div class="value">' + escapeHtml(p.courtesy_name) + '</div>';
-  }
-  html += '<div class="label">性别</div><div class="value">' + (p.gender === 'male' ? '男' : '女') + '</div>';
-  if (p.birth_year || p.death_year) {
-    var life = '';
-    if (p.birth_year) life += p.birth_year;
-    life += ' - ';
-    if (p.death_year) life += p.death_year;
-    if (!p.death_year && p.birth_year) life += '\u2014';
-    html += '<div class="label">生卒</div><div class="value">' + escapeHtml(life) + '</div>';
-  }
-  html += '<div class="label">ID</div><div class="value"><span class="id-tag">' + escapeHtml(p.id) + '</span></div>';
-  if (p.birth_order_text) {
-    html += '<div class="label">排行</div><div class="value"><span class="tag">' + escapeHtml(p.birth_order_text) + '</span></div>';
-  }
-  var pgen = genOf(p);
-  if (pgen != null) {
-    html += '<div class="label">世次</div><div class="value">第' + pgen + '世</div>';
-  }
-  grid.innerHTML = html;
-
-  // ── Relations ──
-  var relContainer = document.getElementById('relations-container');
-  if (!relContainer) return;
-  relContainer.innerHTML = '';
-
-  var parents = [], children = [], spouses = [], siblings = [];
-  relationships.forEach(function (r) {
-    if (r.type === 'parent_child') {
-      if (r.child === personId) {
-        var parent = personMap[r.parent];
-        if (parent) parents.push({ id: parent.id, name: parent.name });
-      }
-      if (r.parent === personId) {
-        var child = personMap[r.child];
-        if (child) children.push({ id: child.id, name: child.name });
-      }
-    }
-    if (r.type === 'spouse') {
-      if (r.person1 === personId || r.person2 === personId) {
-        var spouseId = r.person1 === personId ? r.person2 : r.person1;
-        var spouse = personMap[spouseId];
-        if (spouse) spouses.push({ id: spouse.id, name: spouse.name });
-      }
-    }
-  });
-
-  // Siblings: same parent, different child
-  var myParentIds = parents.map(function (x) { return x.id; });
-  myParentIds.forEach(function (parentId) {
-    relationships.forEach(function (r) {
-      if (r.type === 'parent_child' && r.parent === parentId && r.child !== personId) {
-        var sibling = personMap[r.child];
-        if (sibling) siblings.push({ id: sibling.id, name: sibling.name });
-      }
-    });
-  });
-
-  function buildRelSection(title, items) {
-    if (!items.length) return '';
-    var h = '<div class="relation-section"><h4>' + title + '</h4><ul class="relation-list">';
-    items.forEach(function (item) { h += '<li>' + escapeHtml(item.name) + '</li>'; });
-    h += '</ul></div>';
-    return h;
-  }
-
-  var relHtml = '';
-  if (parents.length) relHtml += buildRelSection('父母', parents);
-  if (spouses.length) relHtml += buildRelSection('配偶', spouses);
-  if (children.length) relHtml += buildRelSection('子女', children);
-  if (siblings.length) {
-    var seen = {};
-    var uniqueSiblings = siblings.filter(function (s) {
-      var key = s.id;
-      if (seen[key]) return false;
-      seen[key] = true;
-      return true;
-    });
-    relHtml += buildRelSection('兄弟姐妹', uniqueSiblings);
-  }
-  if (!parents.length && !children.length && !spouses.length && !siblings.length) {
-    relHtml += '<div class="relation-section"><h4>亲属关系</h4><p class="no-rel">暂无已登记的关系</p></div>';
-  }
-  relContainer.innerHTML = relHtml;
-
-  var panel = document.getElementById('detail-panel');
-  if (panel) panel.classList.add('open');
 }
 
 loadFamilyTree();

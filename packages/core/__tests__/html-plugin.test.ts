@@ -101,6 +101,23 @@ describe("HtmlOutputPlugin with real reactRenderer", () => {
     // Modern-specific markers
     expect(html).toContain("家谱可视化");
     expect(html).toContain('window.templateName = "modern"');
+    expect(html).toContain('href="./assets/css/tokens.css"');
+    expect(html).toContain('href="./assets/css/detail-panel.css"');
+    expect(html.indexOf("./assets/css/detail-panel.css")).toBeGreaterThan(html.indexOf("./assets/css/tokens.css"));
+    expect(html).toContain('src="./assets/js/person-panel.js"');
+    expect(html.indexOf("./assets/js/person-panel.js")).toBeLessThan(html.indexOf("./assets/js/app.js"));
+
+    const panelCss = readFileSync(join(outputDir, "assets", "css", "detail-panel.css"), "utf8");
+    expect(panelCss).toContain("#detail-panel");
+    expect(panelCss).toContain("prefers-reduced-motion");
+    const panelJs = readFileSync(join(outputDir, "assets", "js", "person-panel.js"), "utf8");
+    expect(panelJs).toContain("PersonPanel");
+
+    const tokensCss = readFileSync(join(outputDir, "assets", "css", "tokens.css"), "utf8");
+    expect(tokensCss).toContain("--sa-font:");
+    expect(tokensCss).toContain("--sa-text-lg:");
+    expect(tokensCss).not.toContain(".sa-btn");
+    expect(tokensCss).not.toContain("font-family: var(--sa-font);");
 
     // Should NOT leak generation-specific markers
     expect(html).not.toContain('window.templateName = "generation"');
@@ -118,6 +135,9 @@ describe("HtmlOutputPlugin with real reactRenderer", () => {
     // Generation-specific markers
     expect(html).toContain("世代族谱");
     expect(html).toContain('window.templateName = "generation"');
+    expect(html).toContain('href="./assets/css/detail-panel.css"');
+    expect(html).toContain('src="./assets/js/person-panel.js"');
+    expect(html.indexOf("./assets/js/person-panel.js")).toBeLessThan(html.indexOf("./assets/js/app.js"));
 
     // Should NOT leak modern-specific markers
     expect(html).not.toContain('window.templateName = "modern"');
@@ -173,5 +193,11 @@ describe("HtmlOutputPlugin with real reactRenderer", () => {
     expect(existsSync(outputDir)).toBe(true);
     expect(existsSync(join(outputDir, "index.html"))).toBe(true);
     expect(result.files.length).toBe(1);
+  });
+
+  // Test 9: 生成期只读 packages/renderer/assets，不伸手到 prototypes/
+  test("the plugin never reads outside packages/renderer at generate time", () => {
+    const source = readFileSync(join(import.meta.dir, "../src/output/html-plugin.ts"), "utf8");
+    expect(source).not.toContain("prototypes");
   });
 });

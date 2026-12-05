@@ -170,8 +170,8 @@ describe("renderModernTemplate — adversarial: special characters", () => {
     // Count <script src= (actual external script tags), excluding the
     // data-injection script block and any literal "<script>" inside JSON strings.
     const srcScriptMatches = html.match(/<script src=/g) ?? [];
-    // tailwind.js, d3.min.js, tree-metrics.js, app.js
-    expect(srcScriptMatches.length).toBe(4);
+    // tailwind.js, d3.min.js, tree-metrics.js, person-panel.js, app.js
+    expect(srcScriptMatches.length).toBe(5);
   });
 
   test("JSON-embedded project name preserves special characters literally", () => {
@@ -208,6 +208,14 @@ describe("renderModernTemplate — app.js DOM hooks", () => {
     expect(html).toContain('id="zoom-out"');
     expect(html).toContain('id="zoom-fit"');
     expect(html).toContain('id="detail-panel"');
+    expect(html).toContain('class="detail-panel"');
+    expect(html).toContain('href="./assets/css/tokens.css"');
+    expect(html).toContain('href="./assets/css/detail-panel.css"');
+    expect(html.indexOf("./assets/css/detail-panel.css")).toBeGreaterThan(html.indexOf("./assets/css/tokens.css"));
+    expect(html).toContain('src="./assets/js/person-panel.js"');
+    expect(html.indexOf("./assets/js/person-panel.js")).toBeLessThan(html.indexOf("./assets/js/app.js"));
+    expect(html).not.toContain("w-96");
+    expect(html).not.toContain("shadow-2xl");
     expect(html).toContain('id="panel-name"');
     expect(html).toContain('id="panel-close"');
     expect(html).toContain('id="detail-grid"');

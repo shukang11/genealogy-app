@@ -25,6 +25,7 @@
   /* ─── State ─── */
   var fd = window.familyData;
   var mainEl = document.querySelector('.main');
+  var panelController = null;
 
   /* ─── Hierarchy Building ─── */
 
@@ -355,7 +356,7 @@
       // Click handler
       cardGroup.on('click', function (event) {
         event.stopPropagation();
-        openDetailPanel(p.id);
+        panelController.open(p.id);
       });
 
       // ── Spouse display ──
@@ -412,7 +413,7 @@
 
           spouseG.on('click', function (event) {
             event.stopPropagation();
-            openDetailPanel(sp.id);
+            panelController.open(sp.id);
           });
 
           // Spouse link line (dashed)
@@ -491,141 +492,6 @@
       }
     }
     window.addEventListener('resize', handleResize);
-
-    // ── Close panel on svg background click ──
-    svg.on('click', function () {
-      var panel = document.getElementById('detail-panel');
-      if (panel) panel.classList.remove('open');
-    });
-
-    // ── Panel close button ──
-    var panelClose = document.getElementById('panel-close');
-    if (panelClose) {
-      panelClose.addEventListener('click', function () {
-        var panel = document.getElementById('detail-panel');
-        if (panel) panel.classList.remove('open');
-      });
-    }
-  }
-
-  /* ─── Detail Panel ─── */
-  function openDetailPanel(personId) {
-    if (!fd || !fd.allPersons) return;
-
-    var personMap = {};
-    fd.allPersons.forEach(function (p) { personMap[p.id] = p; });
-
-    var p = personMap[personId];
-    if (!p) return;
-
-    // Build personMap if not available
-    document.getElementById('panel-name').textContent = p.name || '详情';
-
-    var grid = document.getElementById('detail-grid');
-    if (!grid) return;
-    var html = '';
-
-    html += '<div class="label">姓名</div><div class="value">' + escapeHtml(p.name) + '</div>';
-
-    if (p.courtesy_name) {
-      html += '<div class="label">字</div><div class="value">' + escapeHtml(p.courtesy_name) + '</div>';
-    }
-
-    html += '<div class="label">性别</div><div class="value">' + (p.gender === 'male' ? '男' : '女') + '</div>';
-
-    if (p.birth_year || p.death_year) {
-      var life = '';
-      if (p.birth_year) life += p.birth_year;
-      life += ' - ';
-      if (p.death_year) life += p.death_year;
-      if (!p.death_year && p.birth_year) life += '\u2014';
-      html += '<div class="label">生卒</div><div class="value">' + escapeHtml(life) + '</div>';
-    }
-
-    if (p.birth_order_text) {
-      html += '<div class="label">排行</div><div class="value"><span class="tag">' + escapeHtml(p.birth_order_text) + '</span></div>';
-    }
-
-    if (p.generation) {
-      html += '<div class="label">世次</div><div class="value">第' + p.generation + '世</div>';
-    }
-
-    grid.innerHTML = html;
-
-    // ── Relations ──
-    var relContainer = document.getElementById('relations-container');
-    if (!relContainer) return;
-    relContainer.innerHTML = '';
-
-    var parents = [];
-    var children = [];
-    var spouses = [];
-    var siblings = [];
-
-    (fd.allRelationships || []).forEach(function (r) {
-      if (r.type === 'parent_child') {
-        if (r.child === personId) {
-          var parent = personMap[r.parent];
-          if (parent) parents.push({ id: parent.id, name: parent.name });
-        }
-        if (r.parent === personId) {
-          var child = personMap[r.child];
-          if (child) children.push({ id: child.id, name: child.name });
-        }
-      }
-      if (r.type === 'spouse') {
-        if (r.person1 === personId || r.person2 === personId) {
-          var spouseId = r.person1 === personId ? r.person2 : r.person1;
-          var spouse = personMap[spouseId];
-          if (spouse) spouses.push({ id: spouse.id, name: spouse.name });
-        }
-      }
-    });
-
-    // Find siblings
-    var myParentIds = parents.map(function (p) { return p.id; });
-    myParentIds.forEach(function (parentId) {
-      (fd.allRelationships || []).forEach(function (r) {
-        if (r.type === 'parent_child' && r.parent === parentId && r.child !== personId) {
-          var sibling = personMap[r.child];
-          if (sibling) siblings.push({ id: sibling.id, name: sibling.name });
-        }
-      });
-    });
-
-    function buildRelSection(title, items) {
-      if (!items.length) return '';
-      var h = '<div class="relation-section"><h4>' + title + '</h4><ul class="relation-list">';
-      items.forEach(function (item) {
-        h += '<li>' + escapeHtml(item.name) + '</li>';
-      });
-      h += '</ul></div>';
-      return h;
-    }
-
-    var relHtml = '';
-    if (parents.length) relHtml += buildRelSection('父母', parents);
-    if (spouses.length) relHtml += buildRelSection('配偶', spouses);
-    if (children.length) relHtml += buildRelSection('子女', children);
-    if (siblings.length) {
-      var seen = {};
-      var uniqueSiblings = siblings.filter(function (s) {
-        var key = s.id;
-        if (seen[key]) return false;
-        seen[key] = true;
-        return true;
-      });
-      relHtml += buildRelSection('兄弟姐妹', uniqueSiblings);
-    }
-    if (!parents.length && !children.length && !spouses.length && !siblings.length) {
-      relHtml += '<div class="relation-section"><h4>亲属关系</h4><p class="no-rel">暂无已登记的关系</p></div>';
-    }
-
-    relContainer.innerHTML = relHtml;
-
-    // Open panel
-    var panel = document.getElementById('detail-panel');
-    if (panel) panel.classList.add('open');
   }
 
   /* ─── Generation View ─── */
@@ -715,7 +581,7 @@
         var spouseId = spouses[p.id];
         unit.innerHTML = genPersonCardHtml(p, spouseId ? persons[spouseId] : null);
         unit.addEventListener('click', function () {
-          openDetailPanel(p.id);
+          panelController.open(p.id);
         });
         groupDiv.appendChild(unit);
       });
@@ -784,7 +650,6 @@
   /* ─── Boot ─── */
   // Expose for debugging
   window.initTree = initTree;
-  window.openDetailPanel = openDetailPanel;
 
   // Transition through states
   var states = ['loading', 'normal', 'empty', 'error'];
@@ -796,6 +661,16 @@
     if (fd && fd.allPersons && fd.allPersons.length > 0) {
       mainEl.setAttribute('data-state', 'normal');
       try {
+        var panel = document.getElementById('detail-panel');
+        panelController = PersonPanel.mount({
+          panel: panel,
+          readGraph: function () {
+            return {
+              persons: (fd && fd.allPersons) || [],
+              relationships: (fd && fd.allRelationships) || [],
+            };
+          },
+        });
         if ((window.templateName || 'modern') === 'generation') {
           renderGenerationView();
         } else {

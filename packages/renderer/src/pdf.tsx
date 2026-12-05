@@ -13,6 +13,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Person, Relationship, TemplateData } from "@genealogy/core";
 import { generationLabel } from "@genealogy/core";
+import { compareBirthOrder, rankText } from "./birth-order";
 
 // ─── Props ──────────────────────────────────────────────────────────────────
 
@@ -50,10 +51,10 @@ function byOrder(
   a: { birth_order?: number; birth_year?: number; id: string },
   b: { birth_order?: number; birth_year?: number; id: string },
 ): number {
-  const oa = a.birth_order ?? a.birth_year ?? 9999;
-  const ob = b.birth_order ?? b.birth_year ?? 9999;
-  if (oa !== ob) return oa - ob;
-  return a.id.localeCompare(b.id);
+  return compareBirthOrder(
+    { id: a.id, birthOrder: a.birth_order, birthYear: a.birth_year },
+    { id: b.id, birthOrder: b.birth_order, birthYear: b.birth_year },
+  );
 }
 
 /** Persons keyed by id. Generation rows win over the flat list when both exist. */
@@ -79,7 +80,7 @@ function marriedRest(text: string | undefined): string {
 
 /** `长子 文昇`, or just the name / order when the other half is missing. */
 function childLabel(person: Person): string {
-  const order = person.birth_order_text?.trim() ?? "";
+  const order = rankText(person.birth_order_text) ?? "";
   const name = person.name ?? "";
   if (order && name) return `${order} ${name}`;
   return order || name;

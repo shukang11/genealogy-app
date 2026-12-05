@@ -7,8 +7,9 @@
   <title>样例 — 世系图</title>
   <link rel="spec-anchor-spec" href="/docs/topics/artifacts/00-index" />
     <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="shared/assets/css/detail-panel.css" />
 <link rel="stylesheet" href="shared/assets/vendor/fontawesome/css/all.min.css">
-  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="shared/assets/vendor/d3/d3.min.js"></script>
   <style>
     /* ── Reset & Base ── */
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -193,7 +194,8 @@
     }
 
     .header-right .search-box input:focus {
-      border-color: var(--sa-border-dark);
+      border-color: var(--sa-primary);
+      box-shadow: 0 0 0 2px var(--sa-focus-ring);
     }
 
     .header-right .search-box input::placeholder {
@@ -405,134 +407,6 @@
       opacity: 0.12;
     }
 
-    /* ── Detail Panel ── */
-    .detail-panel {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 320px;
-      height: 100%;
-      background: var(--sa-surface);
-      border-left: 1px solid var(--sa-border);
-      transform: translateX(100%);
-      transition: transform 0.25s ease;
-      z-index: 100;
-      display: flex;
-      flex-direction: column;
-      overflow-y: auto;
-    }
-
-    .detail-panel.open {
-      transform: translateX(0);
-    }
-
-    .detail-panel .panel-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 1rem 1.25rem;
-      border-bottom: 1px solid var(--sa-border);
-    }
-
-    .detail-panel .panel-header h3 {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--sa-text);
-    }
-
-    .detail-panel .panel-close {
-      background: none;
-      border: none;
-      font-size: 1rem;
-      color: var(--sa-icon);
-      cursor: pointer;
-      padding: 0.25rem;
-      border-radius: 4px;
-      transition: background 0.12s;
-    }
-
-    .detail-panel .panel-close:hover {
-      background: var(--sa-surface-hover);
-      color: var(--sa-text-secondary);
-    }
-
-    .detail-panel .panel-body {
-      padding: 1.25rem;
-      flex: 1;
-    }
-
-    .detail-panel .detail-grid {
-      display: grid;
-      grid-template-columns: 80px 1fr;
-      gap: 0.4rem 0.75rem;
-      font-size: 0.8rem;
-    }
-
-    .detail-panel .detail-grid .label {
-      color: var(--sa-text-muted);
-      font-size: 0.72rem;
-    }
-
-    .detail-panel .detail-grid .value {
-      color: var(--sa-text);
-    }
-
-    .detail-panel .detail-grid .value .id-tag {
-      font-size: 0.65rem;
-      color: var(--sa-icon);
-      font-family: monospace;
-    }
-
-    .detail-panel .detail-grid .value .tag {
-      display: inline-block;
-      padding: 0.1rem 0.4rem;
-      background: var(--sa-border-light);
-      border-radius: 3px;
-      font-size: 0.7rem;
-      color: var(--sa-text-secondary);
-      margin-right: 0.3rem;
-    }
-
-    .detail-panel .relation-section {
-      margin-top: 1.25rem;
-    }
-
-    .detail-panel .relation-section h4 {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--sa-text-secondary);
-      margin-bottom: 0.5rem;
-      padding-bottom: 0.25rem;
-      border-bottom: 1px solid var(--sa-border-light);
-    }
-
-    .detail-panel .relation-list {
-      list-style: none;
-    }
-
-    .detail-panel .relation-list li {
-      padding: 0.3rem 0;
-      font-size: 0.78rem;
-      color: var(--sa-text);
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-    }
-
-    .detail-panel .relation-list li .rel-type {
-      font-size: 0.65rem;
-      color: var(--sa-text-muted);
-      background: var(--sa-bg);
-      padding: 0.05rem 0.35rem;
-      border-radius: 3px;
-    }
-
-    .detail-panel .no-rel {
-      font-size: 0.72rem;
-      color: var(--sa-border-mid);
-      font-style: italic;
-    }
-
     /* ── States ── */
     .state-normal,
     .state-empty,
@@ -655,7 +529,6 @@
       .header-right .search-box input { width: 140px; }
       .toolbar { padding: 0.4rem 0.75rem; flex-wrap: wrap; gap: 0.3rem; }
       .toolbar .legend { display: none; }
-      .detail-panel { width: 100%; }
 
       .mobile-header {
         display: flex;
@@ -714,13 +587,13 @@
 
       <nav>
         <a href="dashboard.html">
-          <i class="fa-solid fa-compass"></i> 总览
+          <i class="fa-regular fa-compass"></i> 总览
         </a>
         <a href="generation-mgr.html">
-          <i class="fa-solid fa-layer-group"></i> 世代管理
+          <i class="fa-regular fa-object-group"></i> 世代管理
         </a>
         <a href="persons.html">
-          <i class="fa-solid fa-users"></i> 族人
+          <i class="fa-regular fa-address-book"></i> 族人
         </a>
         <a href="family-tree.html" class="active">
           <i class="fa-solid fa-sitemap"></i> 世系图
@@ -729,10 +602,10 @@
         <div class="sidebar-section">
           <div class="label">工具</div>
           <a href="validation.html">
-            <i class="fa-solid fa-circle-check"></i> 校验
+            <i class="fa-regular fa-circle-check"></i> 校验
           </a>
           <a href="generate-output.html">
-            <i class="fa-solid fa-file-export"></i> 生成输出
+            <i class="fa-regular fa-file-lines"></i> 生成输出
           </a>
         </div>
       </nav>
@@ -742,7 +615,7 @@
           <i class="fa-solid fa-gear"></i> 设置
         </a>
         <a href="about.html">
-          <i class="fa-solid fa-circle-info"></i> 关于
+          <i class="fa-regular fa-circle-question"></i> 关于
         </a>
       </div>
     </aside>
@@ -789,7 +662,7 @@
           <div id="detail-panel" class="detail-panel">
             <div class="panel-header">
               <h3 id="panel-name">详情</h3>
-              <button class="panel-close" id="panel-close"><i class="fa-solid fa-xmark"></i></button>
+              <button class="panel-close" id="panel-close" type="button" aria-label="关闭"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="panel-body" id="panel-body">
               <div class="detail-grid" id="detail-grid"></div>
@@ -926,6 +799,7 @@
     })();
   </script>
 
+  <script src="shared/assets/js/person-panel.js"></script>
   <script src="shared/assets/js/family-tree.js"></script>
 
 </body>

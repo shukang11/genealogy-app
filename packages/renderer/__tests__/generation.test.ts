@@ -168,6 +168,13 @@ describe("renderGenerationTemplate — structure integrity", () => {
     const html = renderGenerationTemplate(makeTemplateData());
     expect(html).toContain('id="search-input"');
     expect(html).toContain('id="detail-panel"');
+    expect(html).toContain('class="detail-panel"');
+    expect(html).toContain('href="./assets/css/tokens.css"');
+    expect(html).toContain('href="./assets/css/detail-panel.css"');
+    expect(html.indexOf("./assets/css/detail-panel.css")).toBeGreaterThan(html.indexOf("./assets/css/tokens.css"));
+    expect(html).toContain('src="./assets/js/person-panel.js"');
+    expect(html.indexOf("./assets/js/person-panel.js")).toBeLessThan(html.indexOf("./assets/js/app.js"));
+    expect(html).not.toContain("w-96");
     expect(html).toContain('id="detail-panel-content"');
   });
 

@@ -15,13 +15,6 @@
 .chart-container { position: relative; overflow: hidden; }
 .chart-container svg { display: block; }
 
-/* ── Detail panel ── */
-.hidden-panel { transition: transform 0.3s ease; }
-#detail-panel { transition: transform 0.3s ease; }
-#detail-panel.open { transform: translateX(0); }
-#detail-panel-content .label { font-size: 0.72rem; color: #a0938a; margin-top: 0.75rem; }
-#detail-panel-content .value { font-size: 0.9rem; color: #3c3740; }
-
 /* ── Tree / node cards (D3) ── */
 .tree-group { pointer-events: none; }
 .tree-group .node-group { pointer-events: all; }
@@ -52,17 +45,8 @@
 .gen-axis-bg { fill: #f8fafc; }
 .gen-axis-text { font-size: 12px; font-weight: 600; fill: #8b2500; dominant-baseline: middle; }
 
-/* ── Detail grid helpers referenced by app.js ── */
-#panel-name { font-size: 1.05rem; font-weight: 700; color: #3c3740; }
-#detail-grid .label { font-size: 0.72rem; color: #a0938a; margin-top: 0.75rem; }
-#detail-grid .value { font-size: 0.9rem; color: #3c3740; }
+/* Project-name chip in the stats line (app.js #stats-summary), outside the detail panel. */
 .tag { display: inline-block; font-size: 0.72rem; color: #6b5e55; background: #efe8df; padding: 0.1rem 0.4rem; border-radius: 3px; }
-
-.relation-section { margin-top: 1rem; }
-.relation-section h4 { font-size: 0.78rem; color: #8b2500; margin-bottom: 0.3rem; }
-.relation-list { list-style: none; padding: 0; }
-.relation-list li { font-size: 0.85rem; color: #3c3740; padding: 0.15rem 0; border-bottom: 1px solid #f0e6d8; }
-.no-rel { font-size: 0.8rem; color: #a0938a; }
 
 /* ── Status / error ── */
 #error-message { font-size: 0.85rem; color: #8b2500; }
