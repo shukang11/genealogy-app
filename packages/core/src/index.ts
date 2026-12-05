@@ -44,6 +44,9 @@ export {
 } from "./family";
 export type { Family, FamilyIndex, FamilyIssue, Generation, Person, Sex } from "./family";
 
+// 单文件模型 → 渲染上下文（切换数据来源期间的兼容层）
+export { personsOf, relationshipsOf, templateDataFromFamily } from "./family-to-template";
+
 // Relationship resolver exports
 export { RelationshipResolver } from "./relationship-resolver";
 

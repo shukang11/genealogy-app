@@ -174,6 +174,41 @@ describe("新旧格式信息等价", () => {
     expect(report.after.people).toBe(report.before.people);
   });
 
+  test("拼音撞车（两个不同的人同为 zhangshi）也会得到不同 id", () => {
+    const data = {
+      projectPath: "",
+      genealogyConfig: { project: { name: "撞车夹具" } },
+      generations: [
+        {
+          number: 2,
+          dirName: "gen02_第二世",
+          generationName: "第二世",
+          persons: [
+            { id: "gen02_zhangshi_001", name: "张氏", gender: "female" },
+            { id: "gen02_zhangshi_002", name: "章氏", gender: "female" },
+            { id: "gen02_zhangshu_001", name: "张淑", gender: "female" },
+            { id: "gen02_wensheng_001", name: "文昇", gender: "male" },
+          ],
+          relationships: [],
+          unions: [],
+          childLinks: [],
+        },
+      ],
+    } as unknown as Parameters<typeof toFamily>[0];
+
+    const { family } = toFamily(data, "撞车夹具");
+    const ids = family.g.flatMap((g) => g.p.map((p) => p.id));
+    expect(ids).toEqual(["2-zhangshi", "2-zhangshi-2", "2-zhangshu", "2-wensheng"]);
+    expect(validateFamily(family).filter((i) => i.message.includes("id 重复"))).toEqual([]);
+  });
+
+  test("全项目 id 唯一、引用全能解析（交给 4 条校验把关）", () => {
+    const { family } = toFamily(parseProject(FIXTURE), "sample-project");
+    const ids = family.g.flatMap((g) => g.p.map((p) => p.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(validateFamily(family)).toEqual([]);
+  });
+
   test("单文件写出去再读回来，大纲不变", () => {
     const data = parseProject(FIXTURE);
     const { family } = toFamily(data, "sample-project");
