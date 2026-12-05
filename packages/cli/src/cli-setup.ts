@@ -63,17 +63,6 @@ export function createCli(onMatch?: (match: CommandMatch) => void): CAC {
     });
 
   cli
-    .command("id", "Create or parse genealogy IDs")
-    .option("-g, --generation <gen>", "Generation number")
-    .option("-n, --name <name>", "Person name")
-    .option("-s, --suffix <suffix>", "ID suffix")
-    .option("-f, --format <format>", "Output format")
-    .option("--id <id>", "ID to parse")
-    .action((options: Record<string, unknown>) => {
-      onMatch?.({ command: "id", args: { ...options } });
-    });
-
-  cli
     .command("template", "Template management")
     .option("--init <gen>", "Initialize template for a generation")
     .action((options: Record<string, unknown>) => {

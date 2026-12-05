@@ -8,7 +8,6 @@
 import React, { useEffect, useState } from "react";
 import { Text, Box, useApp } from "ink";
 import { join } from "node:path";
-import { createTemplateToml } from "@genealogy/core";
 
 interface TemplateProps {
   args: Record<string, unknown>;
@@ -45,7 +44,19 @@ const Template: React.FC<TemplateProps> = ({ args, projectPath }) => {
       const dir = join(projectPath, `gen${padded}_第${generationNum}世`);
       setGenDir(dir);
 
-      createTemplateToml(dir, generationNum);
+      // 单文件布局：直接往 family.toml 追加一段可直接编辑的 [[g]] 骨架
+    const familyPath = join(dir, "family.toml");
+    const snippet = [
+      "",
+      "[[g]]",
+      `n = ${generationNum}`,
+      `name = "第${generationNum}世"`,
+      "p = [",
+      `  { id = "${generationNum}-001", name = "某人", sex = "m" },`,
+      "]",
+      "",
+    ].join("\n");
+    writeFileSync(familyPath, readFileSync(familyPath, "utf8") + snippet, "utf8");
       setPhase("done");
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : String(err));

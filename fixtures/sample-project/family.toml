@@ -1,0 +1,92 @@
+name = "sample-project"
+title = "样例族谱"
+version = "0.1.0"
+template = "modern"
+
+# ══ 始祖 · 光祖
+[[g]]
+n = 1
+name = "始祖"
+char = "光"
+p = [
+  { id = "1-guangzu", name = "光祖", sex = "m", born = "明永乐年间", note = "自山西迁居，为始迁祖。" },
+  { id = "1-zhoushi", name = "周氏", sex = "f" },
+]
+m = [["1-guangzu", "1-zhoushi"]]
+c = { "1-guangzu" = ["2-wensheng", "2-wenqi"] }
+
+# ══ 第二世
+[[g]]
+n = 2
+name = "第二世"
+char = "文"
+p = [
+  { id = "2-wensheng", name = "文昇", sex = "m", rank = "长子" },
+  { id = "2-weishi", name = "魏氏", sex = "f" },
+  { id = "2-wenqi", name = "文起", sex = "m", rank = "次子" },
+  { id = "2-chenshi", name = "陈氏", sex = "f" },
+]
+m = [["2-wensheng", "2-weishi"], ["2-wenqi", "2-chenshi"]]
+c = { "2-wensheng" = ["3-shougui", "3-shourong", "3-shuzhen"] }
+a = { "2-wenqi" = ["3-shourong"] }
+
+# ══ 第三世（守荣出嗣文起）
+[[g]]
+n = 3
+name = "第三世"
+p = [
+  { id = "3-shougui", name = "守贵", sex = "m", rank = "长子" },
+  { id = "3-changshi", name = "常氏", sex = "f" },
+  { id = "3-zhaoshi", name = "赵氏", sex = "f" },
+  { id = "3-shourong", name = "守荣", sex = "m", rank = "次子", note = "出嗣文起。" },
+  { id = "3-zhengshi", name = "郑氏", sex = "f" },
+  { id = "3-shuzhen", name = "淑贞", sex = "f", rank = "长女" },
+]
+m = [["3-shougui", "3-changshi", "3-zhaoshi"], ["3-shourong", "3-zhengshi"]]
+c = { "3-shougui" = ["4-jigong", "4-jijian"], "3-shourong" = ["4-jiwen", "4-jiliang"] }
+o = { "3-shuzhen" = "毛门王守义" }
+
+# ══ 第四世
+[[g]]
+n = 4
+name = "第四世"
+p = [
+  { id = "4-jigong", name = "继恭", sex = "m", rank = "长子" },
+  { id = "4-jijian", name = "继俭", sex = "m", rank = "次子" },
+  { id = "4-fengshi", name = "冯氏", sex = "f" },
+  { id = "4-jiwen", name = "继温", sex = "m", rank = "长子" },
+  { id = "4-mashi", name = "马氏", sex = "f" },
+  { id = "4-liushi", name = "刘氏", sex = "f" },
+  { id = "4-jiliang", name = "继良", sex = "m", rank = "次子" },
+  { id = "4-yushi", name = "于氏", sex = "f" },
+]
+m = [["4-jijian", "4-fengshi"], ["4-jiwen", "4-mashi", "4-liushi"], ["4-jiliang", "4-yushi"]]
+c = { "4-jiwen" = ["5-yukui"], "4-jiliang" = ["5-yuzhu", "5-yuyin"] }
+
+# ══ 第五世
+[[g]]
+n = 5
+name = "第五世"
+char = "玉"
+p = [
+  { id = "5-yukui", name = "玉魁", sex = "m", rank = "长子", zi = "奎山" },
+  { id = "5-zhangshi", name = "张氏", sex = "f" },
+  { id = "5-yuzhu", name = "玉柱", sex = "m", rank = "长子", zi = "献廷" },
+  { id = "5-yushi", name = "于氏", sex = "f" },
+  { id = "5-yuyin", name = "玉印", sex = "m", rank = "次子" },
+  { id = "5-lishi", name = "李氏", sex = "f" },
+]
+m = [["5-yukui", "5-zhangshi"], ["5-yuzhu", "5-yushi"], ["5-yuyin", "5-lishi"]]
+c = { "5-yukui" = ["6-kexue", "6-keli"], "5-yuzhu" = ["6-kefa"], "5-yuyin" = ["6-kexing"] }
+
+# ══ 第六世
+[[g]]
+n = 6
+name = "第六世"
+char = "可"
+p = [
+  { id = "6-kexue", name = "可学", sex = "m", rank = "长子" },
+  { id = "6-keli", name = "可立", sex = "m", rank = "次子" },
+  { id = "6-kefa", name = "可法", sex = "m", rank = "长子" },
+  { id = "6-kexing", name = "可型", sex = "m", rank = "长子" },
+]

@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "../src/server";
 import { setProjectPath } from "../src/lib/state";
-import { Project, TomlDataSource } from "@genealogy/core";
+import { Project, addPerson, loadFamily, writeFamily } from "@genealogy/core";
 
 let root: string;
 let projectDir: string;
@@ -25,9 +25,8 @@ beforeAll(async () => {
   const proj = new Project(projectDir);
   expect(proj.createProject("测试谱", "测试")).toBe(true);
   // 至少一名族人，避免空态（暂无谱牒数据）分支
-  const gen = await new TomlDataSource(projectDir).loadGeneration(1);
-  gen.persons.push({ id: "gen01_测试_001", name: "测试祖", gender: "male" });
-  await new TomlDataSource(projectDir).saveGeneration(1, gen);
+  const added = addPerson(loadFamily(projectDir), { gen: 1, name: "测试祖", sex: "m" });
+  writeFamily(added.family, join(projectDir, "family.toml"));
   setProjectPath(projectDir);
 });
 

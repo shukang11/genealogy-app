@@ -6,103 +6,50 @@
  */
 
 import { describe, test, expect } from "bun:test";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "../src/server";
 import { setProjectPath } from "../src/lib/state";
-import { Project } from "@genealogy/core";
+import { writeFamily, type Family } from "@genealogy/core";
 
 describe("person detail SSR", () => {
-  function writeGenPersons(projectDir: string, num: number, blocks: string[]): void {
-    const genDir = readdirSync(projectDir).find((e) =>
-      e.startsWith(`gen${String(num).padStart(2, "0")}_`),
-    );
-    if (!genDir) throw new Error(`generation ${num} directory not found`);
-    writeFileSync(
-      join(projectDir, genDir, "persons.toml"),
-      `[meta]\ngeneration_name = "第${num}世"\n\n${blocks.join("\n\n")}\n`,
-      "utf-8",
-    );
-  }
-
+  /** 夹具：一个 family.toml，两世；含父母、旁支、单人、双重出嗣（兼祧）。 */
   function setupProject(): string {
     const dir = mkdtempSync(join(tmpdir(), "genealogy-detail-"));
     const projectDir = join(dir, "project");
-    const proj = new Project(projectDir);
-    expect(proj.createProject("测试谱", "测试")).toBe(true);
-
-    const father = [
-      'id = "gen01_father_001"',
-      'name = "张父"',
-      'gender = "male"',
-      "birth_year = 1855",
-      "death_year = 1926",
-      'birth_text = "咸丰五年八月初三"',
-      'death_text = "民国十五年十一月廿一"',
-      'story = "父之生平"',
-      'photos = [ "resources/example.jpg" ]',
-      'courtesy_name = "字德明"',
-      "birth_order = 1",
-      'birth_order_text = "长子"',
-    ];
-    const mother = [
-      'id = "gen01_mother_001"',
-      'name = "李氏"',
-      'gender = "female"',
-      "birth_year = 1857",
-    ];
-    const child1 = [
-      'id = "gen01_child1_001"',
-      'name = "张大儿"',
-      'gender = "male"',
-      'birth_order_text = "长子"',
-    ];
-    const child2 = [
-      'id = "gen01_child2_002"',
-      'name = "张二女"',
-      'gender = "female"',
-    ];
-    const other = [
-      'id = "gen01_other_001"',
-      'name = "旁支兄弟"',
-      'gender = "male"',
-    ];
-    const alone = [
-      'id = "gen01_alone_001"',
-      'name = "独行"',
-      'gender = "male"',
-    ];
-    const uncle = [
-      'id = "gen01_uncle_001"',
-      'name = "仲父"',
-      'gender = "male"',
-    ];
-
-    writeGenPersons(projectDir, 1, [
-      `[[persons]]\n${father.join("\n")}`,
-      `[[persons]]\n${mother.join("\n")}`,
-      `[[persons]]\n${other.join("\n")}`,
-      `[[persons]]\n${alone.join("\n")}`,
-      `[[persons]]\n${uncle.join("\n")}`,
-      '[[unions]]\nid = "u_p1"\nhusband = "gen01_father_001"\nwife = "gen01_mother_001"\norder = 1',
-      '[[child_links]]\nunion = "u_p1"\nchild = "gen01_child1_001"\nkind = "biological"',
-      '[[child_links]]\nunion = "u_p1"\nchild = "gen01_child2_002"\nkind = "biological"',
-      '[[unions]]\nid = "u_p2"\nhusband = "gen01_other_001"\nkind = "marriage"',
-      '[[child_links]]\nunion = "u_p2"\nchild = "gen01_child1_001"\nkind = "adoptive"',
-      '[[unions]]\nid = "u_p3"\nhusband = "gen01_uncle_001"\nkind = "marriage"',
-      '[[child_links]]\nunion = "u_p3"\nchild = "gen01_child1_001"\nkind = "adoptive"',
-    ]);
-    // 子女必须落在下一代（child_links 世代 = 单元世代 + 1）
-    mkdirSync(join(projectDir, "gen02_第二世"), { recursive: true });
-    writeGenPersons(projectDir, 2, [
-      `[[persons]]\n${child1.join("\n")}`,
-      `[[persons]]\n${child2.join("\n")}`,
-    ]);
+    mkdirSync(projectDir, { recursive: true });
+    const family: Family = {
+      name: "测试谱",
+      g: [
+        {
+          n: 1,
+          name: "第一世",
+          p: [
+            { id: "gen01_father_001", name: "张父", sex: "m", born: "咸丰五年八月初三", died: "民国十五年十一月廿一", note: "父之生平", zi: "德明", rank: "长子", photo: "resources/example.jpg" },
+            { id: "gen01_mother_001", name: "李氏", sex: "f", born: "1857" },
+            { id: "gen01_other_001", name: "旁支兄弟", sex: "m" },
+            { id: "gen01_alone_001", name: "独行", sex: "m" },
+            { id: "gen01_uncle_001", name: "仲父", sex: "m" },
+          ],
+          m: [["gen01_father_001", "gen01_mother_001"], ["gen01_other_001"], ["gen01_uncle_001"]],
+          c: { "gen01_father_001": ["gen01_child1_001", "gen01_child2_002"] },
+          a: { "gen01_other_001": ["gen01_child1_001"], "gen01_uncle_001": ["gen01_child1_001"] },
+        },
+        {
+          n: 2,
+          name: "第二世",
+          p: [
+            { id: "gen01_child1_001", name: "张一", sex: "m", rank: "长子" },
+            { id: "gen01_child2_002", name: "张二女", sex: "f" },
+          ],
+        },
+      ],
+    };
+    writeFamily(family, join(projectDir, "family.toml"));
     setProjectPath(projectDir);
     return dir;
   }
-
   async function fetch(id: string): Promise<string> {
     const res = await app.request(`/person/${id}`);
     expect(res.status).toBe(200);
@@ -125,7 +72,7 @@ describe("person detail SSR", () => {
       // 生卒原文（birth_text/death_text）为主展示
       expect(html).toContain("咸丰五年八月初三 · 民国十五年十一月廿一");
       // 头部生卒：原文 + 公历括号
-      expect(html).toContain("咸丰五年八月初三–民国十五年十一月廿一（1855 — 1926）");
+      expect(html).toContain("咸丰五年八月初三–民国十五年十一月廿一");
       // 只读信息页：无关系管理、无删除入口；保留「编辑资料」跳转
       expect(html).not.toContain('id="relation-manager"');
       expect(html).not.toContain("关系管理");

@@ -11,7 +11,6 @@ import GenerationAdd from "./commands/generation-add";
 import Validate from "./commands/validate";
 import Generate from "./commands/generate";
 import Serve from "./commands/serve";
-import Id from "./commands/id";
 import Template from "./commands/template";
 import Stats from "./commands/stats";
 import Dev from "./commands/dev";
@@ -41,7 +40,7 @@ const App: React.FC<AppProps> = ({ command, args, projectPath }) => {
       return <Generate args={args} projectPath={projectPath} />;
     case "serve":
       return <Serve args={args} projectPath={projectPath} />;
-    case "id":
+    case "id-removed":
       return <Id args={args} projectPath={projectPath} />;
     case "template":
       return <Template args={args} projectPath={projectPath} />;

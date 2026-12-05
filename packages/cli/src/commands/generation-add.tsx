@@ -45,7 +45,7 @@ const GenerationAdd: React.FC<GenerationAddProps> = ({ args, projectPath }) => {
     );
   }
 
-  const success = project.addTomlGeneration(generationNum, genName, character);
+  const success = project.addGeneration(generationNum, genName, character);
 
   if (!success) {
     const genDirName = `gen${String(generationNum).padStart(2, "0")}_${genName || `第${generationNum}世`}`;

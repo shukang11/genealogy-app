@@ -5,12 +5,12 @@
  */
 
 import { describe, test, expect } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { app } from "../src/server";
 import { setProjectPath } from "../src/lib/state";
-import { Project, TOOL_VERSION } from "@genealogy/core";
+import { Project, TOOL_VERSION, writeFamily, type Family } from "@genealogy/core";
 
 // ─── Static asset serving (prototypes/shared/assets/ + web/assets → /assets/*) ──
 
@@ -108,37 +108,34 @@ describe("path traversal — /output/*", () => {
 // ─── Persons SSR — generation filter, meta, row actions ────────────────────
 
 describe("persons SSR", () => {
-  /** 覆写某世代的 persons.toml（模板为空，测试需显式提供人物数据）。 */
-  function writeGenPersons(projectDir: string, num: number, blocks: string[]): void {
-    const genDir = readdirSync(projectDir).find((e) =>
-      e.startsWith(`gen${String(num).padStart(2, "0")}_`),
-    );
-    if (!genDir) throw new Error(`generation ${num} directory not found`);
-    writeFileSync(
-      join(projectDir, genDir, "persons.toml"),
-      `[meta]\ngeneration_name = "第${num}世"\n\n${blocks.join("\n\n")}\n`,
-      "utf-8",
-    );
-  }
-
+  /** 夹具：一个 family.toml，两世四人（第二世无父，与旧夹具同形）。 */
   function setupProject(): string {
     const dir = mkdtempSync(join(tmpdir(), "genealogy-persons-"));
     const projectDir = join(dir, "project");
-    const proj = new Project(projectDir);
-    expect(proj.createProject("测试谱", "测试")).toBe(true);
-    expect(proj.addTomlGeneration(2, "第二世")).toBe(true);
-    writeGenPersons(projectDir, 1, [
-      '[[persons]]\nid = "gen01_test_001"\nname = "张三"\ngender = "male"',
-      '[[persons]]\nid = "gen01_test_002"\nname = "李四"\ngender = "female"',
-    ]);
-    writeGenPersons(projectDir, 2, [
-      '[[persons]]\nid = "gen02_test_001"\nname = "张三丰"\ngender = "male"',
-      '[[persons]]\nid = "gen02_test_002"\nname = "王五"\ngender = "male"',
-    ]);
+    mkdirSync(projectDir, { recursive: true });
+    const family: Family = {
+      name: "测试谱",
+      g: [
+        {
+          n: 1,
+          name: "第一世",
+          p: [
+            { id: "gen01_test_001", name: "张三", sex: "m" },
+            { id: "gen01_test_002", name: "李四", sex: "f" },
+          ],
+          m: [["gen01_test_001", "gen01_test_002"]],
+          c: { "gen01_test_001": ["gen02_test_001", "gen02_test_002"] },
+        },
+        { n: 2, name: "第二世", p: [
+          { id: "gen02_test_001", name: "张四", sex: "m" },
+          { id: "gen02_test_002", name: "王五", sex: "m" },
+        ] },
+      ],
+    };
+    writeFamily(family, join(projectDir, "family.toml"));
     setProjectPath(projectDir);
     return dir;
   }
-
   test("renders meta, gen filter tabs and row actions", async () => {
     const dir = setupProject();
     try {

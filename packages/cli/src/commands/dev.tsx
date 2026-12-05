@@ -18,7 +18,7 @@ import { join } from "node:path";
 import { readFileSync, writeFileSync } from "node:fs";
 import { watch } from "chokidar";
 import { Project } from "@genealogy/core";
-import { Generator } from "@genealogy/core";
+import { HtmlOutputPlugin, runOutputPlugins } from "@genealogy/core";
 import { HtmlOutputPlugin } from "@genealogy/core";
 import { startServer } from "@genealogy/web";
 import { createWsServer } from "@genealogy/web";
@@ -102,9 +102,7 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
 
     // 2. Generate HTML
     const outputDir = join(projectPath, "output");
-    const generator = new Generator(data);
-    generator.registerPlugin(new HtmlOutputPlugin(reactRenderer));
-    await generator.generateAll(outputDir);
+    await runOutputPlugins(data, [new HtmlOutputPlugin(reactRenderer)], outputDir);
 
     // 3. Inject WS client script so browsers auto-reload
     injectWsScript();
@@ -172,13 +170,11 @@ const Dev: React.FC<DevProps> = ({ projectPath }) => {
 
       // 2. Load project (parse + validate) and stash metadata
       const data = project.load();
-      setProjectName(data.genealogyConfig.project.name);
+      setProjectName(data.project.name);
 
       // 3. Initial HTML generation + WS script injection
       const outputDir = join(projectPath, "output");
-      const generator = new Generator(data);
-      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer));
-      generator.generateAll(outputDir).then(() => {
+      runOutputPlugins(data, [new HtmlOutputPlugin(reactRenderer)], outputDir).then(() => {
         injectWsScript();
       });
 

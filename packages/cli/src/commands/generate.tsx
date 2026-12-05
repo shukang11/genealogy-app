@@ -9,7 +9,8 @@ import React, { useEffect, useState } from "react";
 import { Text, Box, useApp } from "ink";
 import { resolve, join } from "node:path";
 import { Project } from "@genealogy/core";
-import { Generator } from "@genealogy/core";
+import { runOutputPlugins } from "@genealogy/core";
+import type { OutputPlugin } from "@genealogy/core";
 import { HtmlOutputPlugin } from "@genealogy/core";
 import { PdfOutputPlugin } from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
@@ -56,12 +57,12 @@ const Generate: React.FC<GenerateProps> = ({ args, projectPath }) => {
 
       setPhase("generating");
       const resolvedOutput = resolve(projectPath, outputArg);
-      const generator = new Generator(projectData);
-      generator.registerPlugin(new HtmlOutputPlugin(reactRenderer, template, projectPath));
+      const plugins: OutputPlugin[] = [];
+      plugins.push(new HtmlOutputPlugin(reactRenderer, template, projectPath));
       if (args.pdf) {
-        generator.registerPlugin(new PdfOutputPlugin(reactRenderer));
+        plugins.push(new PdfOutputPlugin(reactRenderer));
       }
-      generator.generateAll(resolvedOutput).then(() => {
+      runOutputPlugins(projectData, plugins, resolvedOutput).then(() => {
         setOutputPath(join(resolvedOutput, "index.html"));
         setPhase("done");
       }).catch((err) => {

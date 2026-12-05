@@ -1,53 +1,18 @@
 /**
- * Genealogy Core
+ * Genealogy Core — 公开接口面。
  *
- * Core data models, validation, and project management.
+ * 一个项目 = 一个 `family.toml`。这里就是全部对外面：
+ * 格式与校验（`family`）、渲染上下文（`family-to-template`）、装载（`load`）、
+ * 写操作（`family-edit`）、生命周期（`family-project`）、门面（`project`）、输出（`output/*`）。
  */
 
-export * from "./models";
-export * from "./id-manager";
+export * from "./family";
 
-// Unified types from types.ts (canonical cross-module type hub)
-export type {
-  ProjectData,
-  GenerationData,
-  GenerationMeta,
-  GenealogyConfig,
-  ValidationResult,
-  AdoptionRecord,
-  ResolveResult,
-  TemplateData,
-  GenerationGroup,
-} from "./types";
-
-// Parser exports (functions only)
-export { ParseError, parseGenerationDirectory, parseGenealogyYaml, parseProject, createTemplateToml } from "./parser";
-
-// Display helpers
-export { generationLabel } from "./generation-label";
-
-// Single source of truth for the tool version (root package.json)
-export { TOOL_VERSION } from "./version";
-
-// Validator exports
-export { Validator } from "./validator";
-
-// 单文件格式（family.toml）：一个项目 = 一个文件
-export {
-  FamilyParseError,
-  familyStats,
-  indexFamily,
-  parseFamily,
-  serializeFamily,
-  validateFamily,
-  writeFamily,
-} from "./family";
-export type { Family, FamilyIndex, FamilyIssue, Generation, Person, Sex } from "./family";
-
-// 单文件模型 → 渲染上下文（切换数据来源期间的兼容层）
 export { personsOf, relationshipsOf, templateDataFromFamily } from "./family-to-template";
 
-// 单文件模型的写操作（纯函数，每个操作一次改一处）
+export { FAMILY_FILE, hasFamilyFile, loadFamily, loadIssues, loadProject, loadTemplateData } from "./load";
+export type { LoadedProject } from "./load";
+
 export {
   FamilyEditError,
   addPerson,
@@ -60,28 +25,32 @@ export {
 } from "./family-edit";
 export type { NewPerson, PersonPatch, RelationInput } from "./family-edit";
 
-// 单文件项目装载（CLI 与维护台的统一入口）
-export { FAMILY_FILE, hasFamilyFile, loadFamily, loadProject } from "./load";
-export type { LoadedProject } from "./load";
-export { familyToProjectData } from "./family-to-project";
+export {
+  createFamilyProject,
+  deleteFamilyProject,
+  readFamilyMetadata,
+  updateFamilyMetadata,
+} from "./family-project";
+export type { ProjectMetadata } from "./family-project";
 
-// Relationship resolver exports
-export { RelationshipResolver } from "./relationship-resolver";
+export { Project } from "./project";
+export type { ProjectGeneration } from "./project";
 
-// Data source exports
-export { TomlDataSource } from "./datasource";
-export type { DataSource } from "./datasource";
-
-// Resource exports
+export { generationLabel } from "./generation-label";
+export { TOOL_VERSION } from "./version";
 export { ResourceManager } from "./resources";
 
-// Generator exports
-export { Generator } from "./generator";
-export type { FamilyTreeData } from "./generator";
-
-// Output plugin exports
 export { HtmlOutputPlugin } from "./output/html-plugin";
 export { PdfOutputPlugin } from "./output/pdf-plugin";
+export { runOutputPlugins } from "./output/runner";
 
-// Project export
-export { Project } from "./project";
+export type {
+  Person,
+  Relationship,
+  ValidationResult,
+  GenerationGroup,
+  TemplateData,
+  TemplateRenderer,
+  OutputFile,
+  OutputPlugin,
+} from "./types";
