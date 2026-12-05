@@ -91,3 +91,28 @@ kind = "marriage"
 union = "u_0010"
 child = "gen05_yuyin_001"
 kind = "adoptive"
+
+[[persons]]
+id = "gen04_fengshi_001"
+name = "冯氏"
+gender = "female"
+sort_order = 7
+origin = "留庄"
+gaps = ["given_name", "children", "dates"]
+
+[[unions]]
+id = "u_0011"
+husband = "gen04_jijian_001"
+wife = "gen04_fengshi_001"
+order = 2
+kind = "marriage"
+
+[[child_links]]
+union = "u_0010"
+child = "gen05_yushu_001"
+kind = "adoptive"
+
+[[child_links]]
+union = "u_0009"
+child = "gen05_yufen_001"
+kind = "biological"

@@ -86,13 +86,10 @@ export function deriveRelationships(generations: GenerationData[]): DerivedRelat
     if (placement) relationships.push({ type: "parent_child", parent: placement, child });
   }
 
-  // 出嗣 / 兼祧：生父 + 嗣父 + 孩子
+  // 出嗣 / 兼祧：生父 + 嗣父 + 孩子；只有继养没有生父母记录的孩子不算出嗣，不告警
   for (const [child, adoptives] of adoptiveParents) {
     const biologicals = biologicalParents.get(child) ?? [];
-    if (biologicals.length === 0) {
-      warnings.push(`子女 ${child} 只有继养挂靠，没有生父母挂靠，无法生成出嗣关系`);
-      continue;
-    }
+    if (biologicals.length === 0) continue;
     for (const adoptive of adoptives) {
       relationships.push({
         type: "adoption_out",

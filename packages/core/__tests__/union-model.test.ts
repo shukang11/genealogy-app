@@ -210,8 +210,8 @@ describe("deriveRelationships（自建样例项目）", () => {
     const count = (t: string) => relationships.filter((r) => (r as { type: string }).type === t).length;
 
     expect(warnings).toEqual([]);
-    expect(count("spouse")).toBe(8); // 9 个单元，其中外嫁单元没有在册配偶
-    expect(count("parent_child")).toBe(12); // 每个孩子一条落位边
+    expect(count("spouse")).toBe(9); // 10 个单元，其中外嫁单元没有在册配偶
+    expect(count("parent_child")).toBe(14); // 每个孩子一条落位边（含只有继养而落位到嗣父的）
     expect(count("adoption_out")).toBe(3); // 守荣 1 + 玉印兼祧 2
 
     const yuyin = relationships.filter(

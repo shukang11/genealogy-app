@@ -28,3 +28,19 @@ sort_order = 3
 birth_order_text = "次子"
 uncertain = ["印字也可能是卬"]
 gaps = ["dates"]
+
+[[persons]]
+id = "gen05_yushu_001"
+name = "玉树"
+gender = "male"
+sort_order = 4
+status = ["only_name"]
+gaps = ["dates"]
+
+[[persons]]
+id = "gen05_yufen_001"
+name = "玉芬"
+gender = "female"
+sort_order = 5
+status = ["unmarried"]
+gaps = ["dates"]
