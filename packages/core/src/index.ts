@@ -32,6 +32,18 @@ export { TOOL_VERSION } from "./version";
 // Validator exports
 export { Validator } from "./validator";
 
+// 单文件格式（family.toml）：一个项目 = 一个文件
+export {
+  FamilyParseError,
+  familyStats,
+  indexFamily,
+  parseFamily,
+  serializeFamily,
+  validateFamily,
+  writeFamily,
+} from "./family";
+export type { Family, FamilyIndex, FamilyIssue, Generation, Person, Sex } from "./family";
+
 // Relationship resolver exports
 export { RelationshipResolver } from "./relationship-resolver";
 
