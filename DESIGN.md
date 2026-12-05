@@ -1,7 +1,7 @@
 # DESIGN.md — 产品设计规范（样例 · 古典简约风）
 
 > 服务对象：**人 + AI**。写界面 / 改界面时，AI 先读本文件再动手；本文件是界面设计决策的单一事实源。
-> 相关资产：`prototypes/shared/tokens.css`（视觉变量，`--sa-*` 前缀）、`prototypes/_template.html`（原型骨架）、`prototypes/index.html`（原型目录入口）。
+> 相关资产：`prototypes/shared/tokens.css`（视觉变量，`--sa-*` 唯一声明处）、`prototypes/_template.html`（新屏骨架）、`prototypes/style-guide.html`（组件参照页）。
 > 本项目有 UI（桌面端维护台 + 原型），本文件**保留**；仅纯服务 / CLI / 库项目可删除本文件（可选资产，`verify` 不要求它存在）。
 
 **来源与维护**：本文件由 spec-anchor 设计系统元模板（0.6.3）定制而来，内容源自原型期沉淀的 `prototypes/design.md`（已并入本文件，原文件删除），原型专属约束见本文件末「原型创作约束」一节。改视觉规则时：先改本文件 → 同步 `prototypes/shared/tokens.css` → 再落页面/原型；**拒绝在页面里新造魔法值**。
@@ -258,8 +258,9 @@ font-family: var(--sa-font);  /* "Noto Serif SC", "Source Han Serif SC",
 ### 资源与骨架
 
 - 视觉变量：**`prototypes/shared/tokens.css`**（`--sa-*` 变量与 `.sa-*` 类）。页面按相对路径引用（`shared/tokens.css`，子目录页面用 `../shared/tokens.css`）；禁止 `/shared/`、`/content/prototypes/` 这类绝对路径 —— `file://` 裸开（双击）会失败。
-- 页面骨架：**`prototypes/_template.html`**（复制后改标题、顶部 `<link rel="spec-anchor-spec">` 与正文）。
-- 目录入口：**`prototypes/index.html`**（导航页，不声明 `spec-anchor-spec`）；新屏落地后补一行。
+- 页面骨架：**`prototypes/_template.html`**（复制后改标题与正文）。
+- 组件参照：**`prototypes/style-guide.html`**（token、按钮、卡片、图表等成品态样式的唯一参照页）。
+- 维护台的页面是**实现**，不是原型：改界面直接改 `packages/web/src/pages/`，不要再开第二份 HTML 原型。
 - 共享静态资源集中在 **`prototypes/shared/`**（脚本、字体、图标、图片）；不引入 bundler 与 npm，不依赖 CDN（离线裸开会静默变形）。
 - 至少两页需要同一段行为才抽到 `shared/`；只有一页用就写在该页 `<script>`。
 
