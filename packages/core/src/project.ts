@@ -16,6 +16,7 @@ import {
   type ProjectMetadata,
 } from "./family-project";
 import type { Person, Relationship, TemplateData, ValidationResult } from "./types";
+import { relationsOfPerson, type PersonRelations } from "./person-relations";
 
 /** 世代视图（维护台既有契约的字段名）。 */
 export type ProjectGeneration = {
@@ -126,6 +127,11 @@ export class Project {
 
   getRelationshipCount(): number {
     return relationshipsOf(this.currentFamily()).length;
+  }
+
+  /** 一个人的亲属视图（父母/配偶/子女/兄弟姐妹 + 标签）。 */
+  relations(personId: string): PersonRelations {
+    return relationsOfPerson(this.currentFamily(), personId);
   }
 
   getStats() {

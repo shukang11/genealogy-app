@@ -9,6 +9,8 @@
 export * from "./family";
 
 export { personsOf, relationshipsOf, templateDataFromFamily } from "./family-to-template";
+export { relationsOfPerson } from "./person-relations";
+export type { PersonRelations, ParentLabel } from "./person-relations";
 
 export { FAMILY_FILE, hasFamilyFile, loadFamily, loadIssues, loadProject, loadTemplateData } from "./load";
 export type { LoadedProject } from "./load";

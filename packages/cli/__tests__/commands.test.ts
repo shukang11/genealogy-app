@@ -66,7 +66,6 @@ describe("CLI command registration", () => {
         "validate",
         "generate",
         "serve",
-        "id",
         "template",
         "stats",
         "dev",
@@ -102,12 +101,7 @@ describe("CLI command registration", () => {
     expect(cmd.options).toContainEqual({ name: "port", default: "3000" });
   });
 
-  test("id command: options --generation --name --suffix --format --id", () => {
-    const cmd = commands.find((c) => c.name === "id")!;
-    expect(cmd.options.map((o) => o.name)).toEqual(
-      expect.arrayContaining(["generation", "name", "suffix", "format", "id"]),
-    );
-  });
+
 
   test("template command: option --init", () => {
     const cmd = commands.find((c) => c.name === "template")!;

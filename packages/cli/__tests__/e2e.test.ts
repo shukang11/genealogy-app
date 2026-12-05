@@ -7,12 +7,12 @@
  *  - Cross-platform: os.tmpdir() for temp paths, node:path.join for separators.
  *  - No Bun.sleep() — spawnSync for finite commands, AbortSignal.timeout for
  *    blocking servers (init, serve).
- *  - Each test verifies filesystem output (genealogy.yaml, persons.toml, index.html).
+ *  - Each test verifies filesystem output (family.toml, persons.toml, index.html).
  *  - Each test cleans up temp directories after completion.
  */
 
 import { describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import path from "node:path";
@@ -21,17 +21,11 @@ import path from "node:path";
 const CLI_ENTRY = join(import.meta.dir!, "..", "src", "main.tsx");
 
 /**
- * Resolve the core package's test fixtures directory.
- * import.meta.dir = packages/cli/__tests__/
- * We need:         packages/core/__tests__/__fixtures__/
+ * 端到端夹具：仓库根的样例项目（单文件 family.toml）
  */
+/** 端到端夹具：仓库根的样例项目（单文件 family.toml）。 */
 function fixturesDir(): string {
-  const cliTestsDir = import.meta.dir!;
-  const coreFixtures = cliTestsDir.replace(
-    path.join("packages", "cli"),
-    path.join("packages", "core"),
-  );
-  return path.resolve(coreFixtures, "__fixtures__");
+  return path.resolve(import.meta.dir!, "..", "..", "..", "fixtures", "sample-project");
 }
 
 /** Remove a temp directory; never throw — cleanup is best-effort. */
@@ -48,7 +42,7 @@ function safeCleanup(dir: string): void {
 // ═════════════════════════════════════════════════════════════════════════════
 
 describe("E2E: init", () => {
-  test("creates genealogy.yaml, gen01_ directory, and persons.toml", async () => {
+  test("creates family.toml with the first generation", async () => {
     const tempRoot = join(tmpdir(), `e2e_init_${Date.now()}`);
     const projectName = "test_project";
     mkdirSync(tempRoot, { recursive: true });
@@ -63,15 +57,10 @@ describe("E2E: init", () => {
     const projectDir = join(tempRoot, projectName);
 
     // YAML config must exist.
-    expect(existsSync(join(projectDir, "genealogy.yaml"))).toBe(true);
+    expect(existsSync(join(projectDir, "family.toml"))).toBe(true);
 
-    // At least one gen01_* directory must exist.
-    const entries = readdirSync(projectDir);
-    const genDirs = entries.filter((e) => e.startsWith("gen01_"));
-    expect(genDirs.length).toBeGreaterThanOrEqual(1);
-
-    // The generation directory must contain persons.toml.
-    expect(existsSync(join(projectDir, genDirs[0], "persons.toml"))).toBe(true);
+    // 单文件布局：第一世以 [[g]] 形式写在同一文件里。
+    expect(readFileSync(join(projectDir, "family.toml"), "utf8")).toContain("[[g]]");
 
     safeCleanup(tempRoot);
   }, { timeout: 30000 });
@@ -89,7 +78,7 @@ describe("E2E: init", () => {
     await first.exited.catch(() => {});
 
     const projectDir = join(tempRoot, projectName);
-    expect(existsSync(join(projectDir, "genealogy.yaml"))).toBe(true);
+    expect(existsSync(join(projectDir, "family.toml"))).toBe(true);
 
     // Second init on same name — should not crash and should not overwrite.
     const second = Bun.spawn(
@@ -99,7 +88,7 @@ describe("E2E: init", () => {
     await second.exited.catch(() => {});
 
     // Project should still exist and be intact.
-    expect(existsSync(join(projectDir, "genealogy.yaml"))).toBe(true);
+    expect(existsSync(join(projectDir, "family.toml"))).toBe(true);
 
     safeCleanup(tempRoot);
   }, { timeout: 30000 });
@@ -122,7 +111,7 @@ describe("E2E: validate", () => {
     expect(proc.exitCode === 0 || proc.exitCode === 1).toBe(true);
   });
 
-  test("reports error when no genealogy.yaml exists", () => {
+  test("reports error when no family.toml exists", () => {
     const emptyDir = join(tmpdir(), `e2e_val_empty_${Date.now()}`);
     mkdirSync(emptyDir, { recursive: true });
 
@@ -159,7 +148,7 @@ describe("E2E: generate", () => {
     safeCleanup(outputDir);
   });
 
-  test("reports error when no genealogy.yaml exists", () => {
+  test("reports error when no family.toml exists", () => {
     const emptyDir = join(tmpdir(), `e2e_gen_empty_${Date.now()}`);
     mkdirSync(emptyDir, { recursive: true });
 

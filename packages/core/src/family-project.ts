@@ -5,10 +5,12 @@ import { existsSync, mkdirSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { loadFamily, FAMILY_FILE } from "./load";
 import { writeFamily, type Family } from "./family";
+import { TOOL_VERSION } from "./version";
 
 export type ProjectMetadata = {
   name: string;
   title?: string;
+  version?: string;
   generations: number;
   persons: number;
 };
@@ -18,7 +20,7 @@ export function createFamilyProject(projectDir: string, meta: { name: string; ti
   mkdirSync(projectDir, { recursive: true });
   const target = join(projectDir, FAMILY_FILE);
   if (existsSync(target)) return false;
-  const family: Family = { name: meta.name, title: meta.title, g: [{ n: 1, name: "始祖", p: [] }] };
+  const family: Family = { name: meta.name, title: meta.title, version: TOOL_VERSION, g: [{ n: 1, name: "始祖", p: [] }] };
   writeFamily(family, target);
   return true;
 }
@@ -42,6 +44,7 @@ export function readFamilyMetadata(projectDir: string): ProjectMetadata {
   return {
     name: family.name,
     title: family.title,
+    version: family.version,
     generations: family.g.length,
     persons: family.g.reduce((n, g) => n + g.p.length, 0),
   };

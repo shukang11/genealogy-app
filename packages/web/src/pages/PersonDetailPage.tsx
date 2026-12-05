@@ -109,68 +109,33 @@ export default function PersonDetailPage({ id }: { id: string }) {
     );
   }
 
-  // 关系以婚配单元为唯一事实源：父母双方都能出，出嗣/兼祧有独立标签
-  const generations = project.getGenerations();
+  // 亲属视图由 core 的 relationsOfPerson 一次算出（父母双方都出、出嗣与兼祧带标签）
   const personMap = new Map(allPersons.map((p: Person) => [p.id, p]));
-  const parents: RelativeItem[] = [];
-  const spouses: RelativeItem[] = [];
-  const children: RelativeItem[] = [];
-  const siblings: RelativeItem[] = [];
-
-  const unionRows = generations.flatMap((gen) => (gen.unions ?? []).map((u) => ({ u, gen: gen.number })));
-  const unionById = new Map(unionRows.map((x) => [x.u.id, x.u]));
-  const links = generations.flatMap((gen) => gen.childLinks ?? []);
-
-  // 父母：本人挂靠在哪个单元上，父母双方都列；adoptive 记嗣父/嗣母
-  const myLinks = links.filter((l) => l.child === id);
-  const adoptiveCount = myLinks.filter((l) => l.kind === "adoptive").length;
-  for (const link of myLinks) {
-    const u = unionById.get(link.union);
-    if (!u) continue;
-    for (const side of [u.husband, u.wife]) {
-      const p = side ? personMap.get(side) : undefined;
-      if (!p) continue;
-      const isFather = p.gender === "male";
-      const base = link.kind === "adoptive"
-        ? (adoptiveCount > 1 ? (isFather ? "嗣父·兼祧" : "嗣母·兼祧") : (isFather ? "嗣父" : "嗣母"))
-        : (isFather ? "父" : "母");
-      parents.push({ person: p, relation: { type: "parent_child", parent: p.id, child: id }, label: base });
-    }
-  }
-
-  // 子女：本人参与的所有单元下的挂靠
-  const myUnionIds = new Set(
-    unionRows.filter((x) => x.u.husband === id || x.u.wife === id).map((x) => x.u.id),
-  );
-  for (const link of links) {
-    if (!myUnionIds.has(link.union)) continue;
-    const c = personMap.get(link.child);
-    if (!c) continue;
-    const label = link.kind === "adoptive" ? (c.gender === "male" ? "嗣子" : "嗣女") : undefined;
-    children.push({ person: c, relation: { type: "parent_child", parent: id, child: c.id }, label });
-  }
-
-  // 配偶：本人参与单元的另一方（外族一方不是 Person，不列）
-  for (const { u } of unionRows) {
-    if (u.husband !== id && u.wife !== id) continue;
-    const otherId = u.husband === id ? u.wife : u.husband;
-    const sp = otherId ? personMap.get(otherId) : undefined;
-    if (sp) spouses.push({ person: sp, relation: { type: "spouse", person1: id, person2: sp.id } });
-  }
-
-  // 兄弟姐妹：同一生物单元下的其他孩子
-  const siblingIds = new Set<string>();
-  for (const link of myLinks) {
-    if (link.kind !== "biological") continue;
-    for (const other of links) {
-      if (other.union === link.union && other.child !== id && other.kind === "biological") siblingIds.add(other.child);
-    }
-  }
-  for (const sid of siblingIds) {
-    const sb = personMap.get(sid);
-    if (sb) siblings.push({ person: sb, relation: { type: "sibling", person1: id, person2: sid } });
-  }
-
+  const rel = project.relations(id);
+  const parents: RelativeItem[] = rel.parents
+    .map((p) => personMap.get(p.id))
+    .filter((p): p is Person => p !== undefined)
+    .map((p) => ({
+      person: p,
+      relation: { type: "parent_child", parent: p.id, child: id },
+      label: rel.parents.find((x) => x.id === p.id)!.label,
+    }));
+  const spouses: RelativeItem[] = rel.spouses
+    .map((sid) => personMap.get(sid))
+    .filter((p): p is Person => p !== undefined)
+    .map((p) => ({ person: p, relation: { type: "spouse", person1: id, person2: p.id } }));
+  const children: RelativeItem[] = rel.children
+    .map((c) => {
+      const p = personMap.get(c.id);
+      if (!p) return undefined;
+      const label = c.adopted ? (p.gender === "male" ? "嗣子" : "嗣女") : undefined;
+      return { person: p, relation: { type: "parent_child", parent: id, child: p.id }, label } as RelativeItem;
+    })
+    .filter((x): x is RelativeItem => x !== undefined);
+  const siblings: RelativeItem[] = rel.siblings
+    .map((sid) => personMap.get(sid))
+    .filter((p): p is Person => p !== undefined)
+    .map((p) => ({ person: p, relation: { type: "sibling", person1: id, person2: p.id } }));
   // ── 生卒展示（对齐原型：原文为主，公历年为辅） ──
   const years = lifeSpan(person); // "1855 — 1926"
   const eraText = [person.birth_text, person.death_text].filter(Boolean).join("–"); // 朝代纪年原文
