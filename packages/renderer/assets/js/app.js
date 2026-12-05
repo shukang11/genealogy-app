@@ -232,7 +232,21 @@
     });
     var treeW = maxX - minX;
     var treeH = maxY - minY;
-    svg.call(zoom.transform, frameTransform(minX, minY, treeW, treeH, 1));
+    // 767 人铺开几十屏宽：强制「一屏看全」会把卡片缩到看不清。
+    // 可读比例以下就改为锚在左上（始祖）打开，看全交给右下角的适应屏幕按钮。
+    var fitScale = Math.min(
+      Math.max(svg.attr('width') - axisReserve - 80, 200) / (treeW + 80),
+      (treeH + 80) > 0 ? (parseFloat(svg.attr('height')) - 80) / (treeH + 80) : 1,
+      1
+    );
+    if (fitScale < 0.55) {
+      svg.call(
+        zoom.transform,
+        d3.zoomIdentity.translate(axisReserve + 24, 104).scale(0.9)
+      );
+    } else {
+      svg.call(zoom.transform, frameTransform(minX, minY, treeW, treeH, 1));
+    }
     // ── Links ──
     var linkPath = d3.linkVertical()
       .x(function (d) { return d.x; })
@@ -607,9 +621,13 @@
       members.className = 'gen-members';
 
       // Group siblings by their parent; parentless persons form one root group.
+      // 娶入的配氏不占独立一格：她的信息由丈夫的卡片显示（genPersonCardHtml 的第二参）。
       var groups = {};
       var rootList = [];
       (gen.persons || []).forEach(function (p) {
+        var spouseId = spouses[p.id];
+        var spouse = spouseId ? persons[spouseId] : null;
+        if (spouse && spouse.gender === 'male') return; // 跟着丈夫走
         var pid = parents[p.id];
         if (!pid) { rootList.push(p); return; }
         (groups[pid] = groups[pid] || []).push(p);

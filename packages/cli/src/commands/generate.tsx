@@ -41,7 +41,13 @@ const Generate: React.FC<GenerateProps> = ({ args, projectPath }) => {
       }
 
       setPhase("parsing");
-      const projectData = project.load();
+      // 校验问题不拦生成：validate 是门，generate 是笔。缺父这类数据空白出的成品
+      // 里，那些人会落在该世开头，不影响其它世代的可读性。
+      const projectData = project.load({ tolerateErrors: true });
+      const issues = project.getValidationResults().filter((r) => r.type === "error");
+      if (issues.length > 0) {
+        console.log(`⚠ 校验有 ${issues.length} 条问题，仍继续生成（先跑 validate 看清单）`);
+      }
 
       setStats({
         persons: project.getPersonCount(),

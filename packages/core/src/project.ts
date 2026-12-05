@@ -221,7 +221,17 @@ export class Project {
    * Returns the loaded ProjectData.
    * Throws if the project does not exist.
    */
-  load(): ProjectData {
+  /**
+   * Load project data: parse, validate, and resolve relationships.
+   *
+   * `tolerateErrors: true` 时校验问题只记录不拦（`generate` 用）：
+   * 缺父这类数据空白不影响出成品，成品里那些人就落成该世的开头。
+   * `validate` 这类门禁仍用默认值。
+   *
+   * Returns the loaded ProjectData.
+   * Throws if the project does not exist.
+   */
+  load(options: { tolerateErrors?: boolean } = {}): ProjectData {
     if (!this.exists()) {
       throw new Error(
         `Project does not exist at: ${this.projectPath}. No family.toml or genealogy.yaml found.`,
@@ -244,7 +254,7 @@ export class Project {
         }))
       : new Validator(parsed).validateProject();
     const errors = this.validationResults.filter((r) => r.type === "error");
-    if (errors.length > 0) {
+    if (errors.length > 0 && options.tolerateErrors !== true) {
       throw new Error(
         `Project validation failed with ${errors.length} error(s):\n${errors.map((e) => `  - ${e.message}`).join("\n")}`,
       );
