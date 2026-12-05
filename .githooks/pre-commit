@@ -13,39 +13,7 @@ fail() {
   exit 1
 }
 
-# ── 引擎 CLI 解析 ────────────────────────────────────────────────────────
-# 必须两个都查：
-#   1) `command -v` —— POSIX 语义，要求文件有 x 位；
-#   2) 按 PATH 查存在性 —— Windows 的 .cmd/.bat shim（如 sanchor.cmd）常常
-#      没有 x 位（实测 -rw-r--r--），`command -v` 会静默跳过；但 bash 仍能执行它。
-# 别名优先：sanchor 是 spec-anchor 的短别名，两者等价。
-resolve_engine() {
-  for candidate in sanchor sanchor.cmd spec-anchor spec-anchor.cmd; do
-    if command -v "$candidate" >/dev/null 2>&1; then
-      printf '%s' "$candidate"
-      return 0
-    fi
-  done
-  for candidate in sanchor.cmd spec-anchor.cmd; do
-    found=""
-    while IFS= read -r dir; do
-      [ -n "$dir" ] || continue
-      if [ -f "$dir/$candidate" ]; then
-        found="$dir/$candidate"
-        break
-      fi
-    done <<EOF
-$(printf '%s' "$PATH" | tr ':' '\n')
-EOF
-    if [ -n "$found" ]; then
-      printf '%s' "$found"
-      return 0
-    fi
-  done
-  return 1
-}
-
-# ── 1. bun test（工具链必需，缺则直接拦） ─────────────────────────────────
+# ── 检查：bun test（工具链必需，缺则直接拦） ──────────────────────────────
 if ! command -v bun >/dev/null 2>&1; then
   fail "找不到 bun。本项目用 Bun 跑测试与运行时，先装 Bun 再提交（README「环境要求」）。"
 fi
@@ -54,18 +22,3 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 echo "[pre-commit] bun test"
 bun test || fail "bun test 未通过。修完再提交；确要跳过用 git commit --no-verify。"
-
-# ── 2. 文档门禁（仅在动了文档面时是必需的） ───────────────────────────────
-engine=$(resolve_engine || true)
-
-docs_touched=$(git diff --cached --name-only | grep -E '^(docs/|prototypes/|\.agents/notes/|AGENTS\.md|DESIGN\.md)' || true)
-
-if [ -n "$engine" ]; then
-  echo "[pre-commit] $engine verify"
-  "$engine" verify || fail "verify 未通过（docs 门禁）。"
-elif [ -n "$docs_touched" ]; then
-  fail "找不到引擎 CLI（sanchor / spec-anchor），但本次提交动了文档面（docs/ prototypes/ notes AGENTS.md DESIGN.md），无法校验。
-       装好引擎并把 sanchor 放进 PATH，或拆开这次提交。"
-else
-  echo "[pre-commit] 跳过文档门禁：PATH 里没有 sanchor / spec-anchor（本次未动文档面）"
-fi

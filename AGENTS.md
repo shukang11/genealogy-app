@@ -101,7 +101,8 @@
 提交前要全绿的命令（由项目填写，一行一条）：
 
 - `bun test`
-- `spec-anchor verify --verbose`
+
+> `spec-anchor verify` 已摘除（上游 2026-10-20 起废弃该引擎，本机 `sanchor` 为残留 dist，跑不了）。docs 入链检查暂无机器守卫，见 `handoff/active.md` 的 backlog。
 
 ### 提交时自动跑（`.githooks/`）
 
@@ -109,12 +110,11 @@
 git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不入库，所以钩子目录进仓库）
 ```
 
-- `pre-commit`：跑上面两条命令。动了 `docs/` / `prototypes/` / `.agents/notes/` / `AGENTS.md` / `DESIGN.md` 而 PATH 里没有引擎（`sanchor` / `sanchor.cmd` / `spec-anchor`）时**直接拦下**；否则仅警告。`bun` 缺失一律拦。
+- `pre-commit`：跑上面那条命令；`bun` 缺失一律拦。
 - `commit-msg`：校验修复提交的证据（见下）。
 
-两个环境前提（实测）：
+环境前提（实测）：
 
-- **引擎的调用名**：钩子在 Windows 的 Git Bash 下必须用 `sanchor.cmd`（`command -v sanchor` 找不到 `.cmd`），已按 `sanchor` → `sanchor.cmd` → `spec-anchor` 顺序解析。
 - **PDF 相关测试要 PATH 里有 `node`**（`packages/core/src/output/pdf-plugin.ts` 直接 `spawn("node", …)`）；从编辑器/图形客户端的 git 提交可能只有最小 PATH，会在 `/api/generate` 那条测试上红。这类环境请从终端提交，或补 PATH 后再提。
 
 逃逸口：`git commit --no-verify`（只在明确知道后果时用）。
