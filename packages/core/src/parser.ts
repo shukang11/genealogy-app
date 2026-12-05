@@ -130,7 +130,7 @@ export function parseGenerationDirectory(genDirPath: string): GenerationData | n
   // 旧格式已移除：关系不再是输入，只由 [[unions]] + [[child_links]] 推导
   if (Array.isArray(tomlData.relationships) && tomlData.relationships.length > 0) {
     throw new ParseError(
-      "[[relationships]] 已移除：请改写为 [[unions]] + [[child_links]]（见 docs/topics/data-model/）",
+      "[[relationships]] 已移除：请改写为 [[unions]] + [[child_links]]（见 docs/SPEC.md §2）",
       personsFile,
     );
   }

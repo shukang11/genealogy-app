@@ -35,7 +35,7 @@ export const PersonSchema = z
   .object({
     /**
      * ID 是不透明句柄：只要求非空、全项目唯一、不复用；结构不参与解析。
-     * （旧版强制 `genXX_name_NNN`，与 docs/topics/data-model 的「ID 规则」相反，已改。）
+     * （旧版强制 `genXX_name_NNN`，与 docs/SPEC.md「Person 字段」的 ID 规则相反，已改。）
      */
     id: z.string().min(1, "ID不能为空"),
     name: z.string().min(1, "姓名不能为空"),

@@ -389,7 +389,7 @@ export class Validator {
     }
 
     for (const person of allPersons) {
-      // 1. ID 非空（ID 是不透明句柄，形状不参与解析：见 docs/topics/data-model「ID 规则」）
+      // 1. ID 非空（ID 是不透明句柄，形状不参与解析：见 docs/SPEC.md §3）
       if (person.id.trim() === "") {
         results.push({
           level: 2,

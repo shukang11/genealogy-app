@@ -61,7 +61,7 @@ type ChildLinkOut = {
   notes?: string;
 };
 
-// `[[persons]]` 的字段输出顺序（与 docs/topics/data-model 一致）
+// `[[persons]]` 的字段输出顺序（与 docs/SPEC.md §2 一致）
 const PERSON_FIELD_ORDER = [
   "id",
   "name",

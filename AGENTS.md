@@ -10,7 +10,7 @@
 
 ## 2. 技术栈清单 (Tech Stack)
 
-本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/topics/product/00-index.md`](./docs/topics/product/00-index.md)。
+本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/SPEC.md`](./docs/SPEC.md) §8 技术栈。
 
 | 类别 | 技术选择 |
 | :--- | :--- |
@@ -49,7 +49,7 @@
 
 - **当前任务**: `handoff/active.md`
 - **架构决策**: `.agents/notes/`
-- **系统设计**: `docs/architecture.md`
+- **系统设计**: `docs/SPEC.md`（数据格式、校验、链路、成品契约）
 - **开始会话**: 先读 `AGENTS.md`，然后读 `handoff/active.md`
 
 <!-- spec-anchor:docs-framework -->
@@ -60,7 +60,7 @@
 2. **`handoff/active.md`** — 同任务多会话的交接上下文：继续**同一任务**时先读；**全新任务的新对话不需要读**（由模型判断）
 3. **`docs/AGENTS.md`** — 文档宪法：`docs/` 的职责、分层与写作规则（**动 `docs/` 前先读**）
 4. 与任务相关的 `.agents/notes/**/*.md` — 决策记录
-5. `docs/README.md` → `docs/architecture.md` → `docs/topics/<kebab-case>/` → 具体规格
+5. `docs/README.md` → `docs/SPEC.md`（唯一一页产品规格）
 
 产品规格一律写进 `docs/`；`docs/` 里放什么、怎么分层、写作规则，**以 [`docs/AGENTS.md`](docs/AGENTS.md) 为准**，本文件不重复。
 
@@ -135,4 +135,4 @@ git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不�
 - **视觉 token**：`--sa-*` 只在 `prototypes/shared/tokens.css` 声明；维护台经 `/assets/tokens.css` 消费，`packages/web/src/assets/shared.css` **不得再声明**（守卫：`packages/web/__tests__/tokens.test.ts`）。导出站的 `packages/renderer/assets/css/tokens.css` 是其中 `:root` 块的副本，改源后同步（守卫：`packages/renderer/__tests__/assets.test.ts`）。
 - **共用 UI 资产**：人物抽屉与抽屉样式的源在 `prototypes/shared/assets/`（维护台经 `/assets/*` 直接消费）；导出站在 `packages/renderer/assets/` 自带一份（逐字节守卫同上）。`person-panel.js` 的真源是 `packages/renderer/src/person-panel.ts`，两份副本均从它 `bun build` 出来（守卫：`packages/renderer/__tests__/person-panel.test.ts`）。
 - **工具版本**：只在 root `package.json`；代码读 `TOOL_VERSION`（`@genealogy/core`），页面与测试不写字面版本号；新建项目的 `genealogy.yaml` 初值同源。
-- **进度与决策**：当前任务 `handoff/active.md`；决策 `.agents/notes/`；产品规格 `docs/topics/`。不要再建 `document/` 一类的第二套。
+- **进度与决策**：当前任务 `handoff/active.md`；决策 `.agents/notes/`；产品规格 `docs/SPEC.md`。不要再建 `document/` 一类的第二套。

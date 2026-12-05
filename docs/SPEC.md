@@ -1,0 +1,148 @@
+# 族谱编译器规格
+
+一个项目 = 一个 `family.toml`。数据本地，成品是能直接打开的静态 HTML（可选 PDF）。
+
+本文件是产品规格的唯一真源：数据格式、校验、链路、成品契约、失败边界。
+写作规则见 [`AGENTS.md`](./AGENTS.md)；决策记录在 [`.agents/notes/`](../.agents/notes/README.md)。
+
+## 1. 产品与用户
+
+**族谱编译器**：把按世代整理的数据编译成可交互的族谱成品，而不是又一个在线族谱软件。
+
+| 角色 | 谁 | 做什么 | 工具 |
+|---|---|---|---|
+| 维护者 | 家族里 1–2 位懂技术的人 | 录入数据、跑命令、出成品 | 编辑器 + 命令行 + Git |
+| 家族成员 | 10–100 位亲属 | 只读浏览、回忆 | 浏览器 / PDF 阅读器 / 手机 |
+
+三条不可让的原则：**本地优先**（数据不离线，无云端依赖）、**回忆触发器**（成品承载故事，不只是名单）、**专业输出**（成品要经得起看）。
+
+## 2. 数据格式
+
+```
+sample-project/
+└── family.toml      ← 唯一数据文件（含项目信息）
+```
+
+一个人一行，一族一段：
+
+```toml
+name = "sample-project"           # 项目名，CLI 标识，缺省回退目录名
+title = "样例族谱"      # 封面谱题；缺省回退 name
+version = "0.1.0"           # 可选
+template = "modern"         # 导出模板：modern（默认）/ generation
+
+# ══ 第三世 · 守贵 守荣
+[[g]]
+n = 3                       # 世代号，从 1 起连续
+name = "第三世"              # 可选；缺省显示「第N世」
+char = "光"                 # 可选；该世字派用字
+p = [                       # 人。一人一行
+  { id = "3-shougui", name = "守贵", sex = "m", rank = "长子" },
+  { id = "3-changshi", name = "常氏", sex = "f" },
+  { id = "3-shourong", name = "守荣", sex = "m", rank = "次子", zi = "仲甫" },
+]
+m = [                       # 婚配：一行一户，第一位丈夫，其余按从右往左（元配、继配…）
+  ["3-shougui", "3-changshi", "3-zhaoshi"],
+]
+c = { "3-shourong" = ["4-jiwen", "4-jiliang"] }   # 子女：父 → 子，次序即排行（右为长）
+a = { "2-wenqi" = ["3-shourong"] }                # 出嗣：嗣父 → 嗣子（孩子同时在生父的 c 里）
+o = { "14-lianzhen" = "毛门王守义" }             # 外嫁：女儿 → 外族丈夫，不立档
+```
+
+### Person 字段（9 个，全部有真实使用）
+
+| 字段 | 必填 | 说明 |
+|---|---|---|
+| `id` | 是 | 非空、全项目唯一、不复用。**不透明句柄**：`3-shougui` 只是便于人读，程序不得解析其结构 |
+| `name` | 是 | 谱面写法：男丁用本名，配氏用「张氏」 |
+| `sex` | 是 | `m` / `f` |
+| `rank` | 否 | 谱面排行原话：长子、次子、长女。谱上没写就不填 |
+| `zi` | 否 | 字 |
+| `born` / `died` | 否 | 谱面原话（「明永乐年间」「光緒甲辰」）或年份，一个自由文本，不拆公历三件套 |
+| `note` | 否 | 谱上原话里不属于其他字段的部分：住址、身份、乏嗣、女儿出适原文、存疑字 |
+| `photo` | 否 | 相对项目根的照片路径 |
+
+### 四张关系表
+
+| 表 | 形态 | 语义 |
+|---|---|---|
+| `m` | `[[丈夫, 配氏…], …]` | 婚配。配氏次序即元配、继配、侧室。只有一人 = 成过婚但配氏未入册；不出现 = 未娶或未录 |
+| `c` | `{ 父 = [子…] }` | 子女挂靠，写在**父辈那一代**。数组次序即排行 |
+| `a` | `{ 嗣父 = [嗣子…] }` | 出嗣 / 兼祧。孩子同时出现在生父的 `c` 里，形成「生父 + 嗣父」三方齐；兼祧 = 两条 |
+| `o` | `{ 女 = "外族丈夫" }` | 外嫁。外族一方只记名字与出处，不立档、后代不入谱 |
+
+### 不做的
+
+- 没有关系边表、没有单元实体、没有枚举（多配是次序，出嗣是 `a`，外嫁是 `o`）。
+- 兄弟姐妹由「同一 `c` 条目」推导，不存。
+- 已知缺失**不登记**：字段缺就是缺。谱上确实没有与「还没录」的区分，靠复核流程而不是靠标记。
+
+## 3. 校验（5 条，全部可判）
+
+| # | 规则 | 违反 |
+|---|---|---|
+| 1 | `id` 非空且全项目唯一；世代号从 1 起连续 | 红 |
+| 2 | `m`/`c`/`a`/`o` 引用的 id 都存在 | 红 |
+| 3 | `c`/`a` 的子是「父世 + 1」；`m` 的各方同一世 | 红 |
+| 4 | 非第一世、非娶入的配氏、非外嫁的女儿，必须有父（出现在某个 `c` 或 `a` 里） | 红 |
+| 5 | 一个人只能出现在一户婚配里，多配写同一行 | 红 |
+
+没有「黄」级。缺字段不报：校验只管结构与引用，数据完整性靠复核。
+
+## 4. 链路
+
+```
+family.toml ──parseFamily──▶ Family ──validateFamily──▶ 5 条结果
+                                    └─templateDataFromFamily──▶ TemplateData ──▶ 成品
+```
+
+| 阶段 | 实现 | 行为 |
+|---|---|---|
+| 装载 | `core/src/family.ts`（`parseFamily` / `writeFamily`） | 形状不对就抛错，不猜 |
+| 校验 | `core/src/family.ts`（`validateFamily`） | 5 条规则，返回 `{level, message, id}` |
+| 适配 | `core/src/family-to-template.ts` | 把 `m`/`c`/`a`/`o` 翻成渲染层吃的 `spouse` / `parent_child` / `adoption_out`。**每个孩子只出一条亲子边**（生父优先，无生父用首位嗣父），世系图一人一节点 |
+| 渲染 | `packages/renderer/`（React/JSX → HTML 字符串） | 纯函数，不读盘 |
+| 输出 | `packages/core/src/output/` | `HtmlOutputPlugin` 拷贝资产；`PdfOutputPlugin` 起 Node 子进程打印 |
+
+`Generator` / `Project` 仍在，负责把「装载 → 校验 → 渲染 → 写盘」串起来；写盘只发生在插件层。
+
+## 5. 成品契约
+
+| 成品 | 形态 |
+|---|---|
+| HTML 站点 | `output/index.html` + `output/assets/` + `output/resources/`，`file://` 直接可开，不依赖网络 |
+| 模板 `modern`（默认） | D3 世系图 + 数据内嵌 `window.familyData` + 统计摘要；点人开侧栏看父母/配偶/子女/兄弟姐妹 |
+| 模板 `generation` | 按世代列名录 |
+| PDF | `output/genealogy.pdf`：A4 打印模板（样式内联、自包含）→ Playwright headless Chromium 打印。封面印谱题、`N 世 · M 人`、生成日期 |
+
+导出站自带静态资产（`packages/renderer/assets/`：`tokens.css` 的 `:root` 副本、抽屉样式与脚本、D3、Font Awesome），生成期不读仓库其它目录。
+
+## 6. 界面与设计
+
+- 视觉规格唯一真源：[`DESIGN.md`](../DESIGN.md)；token 唯一声明处：`prototypes/shared/tokens.css`。
+- **维护台页面是实现，不是原型**：改界面直接改 `packages/web/src/pages/`，不要另开 HTML 原型。`prototypes/` 只留 `style-guide.html`（成品态参照）与 `_template.html`（新屏骨架）。
+- 维护台（`packages/web`）：Hono + React SSR，本地端口 3000/3001，读写一律经 core。
+
+## 7. 命令
+
+| 命令 | 作用 |
+|---|---|
+| `genealogy init <dir>` | 建项目骨架 |
+| `genealogy generation add -g <n> -n <name>` | 加一世 |
+| `genealogy validate` | 跑 5 条校验 |
+| `genealogy generate -t <modern\|generation> -o <dir> [--pdf]` | 出成品 |
+| `genealogy serve` / `dev` | 起维护台 / 静态预览 |
+| `genealogy stats` / `id` / `template` | 统计 / ID 工具 / 模板脚手架 |
+
+## 8. 技术栈
+
+Bun（运行时 + 包管理 + 测试）· TypeScript `strict` · cac（CLI 参数）· Ink（终端界面）· Zod（运行时校验）· smol-toml（数据格式）· Hono（本地服务器）· React/JSX + `react-dom/server`（模板）· chokidar（开发热重载）· Playwright（PDF）。
+
+## 9. 失败与边界
+
+- **父链缺失**（当前真实数据）：`sample-project` 有 96 人没有父（第十二至十六世，第十四世 78 人）。原因是转录时「N 子：名字列表」没落进数据；`validate` 报红，`generate` 被拦。这是数据问题，不是校验过严。
+- **编辑器写回未接**：单文件布局下 `TomlDataSource.saveGeneration` 直接报错，维护台的增删改暂无写回。读、校验、生成三条路径都可用。
+- **旧布局仍可读**：目录里有 `genealogy.yaml` + `genNN_*` 而没有 `family.toml` 时，`parseProject` 走旧解析并适配；两边都在时 `family.toml` 优先。转换工具：`bun run packages/core/scripts/to-family.ts <dir> --write`。
+- **出嗣链不检测环**：A→B→C→A 的收养环路会产出错误的继承关系，见 [rejected/2026-07-04-adoption-cycle-detection](../.agents/notes/rejected/2026-07-04-adoption-cycle-detection.md)。
+- **PDF 依赖 Node + Chromium**：`PdfOutputPlugin` 直接 `spawn("node", …)`；Bun 下 `chromium.launch()` 会挂起，所以走 Node 子进程。PATH 里没有 node 时 PDF 相关测试会红。
+- **多谱同一项目、SQLite 缓存、源图打包导出**：不在范围。

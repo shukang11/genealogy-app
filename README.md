@@ -67,7 +67,7 @@ parent = "gen01_zhangsan_001"
 child = "gen02_zhangwen_001"
 ```
 
-支持的关系类型：`parent_child` 亲子 / `spouse` 配偶 / `adoption` 过继 / `adoption_out` 出嗣 / `sibling` 兄弟姐妹。字段约束、ID 格式、日期兼容等完整契约见 [docs/topics/data-model](docs/topics/data-model/)。
+支持的关系类型：`parent_child` 亲子 / `spouse` 配偶 / `adoption` 过继 / `adoption_out` 出嗣 / `sibling` 兄弟姐妹。字段约束、ID 格式、日期兼容等完整契约见 [docs/SPEC.md §2](docs/SPEC.md)。
 
 ## 项目结构
 

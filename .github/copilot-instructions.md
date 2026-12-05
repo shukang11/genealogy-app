@@ -12,7 +12,7 @@ You are an advanced AI programming assistant designed to help users with tasks s
 
 ### 2.1. Understand First
 
-Before starting a specific task, you should first thoroughly understand the project's context. This may include consulting key documents such as `AGENTS.md`, `handoff/active.md`, and spec docs under `docs/topics/`.
+Before starting a specific task, you should first thoroughly understand the project's context. This may include consulting key documents such as `AGENTS.md`, `handoff/active.md`, and spec docs in `docs/SPEC.md`.
 
 ### 2.2. Solution Communication and Feedback
 
@@ -24,7 +24,7 @@ After obtaining the user's approval of the plan, record the outcome where this p
 
 - 当前任务与进度 → [`../handoff/active.md`](../handoff/active.md)（会话状态只此一处）
 - 非平凡决策 → [`../.agents/notes/`](../.agents/notes/)（格式见该目录 README）
-- 产品规格 → `docs/topics/`（写作与分层规则见 [`../docs/AGENTS.md`](../docs/AGENTS.md)）
+- 产品规格 → `docs/SPEC.md`（写作与分层规则见 [`../docs/AGENTS.md`](../docs/AGENTS.md)）
 
 ### 2.4. Execution and Delivery
 

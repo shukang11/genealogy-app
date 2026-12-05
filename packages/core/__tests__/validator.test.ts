@@ -217,7 +217,7 @@ describe("Validator — L2 data integrity", () => {
   });
 
   test("any non-empty id passes; empty id is an L2 error", () => {
-    // ID 是不透明句柄（docs/topics/data-model「ID 规则」）：形状不参与解析
+    // ID 是不透明句柄（docs/SPEC.md §2「Person 字段」）：形状不参与解析
     const okProject = makeProject(
       [makeGen({ persons: [makePerson("bad_id", "张三")] })],
       FIXTURE_DIR,
