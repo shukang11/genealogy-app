@@ -29,6 +29,10 @@ export type Person = {
   rank?: string;
   /** 字。全谱只有 33 人有。 */
   zi?: string;
+  /** 生：谱面原话（「明永乐年间」「光緒甲辰」）或年份数字。 */
+  born?: string;
+  /** 卒：同 `born`。 */
+  died?: string;
   /** 谱上原话里不属于其他字段的部分：住址、身份、乏嗣、女儿出适原文、存疑字。 */
   note?: string;
   /** 相对项目根的照片路径。 */
@@ -44,7 +48,8 @@ export type Generation = {
   /** 该世字派用字。 */
   char?: string;
   p: Person[];
-  /** 婚配：每项一户，第一位是丈夫，其余按从右往左（第一房、第二房）。 */
+  /** 婚配：每项一户，第一位是丈夫，其余按从右往左（第一房、第二房）。
+   *  只有一人 = 成过婚但配氏未入册；一人不出现 = 未娶或未录。 */
   m?: string[][];
   /** 子女：父亲 id → 子女 id（次序即排行，右为长）。 */
   c?: Record<string, string[]>;
@@ -120,6 +125,8 @@ export function parseFamily(path: string): Family {
             sex,
             rank: asString(person.rank),
             zi: asString(person.zi),
+            born: asString(person.born),
+            died: asString(person.died),
             note: asString(person.note),
             photo: asString(person.photo),
           } satisfies Person;
@@ -141,6 +148,8 @@ function inlinePerson(person: Person): string {
   const parts = [`id = ${escape(person.id)}`, `name = ${escape(person.name)}`, `sex = ${escape(person.sex)}`];
   if (person.rank !== undefined) parts.push(`rank = ${escape(person.rank)}`);
   if (person.zi !== undefined) parts.push(`zi = ${escape(person.zi)}`);
+  if (person.born !== undefined) parts.push(`born = ${escape(person.born)}`);
+  if (person.died !== undefined) parts.push(`died = ${escape(person.died)}`);
   if (person.note !== undefined) parts.push(`note = ${escape(person.note)}`);
   if (person.photo !== undefined) parts.push(`photo = ${escape(person.photo)}`);
   return `  { ${parts.join(", ")} },`;
@@ -287,7 +296,7 @@ export function validateFamily(family: Family): FamilyIssue[] {
   // 2 + 3. 引用存在与跨一代
   for (const gen of family.g) {
     for (const row of gen.m ?? []) {
-      if (row.length < 2) err(`第 ${gen.n} 世有一户婚配只有一方：${row.join("、")}`, row[0]);
+      if (row.length === 0) err(`第 ${gen.n} 世有一户婚配是空的`);
       for (const id of row) {
         if (!person.has(id)) err(`婚配引用了不存在的人：${id}`, id);
         else if (genOf(id) !== gen.n) err(`婚配的一方不在第 ${gen.n} 世：${id}`, id);
