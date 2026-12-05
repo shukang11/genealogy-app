@@ -234,6 +234,10 @@ my_test_project/
 testproj/
 test-workspace/
 
+# 迁移产物：备份副本与对账报告（数据本身不入库，产物也不入）
+*.pre-unions/
+*.migration-report.json
+
 # Genealogy app - agent and tool state
 .serena/
 .sisyphus/
