@@ -1451,6 +1451,79 @@ table.data-table .row-btn-danger i {
   white-space: nowrap;
 }
 
+.relation-actions {
+  display: flex;
+  gap: var(--sa-space-2xs);
+  flex-wrap: wrap;
+  margin-bottom: var(--sa-space-sm);
+}
+
+.relative-mode-row {
+  display: flex;
+  gap: var(--sa-space-md);
+  align-items: center;
+}
+
+.relative-mode-row label {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2xs);
+  font-size: var(--sa-text-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.relative-mode-row input[type="radio"] {
+  width: auto;
+  min-height: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--sa-primary);
+}
+
+.rel-delete {
+  border: 0;
+  background: transparent;
+  color: var(--sa-text-muted);
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0 0.2rem;
+}
+
+.rel-delete:hover { color: var(--sa-danger); }
+
+.relative-search-results {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--sa-border-light);
+  border-radius: var(--sa-radius);
+  margin: var(--sa-space-2xs) 0;
+}
+
+.relative-search-result {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid var(--sa-border-light);
+  background: transparent;
+  padding: var(--sa-space-2xs) var(--sa-space-sm);
+  cursor: pointer;
+  color: var(--sa-text);
+}
+
+.relative-search-result:last-child { border-bottom: 0; }
+.relative-search-result:hover { background: var(--sa-border-light); }
+.relative-search-result .rr-meta { color: var(--sa-text-muted); font-size: var(--sa-text-sm); }
+
+.relative-recent {
+  margin: var(--sa-space-xs) 0 0;
+  padding-left: var(--sa-space-md);
+  color: var(--sa-text-muted);
+  font-size: var(--sa-text-sm);
+}
+
 /* ── Person Detail: 两栏布局 + 原型对齐信息区 ─────────────────── */
 .detail-page {
   max-width: 960px;

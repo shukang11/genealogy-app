@@ -147,13 +147,35 @@ export default function PersonDetailPage({ id }: { id: string }) {
     { title: "兄弟姐妹", icon: "fa-solid fa-people-group", items: siblings, role: "sibling" },
   ].filter((s) => s.items.length > 0);
 
-  const relItem = (item: RelativeItem, role: RelRole) => (
-    <div class="relation-item">
-      <span class="rel-name"><a href={`/person/${escapeHtml(item.person.id)}`}>{genderIcon(item.person.gender)}{escapeHtml(item.person.name)}</a></span>
-      <span class="rel-tag">{relTag(item, role)}</span>
-      <span class="rel-meta">{relMeta(item)}</span>
-    </div>
-  );
+  const relItem = (item: RelativeItem, role: RelRole) => {
+    const rel = item.relation;
+    const canDelete =
+      rel.type === "spouse" ||
+      (rel.type === "parent_child" && item.label !== "嗣子" && item.label !== "嗣女");
+    return (
+      <div class="relation-item">
+        <span class="rel-name"><a href={`/person/${escapeHtml(item.person.id)}`}>{genderIcon(item.person.gender)}{escapeHtml(item.person.name)}</a></span>
+        <span class="rel-tag">{relTag(item, role)}</span>
+        <span class="rel-meta">{relMeta(item)}</span>
+        {canDelete && (
+          <button
+            type="button"
+            class="rel-delete"
+            title="删除这条关系"
+            aria-label="删除这条关系"
+            data-rel-type={rel.type}
+            data-person1={rel.type === "spouse" ? rel.person1 : undefined}
+            data-person2={rel.type === "spouse" ? rel.person2 : undefined}
+            data-parent={rel.type === "parent_child" ? rel.parent : undefined}
+            data-child={rel.type === "parent_child" ? rel.child : undefined}
+            onclick="deleteRelative(this)"
+          >
+            ×
+          </button>
+        )}
+      </div>
+    );
+  };
 
   return (
     <Layout title="族人详情" currentPage="person-detail" activePage="persons">
@@ -232,10 +254,28 @@ export default function PersonDetailPage({ id }: { id: string }) {
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" id="relation-manager">
             <div class="card-title"><i class="fa-solid fa-people-arrows"></i> 亲属关系</div>
+            <div class="relation-actions">
+              <button
+                type="button"
+                class="btn btn-sm"
+                data-kind="parent"
+                disabled={genNum <= 1}
+                title={genNum <= 1 ? "第 1 世没有上一世" : "添加父亲或母亲"}
+                onclick="openRelativeModal('parent')"
+              >
+                <i class="fa-solid fa-plus"></i> 父亲
+              </button>
+              <button type="button" class="btn btn-sm" data-kind="spouse" onclick="openRelativeModal('spouse')">
+                <i class="fa-solid fa-plus"></i> 配偶
+              </button>
+              <button type="button" class="btn btn-sm" data-kind="child" onclick="openRelativeModal('child')">
+                <i class="fa-solid fa-plus"></i> 子女
+              </button>
+            </div>
             {relSections.length === 0 ? (
-              <div class="relations-empty"><i class="fa-solid fa-people-arrows" style="margin-right:0.4rem;"></i>暂无亲属记录 · 可在编辑页登记关系</div>
+              <div class="relations-empty"><i class="fa-solid fa-people-arrows" style="margin-right:0.4rem;"></i>暂无亲属记录 · 可用上方按钮添加</div>
             ) : (
               relSections.map((s, idx) => (
                 <div>
@@ -256,6 +296,88 @@ export default function PersonDetailPage({ id }: { id: string }) {
         <div class="modal-frame" onclick="event.stopPropagation()">
           <img id="photo-modal-img" alt="照片预览" />
           <button class="modal-close" onclick="closePhotoLightbox()" aria-label="关闭">×</button>
+        </div>
+      </div>
+
+      <div
+        id="relative-state"
+        data-anchor-id={id}
+        data-anchor-name={person.name}
+        data-anchor-gen={genNum ?? ""}
+        data-anchor-sex={person.gender ?? ""}
+        style="display: none;"
+      ></div>
+
+      <div class="modal-overlay" id="relative-modal">
+        <div class="modal-box" style="max-width: 560px;">
+          <h3 id="relative-modal-title">添加亲属</h3>
+          <p class="modal-desc" id="relative-modal-desc"></p>
+
+          <div class="form-group">
+            <div class="field">
+              <label>方式</label>
+              <div class="relative-mode-row" style="margin-bottom: 0;">
+                <label><input type="radio" name="relative-mode" value="new" checked /> 新建族人</label>
+                <label><input type="radio" name="relative-mode" value="existing" /> 选择已有</label>
+              </div>
+            </div>
+          </div>
+
+          <div id="relative-new-fields">
+            <div class="form-row">
+              <div class="field">
+                <label>姓名 *</label>
+                <input type="text" id="relative-name" class="field" />
+              </div>
+              <div class="field">
+                <label>性别 *</label>
+                <select id="relative-sex" class="field">
+                  <option value="">—</option>
+                  <option value="m">男</option>
+                  <option value="f">女</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label>世代</label>
+                <input type="text" id="relative-generation" class="field" readonly />
+              </div>
+              <div class="field">
+                <label>排行</label>
+                <input type="number" id="relative-order" class="field" min="1" />
+                <p class="field-hint" id="relative-order-hint"></p>
+              </div>
+            </div>
+            <div class="field">
+              <label>备注</label>
+              <input type="text" id="relative-note" class="field" placeholder="可选，如 继子、养女、入赘…" />
+            </div>
+            <div class="field" id="relative-married-wrap" style="display: none;">
+              <label>出嫁</label>
+              <input type="text" id="relative-married-to" class="field" placeholder="如 王守义" />
+            </div>
+          </div>
+
+          <div id="relative-existing-fields" style="display: none;">
+            <div class="field">
+              <label>搜索族人</label>
+              <input type="text" id="relative-search" class="field" placeholder="姓名 / ID / 字 / 父名" />
+            </div>
+            <div id="relative-search-results" class="relative-search-results"></div>
+            <p class="field-hint" id="relative-selected"></p>
+          </div>
+
+          <p class="modal-error" id="relative-error"></p>
+          <div id="relative-recent"></div>
+
+          <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" onclick="closeRelativeModal()">取消</button>
+            <button type="button" class="btn" id="relative-save-continue" style="display: none;" onclick="saveRelative(true)">
+              保存并继续
+            </button>
+            <button type="button" class="btn btn-primary" id="relative-save" onclick="saveRelative(false)">保存</button>
+          </div>
         </div>
       </div>
 
@@ -299,6 +421,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
     }
   });
 </script>
+<script src="/assets/person-relations.js"></script>
       `}
     </Layout>
   );

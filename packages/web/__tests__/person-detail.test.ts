@@ -73,12 +73,17 @@ describe("person detail SSR", () => {
       expect(html).toContain("咸丰五年八月初三 · 民国十五年十一月廿一");
       // 头部生卒：原文 + 公历括号
       expect(html).toContain("咸丰五年八月初三–民国十五年十一月廿一");
-      // 只读信息页：无关系管理、无删除入口；保留「编辑资料」跳转
-      expect(html).not.toContain('id="relation-manager"');
-      expect(html).not.toContain("关系管理");
+      // 产品决策变化：人物页现在就地加/删亲属（Phase 2），不再是只读关系卡。
+      expect(html).toContain('id="relation-manager"');
+      expect(html).toContain('data-kind="parent"');
+      expect(html).toContain('data-kind="spouse"');
+      expect(html).toContain('data-kind="child"');
+      expect(html).toContain('id="relative-modal"');
+      expect(html).toContain('id="relative-married-to"');
+      expect(html).toContain("/assets/person-relations.js");
+      // 每条可删关系带删除按钮；人物本身仍从「编辑资料」删除，不在这里。
+      expect(html).toContain('class="rel-delete"');
       expect(html).not.toContain('id="delete-person-btn"');
-      expect(html).not.toContain("确认删除");
-      expect(html).not.toContain("/assets/person-detail.js");
       expect(html).toContain("编辑资料");
     } finally {
       setProjectPath(null);
@@ -158,6 +163,8 @@ describe("person detail SSR", () => {
       expect(html).toContain('class="relations-empty"');
       expect(html).toContain("暂无亲属记录");
       expect(html).not.toContain('class="rel-tag"');
+      expect(html).toContain('data-kind="spouse"');
+      expect(html).toContain('data-kind="child"');
     } finally {
       setProjectPath(null);
       rmSync(dir, { recursive: true, force: true });
