@@ -542,7 +542,7 @@ export function registerApiRoutes(app: Hono): void {
     if (isNaN(num)) return c.json({ error: "Invalid number" }, 400);
     const name = body.name || `第${num}世`;
     const character = body.character || "";
-    const added = new Project(p).addTomlGeneration(num, name, character);
+    const added = new Project(p).addGeneration(num, name, character);
     if (!added) {
       return c.json({ error: "Generation already exists or could not be created" }, 400);
     }
