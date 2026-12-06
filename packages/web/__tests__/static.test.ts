@@ -42,7 +42,11 @@ describe("/assets/* — static file serving", () => {
   test("serves person-relations.js (200)", async () => {
     const res = await app.request("/assets/person-relations.js");
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain("openRelativeModal");
+    const js = await res.text();
+    expect(js).toContain("openRelativeModal");
+    expect(js).toContain("anchorSex");
+    expect(js).toContain("sexTouched");
+    expect(js).toContain("params.set('sex'");
   });
 
   test("returns 404 for non-existent asset", async () => {

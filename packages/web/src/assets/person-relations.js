@@ -15,6 +15,13 @@
   var anchorId = stateEl.getAttribute('data-anchor-id') || '';
   var anchorName = stateEl.getAttribute('data-anchor-name') || '';
   var anchorGen = parseInt(stateEl.getAttribute('data-anchor-gen') || '', 10);
+  var anchorSexRaw = stateEl.getAttribute('data-anchor-sex') || '';
+  var anchorSex =
+    anchorSexRaw === 'male' || anchorSexRaw === 'm' || anchorSexRaw === '男'
+      ? 'm'
+      : anchorSexRaw === 'female' || anchorSexRaw === 'f' || anchorSexRaw === '女'
+        ? 'f'
+        : '';
   var modal = document.getElementById('relative-modal');
   var titleEl = document.getElementById('relative-modal-title');
   var descEl = document.getElementById('relative-modal-desc');
@@ -39,6 +46,7 @@
   var kind = null;
   var mode = 'new';
   var selectedExisting = null;
+  var sexTouched = false;
   var savedCount = 0;
   var formStartedAt = 0;
   var searchTimer = null;
@@ -67,6 +75,10 @@
     if (k === 'parent') return anchorGen - 1;
     if (k === 'child') return anchorGen + 1;
     return anchorGen;
+  }
+
+  function oppositeSex(sex) {
+    return sex === 'm' ? 'f' : sex === 'f' ? 'm' : '';
   }
 
   function titleFor(k) {
@@ -157,7 +169,13 @@
     titleEl.textContent = titleFor(k);
     descEl.textContent = descFor(k);
     continueBtn.style.display = k === 'spouse' || k === 'child' ? '' : 'none';
+    sexTouched = false;
     resetFields();
+    if (k === 'spouse' && anchorSex && !sexTouched) {
+      sexEl.value = oppositeSex(anchorSex);
+      updateOrderHint();
+      updateMarriedField();
+    }
     renderRecent();
     if (k === 'parent' && generationFor(k) < 1) {
       errorEl.textContent = '第 1 世没有上一世，不能加父/母。';
@@ -243,6 +261,9 @@
     var gen = generationFor(kind);
     var params = new URLSearchParams({ q: q, exclude: anchorId });
     if (gen !== null && gen >= 1) params.set('generation', String(gen));
+    if (kind === 'spouse' && anchorSex) {
+      params.set('sex', oppositeSex(anchorSex));
+    }
     fetch('/api/search?' + params.toString())
       .then(function (res) { return res.json(); })
       .then(function (list) {
@@ -412,6 +433,7 @@
     },
   );
   sexEl.addEventListener('change', function () {
+    sexTouched = true;
     updateOrderHint();
     updateMarriedField();
   });

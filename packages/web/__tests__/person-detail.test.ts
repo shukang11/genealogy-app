@@ -156,6 +156,19 @@ describe("person detail SSR", () => {
     }
   });
 
+  test("relation state carries anchor sex for quick spouse defaults", async () => {
+    const dir = setupProject();
+    try {
+      const father = await fetch("gen01_father_001");
+      expect(father).toContain('data-anchor-sex="male"');
+      const mother = await fetch("gen01_mother_001");
+      expect(mother).toContain('data-anchor-sex="female"');
+    } finally {
+      setProjectPath(null);
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("renders empty relations state for an isolated person", async () => {
     const dir = setupProject();
     try {
