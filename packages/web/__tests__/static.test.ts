@@ -235,22 +235,21 @@ describe("dashboard SSR", () => {
       expect(res.status).toBe(200);
       const html = await res.text();
 
-      // 校验状态条 + 数据质量行
-      expect(html).toContain('class="status-banner');
-      expect(html).toContain("当前校验通过");
-      expect(html).toContain('class="quality-row"');
-      expect(html).toContain("孤儿节点");
+      // 工作台壳：命令栏 + 指标带 + 待办/最近编辑
+      expect(html).toContain('class="command-bar"');
+      expect(html).toContain('class="metric-strip"');
+      expect(html).toContain('class="todo-list"');
+      expect(html).toContain("待办与健康");
+      expect(html).toContain("孤儿 / 缺父");
       expect(html).toContain("校验错误");
       expect(html).toContain("校验警告");
+      expect(html).toContain("最近编辑");
 
       // 世代串接条为指向 /persons?gen=N 的链接
       expect(html).toContain('href="/persons?gen=1"');
 
-      // 页头 meta：版本 tag（初值 = 工具版本单源）+ 副标题
-      expect(html).toContain(`class="tag">v${TOOL_VERSION}`);
       expect(html).toContain("续修于丙午年");
-      expect(html).toContain("收录族人");
-      expect(html).toContain('class="actions-grid"');
+      expect(html).toContain("族人");
     } finally {
       setProjectPath(null);
       rmSync(dir, { recursive: true, force: true });

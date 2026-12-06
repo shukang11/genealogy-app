@@ -12,10 +12,11 @@ export interface LayoutProps {
   currentPage: string;
   activePage?: string;
   extraHead?: string;
+  commandBar?: unknown;
   children?: unknown;
 }
 
-export function Layout({ title, currentPage, activePage = "", extraHead, children }: LayoutProps) {
+export function Layout({ title, currentPage, activePage = "", extraHead, commandBar, children }: LayoutProps) {
   const projectLoaded = getProjectPath() != null;
   const titleSuffix = "样例";
 
@@ -38,8 +39,9 @@ export function Layout({ title, currentPage, activePage = "", extraHead, childre
           <div class="app">
             {projectLoaded ? <Sidebar currentPage={currentPage} activePage={activePage} /> : null}
             <div class="sidebar-scrim" id="sidebar-scrim" onclick="toggleSidebar(false)"></div>
-            <main class="main" data-state="normal">
-              {children}
+            <main class={`main main--${currentPage}`} data-state="normal">
+              {commandBar ? <header class="command-bar">{commandBar}</header> : null}
+              <div class="main-inner">{children}</div>
             </main>
           </div>
           {html`
@@ -72,12 +74,15 @@ export function Layout({ title, currentPage, activePage = "", extraHead, childre
   document.addEventListener('click', function (e) {
     var overlay = e.target.closest('.modal-overlay, .photo-modal');
     if (overlay && e.target === overlay) overlay.classList.remove('show');
+    var dialog = e.target.closest('.dialog-overlay');
+    if (dialog && e.target === dialog) dialog.remove();
   });
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       var overlay = openOverlay();
       if (overlay) {
-        overlay.classList.remove('show');
+        if (overlay.classList.contains('dialog-overlay')) overlay.remove();
+        else overlay.classList.remove('show');
         return;
       }
       toggleSidebar(false);

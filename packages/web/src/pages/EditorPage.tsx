@@ -16,7 +16,7 @@ import { Layout } from "../components/Layout";
 export default function EditorPage({ editId }: { editId?: string | null }) {
   const isEdit = Boolean(editId);
   return (
-    <Layout title={isEdit ? "编辑资料" : "编辑"} currentPage="editor" extraHead={`
+    <Layout title={isEdit ? "编辑资料" : "编辑"} currentPage="editor" activePage="persons" extraHead={`
 <style>
   #editor-app { display: flex; flex-direction: column; height: 100%; max-width: 960px; margin: 0 auto; }
   .editor-pane { display: none; }
@@ -165,3 +165,4 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
     </Layout>
   );
 }
+

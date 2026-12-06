@@ -16,7 +16,7 @@ export default function NewPersonPage() {
   const projectPath = getProjectPath();
   if (!projectPath) {
     return (
-      <Layout title="新增族人" currentPage="persons">
+      <Layout title="新增族人" currentPage="new">
         <div class="empty-state"><i class="fa-solid fa-user-plus"></i><p>请加载项目后查看</p></div>
       </Layout>
     );
@@ -25,7 +25,7 @@ export default function NewPersonPage() {
   const { project, error, issues } = loadProject();
   if (!project) {
     return (
-      <Layout title="新增族人" currentPage="persons">
+      <Layout title="新增族人" currentPage="new">
         <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
           项目文件无法加载新增页。
@@ -47,7 +47,7 @@ export default function NewPersonPage() {
   const defaultGeneration = existing[existing.length - 1]?.number ?? 1;
 
   return (
-    <Layout title="新增族人" currentPage="persons">
+    <Layout title="新增族人" currentPage="new">
       <div class="detail-page">
         <IssueBanner issues={issues} />
         <div class="page-header">
@@ -183,4 +183,5 @@ export default function NewPersonPage() {
     </Layout>
   );
 }
+
 

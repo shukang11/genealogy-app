@@ -1,6 +1,8 @@
 /** @jsxImportSource hono/jsx */
 /**
  * Sidebar Component — navigation sidebar for all SSR pages (Hono JSX).
+ *
+ * 方向 B「数据工作台」：按录入 / 核对 / 交付分组；编辑资料页高亮「族人」。
  */
 
 interface NavLink {
@@ -10,18 +12,22 @@ interface NavLink {
   page: string;
 }
 
-const PRIMARY_LINKS: NavLink[] = [
+const INPUT_LINKS: NavLink[] = [
   { href: "/", label: "总览", icon: "fa-regular fa-compass", page: "dashboard" },
-  { href: "/generations", label: "世代管理", icon: "fa-regular fa-object-group", page: "generations" },
   { href: "/persons", label: "族人", icon: "fa-regular fa-address-book", page: "persons" },
+  { href: "/new", label: "新增族人", icon: "fa-regular fa-user", page: "new" },
   // 世系图：fa-sitemap 无免费 regular 字形，保留实心（淡化色处理，见 notes）
   { href: "/family-tree", label: "世系图", icon: "fa-solid fa-sitemap", page: "family-tree" },
 ];
 
-const TOOL_LINKS: NavLink[] = [
+const CHECK_LINKS: NavLink[] = [
   { href: "/validation", label: "校验", icon: "fa-regular fa-circle-check", page: "validation" },
-  { href: "/generate", label: "生成输出", icon: "fa-regular fa-file-lines", page: "generate" },
+  { href: "/generations", label: "世代管理", icon: "fa-regular fa-object-group", page: "generations" },
   { href: "/activity", label: "活动", icon: "fa-regular fa-clock", page: "activity" },
+];
+
+const DELIVERY_LINKS: NavLink[] = [
+  { href: "/generate", label: "生成输出", icon: "fa-regular fa-file-lines", page: "generate" },
 ];
 
 const FOOTER_LINKS: NavLink[] = [
@@ -65,10 +71,17 @@ export function Sidebar({ currentPage, activePage = "" }: SidebarProps) {
           <p>续修于丙午年</p>
         </div>
         <nav class="sidebar-nav">
-          <NavLinks links={PRIMARY_LINKS} currentPage={currentPage} activePage={activePage} />
           <div class="sidebar-section">
-            <div class="label">工具</div>
-            <NavLinks links={TOOL_LINKS} currentPage={currentPage} activePage={activePage} />
+            <div class="label">录入</div>
+            <NavLinks links={INPUT_LINKS} currentPage={currentPage} activePage={activePage} />
+          </div>
+          <div class="sidebar-section">
+            <div class="label">核对</div>
+            <NavLinks links={CHECK_LINKS} currentPage={currentPage} activePage={activePage} />
+          </div>
+          <div class="sidebar-section">
+            <div class="label">交付</div>
+            <NavLinks links={DELIVERY_LINKS} currentPage={currentPage} activePage={activePage} />
           </div>
         </nav>
         <div class="sidebar-footer">

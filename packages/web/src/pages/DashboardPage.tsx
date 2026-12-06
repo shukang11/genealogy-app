@@ -11,6 +11,7 @@ import { Layout } from "../components/Layout";
 import { IssueBanner } from "../components/IssueBanner";
 import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
+import { readJournalEvents } from "../lib/journal";
 import { escapeHtml } from "../lib/util";
 import { generationLabel } from "@genealogy/core";
 import { statSync } from "node:fs";
@@ -57,95 +58,112 @@ export default function DashboardPage() {
   const errorCount = results.filter((r) => r.type === "error").length;
   const warningCount = results.filter((r) => r.type === "warning").length;
 
-  // 孤儿节点：没有任何父母关系的族人
   const allPersons = project.getAllPersons();
-  const allRelationships = project.getAllRelationships();
-  const childIds = new Set<string>();
-  for (const rel of allRelationships) {
-    if (rel.type === "parent_child" && rel.child) childIds.add(rel.child);
-    else if (rel.type === "adoption" && rel.child) childIds.add(rel.child);
-    else if (rel.type === "adoption_out" && rel.adoptive_child) childIds.add(rel.adoptive_child);
-  }
-  const orphanCount = allPersons.filter((p) => !childIds.has(p.id)).length;
-
-  const storyCount = allPersons.filter((p) => p.story).length;
-  const adoptionCount = allRelationships.filter(
-    (r) => r.type === "adoption" || r.type === "adoption_out",
+  const missingParentCount = results.filter(
+    (r) => r.type === "error" && r.message.includes("没有父"),
   ).length;
-
-  let genSpan = "";
-  if (genList.length > 0) {
-    const first = genList[0];
-    const last = genList[genList.length - 1];
-    genSpan =
-      first === last ? first.generationName : `${first.generationName}至${last.generationName}`;
-  }
+  const storyCount = allPersons.filter((p) => p.story).length;
 
   const hasWarnings = warningCount > 0;
-  const qualityClass = (v: number, warnKind: "warn" | "bad") =>
-    v === 0 ? "good" : warnKind;
+
+  const actionLabel: Record<string, string> = {
+    "person.add": "新增",
+    "person.update": "修改",
+    "person.delete": "删除",
+    "relation.add": "加关系",
+    "relation.remove": "删关系",
+  };
+  const recent = readJournalEvents(projectPath)
+    .filter((e) => e.type === "mutation" && actionLabel[e.action])
+    .sort((a, b) => b.ts.localeCompare(a.ts))
+    .slice(0, 4);
+  const timeShort = (iso: string) => {
+    const d = new Date(iso);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+
+  const commandBar = (
+    <>
+      <div class="command-left">
+        <span class="command-crumb">样例 / 总览</span>
+        <h1>{escapeHtml(meta.name)}</h1>
+        <span class="command-count">
+          {persons} 人 · {generationsCount} 世
+        </span>
+      </div>
+      <div class="command-actions">
+        <a href="/new" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 新增族人</a>
+        {missingParentCount > 0 ? (
+          <a href="/validation" class="btn"><i class="fa-solid fa-link-slash"></i> 去修缺父</a>
+        ) : null}
+        <a href="/generate" class="btn"><i class="fa-regular fa-file-lines"></i> 生成谱牒</a>
+      </div>
+    </>
+  );
 
   return (
-    <Layout title="总览" currentPage="dashboard">
+    <Layout title="总览" currentPage="dashboard" commandBar={commandBar}>
       <IssueBanner issues={issues} />
-      <div class="page-header">
-        <div>
-          <h1>{escapeHtml(meta.name)}</h1>
-          <div class="meta">
-            <span>{escapeHtml(meta.name)} · 续修于丙午年</span>
-            {meta.version ? (
-              <span class="tag">v{escapeHtml(meta.version.replace(/^v/, ""))}</span>
-            ) : null}
-            <span>上次生成: {lastGeneratedText(projectPath)}</span>
+
+      {meta.description ? <p class="section-desc">{escapeHtml(meta.description)}</p> : null}
+
+      <div class="metric-strip">
+        <div class="metric"><strong>{persons}</strong><span>族人</span></div>
+        <div class="metric"><strong>{generationsCount}</strong><span>世代</span></div>
+        <div class="metric"><strong>{relationships}</strong><span>关系</span></div>
+        <div class="metric"><strong>{storyCount}</strong><span>生平</span></div>
+        <div class="metric metric-text"><span>上次生成</span><strong>{lastGeneratedText(projectPath)}</strong></div>
+      </div>
+
+      <div class="dashboard-columns">
+        <section class="card dashboard-panel">
+          <div class="card-title"><i class="fa-regular fa-circle-check"></i> 待办与健康</div>
+          <div class="todo-list">
+            <a href="/validation" class={`todo-item ${missingParentCount > 0 ? "warn" : "good"}`}>
+              <span class="todo-label">孤儿 / 缺父</span>
+              <span class="todo-value">{missingParentCount}</span>
+              <span class="todo-action">{missingParentCount > 0 ? "去修 →" : "正常"}</span>
+            </a>
+            <a href="/validation" class={`todo-item ${errorCount > 0 ? "bad" : "good"}`}>
+              <span class="todo-label">校验错误</span>
+              <span class="todo-value">{errorCount}</span>
+              <span class="todo-action">{errorCount > 0 ? "去修 →" : "正常"}</span>
+            </a>
+            <a href="/validation" class={`todo-item ${warningCount > 0 ? "warn" : "good"}`}>
+              <span class="todo-label">校验警告</span>
+              <span class="todo-value">{warningCount}</span>
+              <span class="todo-action">{warningCount > 0 ? "查看 →" : "正常"}</span>
+            </a>
           </div>
-        </div>
-      </div>
-      <p class="section-desc">{escapeHtml(meta.description ?? "暂无描述")}</p>
+          <p class={`dashboard-health ${errorCount > 0 || hasWarnings ? "warn" : "good"}`}>
+            {errorCount > 0
+              ? `页面仍可读；生成/导出会被 ${errorCount} 条错误拦住。`
+              : hasWarnings
+                ? `当前校验通过，有 ${warningCount} 项警告。`
+                : "当前校验通过 — 0 错误 / 0 警告。"}
+          </p>
+        </section>
 
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-number">{persons}</div>
-          <div class="stat-label">收录族人</div>
-          {storyCount > 0 ? <div class="stat-sub">含 {storyCount} 篇生平故事</div> : null}
-        </div>
-        <div class="stat-card">
-          <div class="stat-number">{generationsCount}</div>
-          <div class="stat-label">世代</div>
-          {genSpan ? <div class="stat-sub">{escapeHtml(genSpan)}</div> : null}
-        </div>
-        <div class="stat-card">
-          <div class="stat-number">{relationships}</div>
-          <div class="stat-label">关系记录</div>
-          {adoptionCount > 0 ? <div class="stat-sub">含 {adoptionCount} 条出嗣</div> : null}
-        </div>
-      </div>
-
-      <a href="/validation" class={`status-banner ${errorCount > 0 || hasWarnings ? "warn" : "pass"}`}>
-        <i class={`fa-solid ${errorCount > 0 ? "fa-circle-xmark" : "fa-circle-check"}`}></i>
-        {errorCount > 0
-          ? `当前有 ${errorCount} 条校验错误 — 页面仍可读，生成会被严格校验拦住`
-          : hasWarnings
-            ? `当前校验通过 — ${warningCount} 项警告`
-            : "当前校验通过 — 三层验证全部通过，0 项错误"}
-        <span class="status-meta">点击查看校验详情 →</span>
-      </a>
-
-      <div class="quality-row">
-        <a href="/validation" class="quality-item">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-          <span class="qlabel">孤儿节点</span>
-          <span class={`qval ${qualityClass(orphanCount, "warn")}`}>{orphanCount}</span>
-        </a>
-        <a href="/validation" class="quality-item">
-          <i class="fa-solid fa-circle-xmark"></i>
-          <span class="qlabel">校验错误</span>
-          <span class={`qval ${qualityClass(errorCount, "bad")}`}>{errorCount}</span>
-        </a>
-        <a href="/validation" class="quality-item">
-          <i class="fa-solid fa-circle-exclamation"></i>
-          <span class="qlabel">校验警告</span>
-          <span class={`qval ${qualityClass(warningCount, "warn")}`}>{warningCount}</span>
-        </a>
+        <section class="card dashboard-panel">
+          <div class="card-title"><i class="fa-regular fa-clock"></i> 最近编辑</div>
+          {recent.length === 0 ? (
+            <p class="dashboard-empty">还没有本地操作记录。</p>
+          ) : (
+            <ul class="recent-list">
+              {recent.map((e) => (
+                <li>
+                  <span class="recent-action">{actionLabel[e.action]}</span>
+                  <span class="recent-name">
+                    {escapeHtml(e.target?.name ?? e.target?.id ?? "—")}
+                  </span>
+                  <span class="recent-time">{timeShort(e.ts)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <a href="/activity" class="dashboard-more">查看全部活动 →</a>
+        </section>
       </div>
 
       {genList.length > 0 && (
@@ -160,38 +178,7 @@ export default function DashboardPage() {
           ))}
         </div>
       )}
-
-      <h2>快捷操作</h2>
-      <div class="actions-grid">
-        <a href="/new" class="action-card">
-          <div class="icon-box"><i class="fa-regular fa-user"></i></div>
-          <div class="action-text">
-            <h4>新增族人</h4>
-            <p>添加一位新的家族成员</p>
-          </div>
-        </a>
-        <a href="/validation" class="action-card">
-          <div class="icon-box"><i class="fa-regular fa-circle-check"></i></div>
-          <div class="action-text">
-            <h4>校验数据</h4>
-            <p>三层递进验证，检查数据完整性</p>
-          </div>
-        </a>
-        <a href="/generate" class="action-card">
-          <div class="icon-box"><i class="fa-regular fa-file-lines"></i></div>
-          <div class="action-text">
-            <h4>生成输出</h4>
-            <p>将编纂数据编译为 HTML 族谱</p>
-          </div>
-        </a>
-        <a href="/generations" class="action-card">
-          <div class="icon-box"><i class="fa-regular fa-object-group"></i></div>
-          <div class="action-text">
-            <h4>世代管理</h4>
-            <p>查看与管理世代结构</p>
-          </div>
-        </a>
-      </div>
     </Layout>
   );
 }
+

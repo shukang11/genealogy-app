@@ -47,20 +47,28 @@ export default function PersonsPage({ gen }: { gen?: string }) {
     ? allPersons
     : allPersons.filter((p) => p.generation === genParam);
 
-  return (
-    <Layout title="族人" currentPage="persons">
-      <IssueBanner issues={issues} />
-      <div class="page-header">
-        <div>
-          <h1>族人</h1>
-          <div class="meta">
-            <span>收录 <span class="num-em" id="personCount">{persons.length}</span> 人 · 凡 <span class="num-em">{generations.length}</span> 世</span>
-          </div>
-        </div>
-        <div class="page-header-right">
-          <a href="/new" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 新增族人</a>
-        </div>
+  const commandBar = (
+    <>
+      <div class="command-left">
+        <span class="command-crumb">样例 / 族人</span>
+        <h1>族人</h1>
+        <span class="command-count">
+          收录 <span class="num-em" id="personCount">{persons.length}</span> 人 · 凡 <span class="num-em">{generations.length}</span> 世
+        </span>
       </div>
+      <div class="command-actions">
+        <div class="search-bar">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="search-input" placeholder="按姓名、字号检索…" />
+        </div>
+        <a href="/new" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 新增族人</a>
+      </div>
+    </>
+  );
+
+  return (
+    <Layout title="族人" currentPage="persons" commandBar={commandBar}>
+      <IssueBanner issues={issues} />
 
       <div class="list-toolbar">
         <div class="gen-filter">
@@ -75,9 +83,9 @@ export default function PersonsPage({ gen }: { gen?: string }) {
             </a>
           ))}
         </div>
-        <div class="search-bar">
-          <i class="fa-solid fa-magnifying-glass"></i>
-          <input type="text" id="search-input" placeholder="按姓名、字号检索…" />
+        <div class="density-toggle btn-group" role="group" aria-label="表格密度">
+          <button type="button" class="btn btn-sm active" data-density="comfort">舒适</button>
+          <button type="button" class="btn btn-sm" data-density="dense">紧凑</button>
         </div>
       </div>
 
@@ -208,6 +216,24 @@ export default function PersonsPage({ gen }: { gen?: string }) {
     currentPage += delta;
     renderPage();
   }
+
+  const densityButtons = document.querySelectorAll('.density-toggle button');
+  let density = 'comfort';
+  try { density = localStorage.getItem('persons-density') || 'comfort'; } catch (_e) {}
+  function applyDensity(next) {
+    density = next;
+    document.getElementById('persons-table').classList.toggle('table-dense', next === 'dense');
+    densityButtons.forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-density') === next);
+    });
+    try { localStorage.setItem('persons-density', next); } catch (_e) {}
+  }
+  densityButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      applyDensity(btn.getAttribute('data-density'));
+    });
+  });
+  applyDensity(density);
 
   let searchTimer = null;
   document.getElementById('search-input').addEventListener('input', function() {

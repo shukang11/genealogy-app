@@ -177,13 +177,26 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
     );
   };
 
+  const commandBar = (
+    <>
+      <div class="command-left">
+        <a href="/persons" class="back-link"><i class="fa-solid fa-arrow-left"></i> 族人</a>
+        <h1>{genderIcon(person.gender)}{escapeHtml(person.name)}</h1>
+        {courtesy ? <span class="command-count">字{courtesy}</span> : null}
+        <span class="command-count">{genText} · {headerLife}</span>
+      </div>
+      <div class="command-actions">
+        <a href={`/editor?id=${encodeURIComponent(id)}`} class="btn btn-primary">
+          <i class="fa-solid fa-pen-to-square"></i> 编辑资料
+        </a>
+      </div>
+    </>
+  );
+
   return (
-    <Layout title="族人详情" currentPage="person-detail" activePage="persons">
+    <Layout title="族人详情" currentPage="person-detail" activePage="persons" commandBar={commandBar}>
       <div class="detail-page">
       <IssueBanner issues={issues} />
-      <div class="page-header">
-        <a href="/persons" class="back-link"><i class="fa-solid fa-arrow-left"></i> 族人列表</a>
-      </div>
 
       {added && (
         <div class="success-banner" id="added-banner" style="margin-bottom: var(--sa-space-md); flex-wrap: wrap;">
@@ -202,12 +215,6 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
         </div>
       )}
 
-      <div style="display: flex; gap: var(--sa-space-sm); margin-bottom: var(--sa-space-md);">
-        <a href={`/editor?id=${encodeURIComponent(id)}`} class="btn btn-primary">
-          <i class="fa-solid fa-pen-to-square"></i> 编辑资料
-        </a>
-      </div>
-
       <div class="person-detail">
         <div class="person-header">
           <div
@@ -220,11 +227,7 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
             )}
           </div>
           <div class="person-title">
-            <div class="name">
-              {genderIcon(person.gender)}{escapeHtml(person.name)}
-              {person.courtesy_name && <span class="zi">{escapeHtml(person.courtesy_name)}</span>}
-            </div>
-            <div class="life">{headerLife}</div>
+            <div class="life">{genText} · {headerLife}</div>
             <div><span class="id-tag">{escapeHtml(person.id)}</span></div>
           </div>
         </div>
