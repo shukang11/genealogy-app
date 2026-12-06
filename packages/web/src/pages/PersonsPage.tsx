@@ -58,25 +58,27 @@ export default function PersonsPage({ gen }: { gen?: string }) {
           </div>
         </div>
         <div class="page-header-right">
-          <div class="search-bar">
-            <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="text" id="search-input" placeholder="按姓名、字号检索…" />
-          </div>
-          <a href="/new" class="add-btn"><i class="fa-solid fa-plus"></i> 新增族人</a>
+          <a href="/new" class="btn btn-primary"><i class="fa-solid fa-plus"></i> 新增族人</a>
         </div>
       </div>
 
-      <div class="gen-filter">
-        <span class="f-label">世代：</span>
-        <a href="/persons" class={`gen-block${Number.isNaN(genParam) ? " active" : ""}`}>全部</a>
-        {generations.map((g) => (
-          <a
-            href={`/persons?gen=${g.number}`}
-            class={`gen-block${genParam === g.number ? " active" : ""}`}
-          >
-            {g.number} 世
-          </a>
-        ))}
+      <div class="list-toolbar">
+        <div class="gen-filter">
+          <span class="f-label">世代：</span>
+          <a href="/persons" class={`gen-block${Number.isNaN(genParam) ? " active" : ""}`}>全部</a>
+          {generations.map((g) => (
+            <a
+              href={`/persons?gen=${g.number}`}
+              class={`gen-block${genParam === g.number ? " active" : ""}`}
+            >
+              {g.number} 世
+            </a>
+          ))}
+        </div>
+        <div class="search-bar">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="search-input" placeholder="按姓名、字号检索…" />
+        </div>
       </div>
 
       <div class="table-wrap">
@@ -140,7 +142,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
 
       {html`
 <script>
-  const PAGE_SIZE = 8;
+  const PAGE_SIZE = 20;
   let currentPage = 0;
   let allRows = Array.from(document.querySelectorAll('#persons-tbody tr'));
 
@@ -178,11 +180,27 @@ export default function PersonsPage({ gen }: { gen?: string }) {
     document.getElementById('prev-page').disabled = currentPage <= 0;
     document.getElementById('next-page').disabled = currentPage >= totalPages - 1;
 
-    let numHtml = '';
-    for (let j = 1; j <= totalPages; j++) {
-      numHtml += '<a href="#" class="page-btn' + (j === currentPage + 1 ? ' active' : '') +
-        '" onclick="currentPage=' + (j - 1) + ';renderPage();return false;">' + j + '</a>';
+    const windowed = [];
+    if (totalPages <= 7) {
+      for (let j = 1; j <= totalPages; j++) windowed.push(j);
+    } else {
+      windowed.push(1);
+      const start = Math.max(2, currentPage + 1 - 1);
+      const end = Math.min(totalPages - 1, currentPage + 1 + 1);
+      if (start > 2) windowed.push('…');
+      for (let j = start; j <= end; j++) windowed.push(j);
+      if (end < totalPages - 1) windowed.push('…');
+      windowed.push(totalPages);
     }
+    let numHtml = '';
+    windowed.forEach(function (p) {
+      if (p === '…') {
+        numHtml += '<span class="page-ellipsis">…</span>';
+      } else {
+        numHtml += '<a href="#" class="page-btn' + (p === currentPage + 1 ? ' active' : '') +
+          '" onclick="currentPage=' + (p - 1) + ';renderPage();return false;">' + p + '</a>';
+      }
+    });
     document.getElementById('page-numbers').innerHTML = numHtml;
   }
 

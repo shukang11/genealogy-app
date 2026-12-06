@@ -51,7 +51,7 @@ describe("about SSR", () => {
       // 死链修复验证：Sidebar 渲染「关于」链接且当前页高亮
       expect(html).toContain('href="/about"');
       expect(html).toContain('class="nav-link active"');
-      expect(html).toContain("<title>关于 — 测试谱 — 样例</title>");
+      expect(html).toContain("<title>关于 — 样例</title>");
     } finally {
       setProjectPath(null);
       rmSync(dir, { recursive: true, force: true });

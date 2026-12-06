@@ -64,7 +64,6 @@ export default function InitPage() {
             </div>
           </div>
 
-          {html`<script src="/assets/main.js"></script>`}
           {html`<script>
 async function createProject() {
   const name = document.getElementById('init-name').value.trim();

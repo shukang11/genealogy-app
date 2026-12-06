@@ -76,8 +76,8 @@ export default function NewPersonPage() {
 
               <div class="form-row">
                 <div class="field">
-                  <label class="required-label">世代 <span class="required">*</span></label>
-                  <select id="wiz-gen" class="field">
+                  <label class="required-label" for="wiz-gen">世代 <span class="required">*</span></label>
+                  <select id="wiz-gen" class="input">
                     {existing.map((g) => (
                       <option value={String(g.number)} selected={g.number === defaultGeneration}>
                         第{g.number}世 · {escapeHtml(g.name)}
@@ -86,12 +86,12 @@ export default function NewPersonPage() {
                   </select>
                 </div>
                 <div class="field">
-                  <label class="required-label">姓名 <span class="required">*</span></label>
-                  <input type="text" id="wiz-name" class="field" />
+                  <label class="required-label" for="wiz-name">姓名 <span class="required">*</span></label>
+                  <input type="text" id="wiz-name" class="input" />
                 </div>
                 <div class="field">
-                  <label class="required-label">性别 <span class="required">*</span></label>
-                  <select id="wiz-sex" class="field">
+                  <label class="required-label" for="wiz-sex">性别 <span class="required">*</span></label>
+                  <select id="wiz-sex" class="input">
                     <option value="">—</option>
                     <option value="m">男</option>
                     <option value="f">女</option>
@@ -101,34 +101,34 @@ export default function NewPersonPage() {
 
               <div class="form-row">
                 <div class="field">
-                  <label>字 <span class="optional">（可选）</span></label>
-                  <input type="text" id="wiz-zi" class="field" />
+                  <label for="wiz-zi">字 <span class="optional">（可选）</span></label>
+                  <input type="text" id="wiz-zi" class="input" />
                 </div>
                 <div class="field">
-                  <label>排行 <span class="optional">（可选）</span></label>
-                  <input type="number" id="wiz-order" class="field" min="1" />
+                  <label for="wiz-order">排行 <span class="optional">（可选）</span></label>
+                  <input type="number" id="wiz-order" class="input" min="1" />
                   <p class="field-hint" id="wiz-order-hint"></p>
                 </div>
               </div>
 
               <div class="form-row">
                 <div class="field">
-                  <label>生 <span class="optional">（可选）</span></label>
-                  <input type="text" id="wiz-born" class="field" placeholder="如 乾隆十年" />
+                  <label for="wiz-born">生 <span class="optional">（可选）</span></label>
+                  <input type="text" id="wiz-born" class="input" placeholder="如 乾隆十年" />
                 </div>
                 <div class="field">
-                  <label>卒 <span class="optional">（可选）</span></label>
-                  <input type="text" id="wiz-died" class="field" placeholder="如 道光三年" />
+                  <label for="wiz-died">卒 <span class="optional">（可选）</span></label>
+                  <input type="text" id="wiz-died" class="input" placeholder="如 道光三年" />
                 </div>
               </div>
 
               <div class="field">
-                <label>生平 <span class="optional">（可选）</span></label>
-                <textarea id="wiz-note" class="field" rows={3} placeholder="人物故事 / 简介"></textarea>
+                <label for="wiz-note">生平 <span class="optional">（可选）</span></label>
+                <textarea id="wiz-note" class="input" rows={3} placeholder="人物故事 / 简介"></textarea>
               </div>
 
               <div class="field">
-                <label>照片 <span class="optional">（可选）</span></label>
+                <label for="wiz-photo">照片 <span class="optional">（可选）</span></label>
                 <input type="file" id="wiz-photo" accept="image/*" />
                 <div id="wiz-photo-preview" class="wizard-photo-preview"></div>
                 <p class="field-hint">照片在点「确定并保存」时才会上传。</p>
@@ -183,3 +183,4 @@ export default function NewPersonPage() {
     </Layout>
   );
 }
+

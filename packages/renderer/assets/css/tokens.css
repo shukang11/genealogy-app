@@ -20,6 +20,7 @@
 
   --sa-text:              #3c3740;   /* 正文（暖黑） */
   --sa-text-secondary:    #6b5e55;   /* 辅助文字 */
+  --sa-text-info:         #6b5e55;   /* 可承载信息的最低对比（=secondary） */
   --sa-text-muted:        #a0938a;   /* 淡化文字（标签/时间戳） */
   /* 淡化文字（时间戳/次要标注）。与 --sa-icon 同值、不同语义：这里用于文字 */
   --sa-text-light:    #b8a99c;
@@ -90,4 +91,22 @@
 
   /* ── 触控热区（移动端） ── */
   --sa-tap-target: 44px;
+
+  /* ── L2 版式/密度/组件（管理端） ── */
+  --sa-rail-w:            216px;
+  --sa-rail-w-collapsed:  64px;
+  --sa-command-h:         56px;
+  --sa-measure-read:      760px;
+  --sa-measure-wide:      1120px;
+  --sa-row-h:             44px;
+  --sa-row-h-dense:       36px;
+  --sa-control-h:         40px;
+  --sa-modal-sm:          420px;
+  --sa-modal-md:          560px;
+  --sa-modal-lg:          720px;
+  --sa-preview-h:         clamp(320px, 60vh, 640px);
+  --sa-z-drawer:          300;
+  --sa-z-overlay:         400;
+  --sa-z-modal:           500;
+  --sa-z-toast:           600;
 }

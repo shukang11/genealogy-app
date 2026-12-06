@@ -325,8 +325,8 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
         style="display: none;"
       ></div>
 
-      <div class="modal-overlay" id="relative-modal">
-        <div class="modal-box" style="max-width: 560px;">
+      <div class="modal-overlay" id="relative-modal" role="dialog" aria-modal="true" aria-labelledby="relative-modal-title">
+        <div class="modal-box modal-md">
           <h3 id="relative-modal-title">添加亲属</h3>
           <p class="modal-desc" id="relative-modal-desc"></p>
 
@@ -343,12 +343,12 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
           <div id="relative-new-fields">
             <div class="form-row">
               <div class="field">
-                <label>姓名 *</label>
-                <input type="text" id="relative-name" class="field" />
+                <label for="relative-name">姓名 *</label>
+                <input type="text" id="relative-name" class="input" />
               </div>
               <div class="field">
-                <label>性别 *</label>
-                <select id="relative-sex" class="field">
+                <label for="relative-sex">性别 *</label>
+                <select id="relative-sex" class="input">
                   <option value="">—</option>
                   <option value="m">男</option>
                   <option value="f">女</option>
@@ -357,29 +357,29 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
             </div>
             <div class="form-row">
               <div class="field">
-                <label>世代</label>
-                <input type="text" id="relative-generation" class="field" readonly />
+                <label for="relative-generation">世代</label>
+                <input type="text" id="relative-generation" class="input" readonly />
               </div>
               <div class="field">
-                <label>排行</label>
-                <input type="number" id="relative-order" class="field" min="1" />
+                <label for="relative-order">排行</label>
+                <input type="number" id="relative-order" class="input" min="1" />
                 <p class="field-hint" id="relative-order-hint"></p>
               </div>
             </div>
             <div class="field">
-              <label>备注</label>
-              <input type="text" id="relative-note" class="field" placeholder="可选，如 继子、养女、入赘…" />
+              <label for="relative-note">备注</label>
+              <input type="text" id="relative-note" class="input" placeholder="可选，如 继子、养女、入赘…" />
             </div>
             <div class="field" id="relative-married-wrap" style="display: none;">
-              <label>出嫁</label>
-              <input type="text" id="relative-married-to" class="field" placeholder="如 王守义" />
+              <label for="relative-married-to">出嫁</label>
+              <input type="text" id="relative-married-to" class="input" placeholder="如 王守义" />
             </div>
           </div>
 
           <div id="relative-existing-fields" style="display: none;">
             <div class="field">
-              <label>搜索族人</label>
-              <input type="text" id="relative-search" class="field" placeholder="姓名 / ID / 字 / 父名" />
+              <label for="relative-search">搜索族人</label>
+              <input type="text" id="relative-search" class="input" placeholder="姓名 / ID / 字 / 父名" />
             </div>
             <div id="relative-search-results" class="relative-search-results"></div>
             <p class="field-hint" id="relative-selected"></p>
@@ -443,3 +443,4 @@ export default function PersonDetailPage({ id, added = false }: { id: string; ad
     </Layout>
   );
 }
+

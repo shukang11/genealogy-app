@@ -158,7 +158,7 @@ describe("persons SSR", () => {
       expect(html).toContain('href="/persons" class="gen-block active">全部');
       expect(html).toContain('href="/persons?gen=1" class="gen-block">1 世');
       expect(html).toContain('<th>世代</th>');
-      expect(html).toContain('class="add-btn"');
+      expect(html).toContain('href="/new" class="btn btn-primary"');
       expect(html).toContain('class="row-btn"');
       expect(html).toContain('class="row-btn row-btn-danger"');
       expect(html).toContain('class="gen-badge"');

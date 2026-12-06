@@ -81,15 +81,19 @@ async function runValidation() {
         html += '<p style="color: var(--sa-success); font-weight: 600;"><i class="fa-solid fa-circle-check"></i> 校验通过，未发现问题</p>';
       } else {
         html += '<div style="margin-bottom: var(--sa-space-sm);">';
-        if (errors > 0) html += '<span class="tag tag-primary" style="margin-right: var(--sa-space-2xs); background: var(--sa-danger-soft); color: var(--sa-danger); border-color: var(--sa-danger-border);">错误: ' + errors + '</span> ';
-        if (warnings > 0) html += '<span class="tag" style="background: #fff8e1; border-color: #f0d78a; color: #92400e;">警告: ' + warnings + '</span> ';
-        if (infos > 0) html += '<span class="tag">提示: ' + infos + '</span>';
+        if (errors > 0) html += '<span class="badge badge--danger"><i class="fa-solid fa-circle-xmark"></i> 错误: ' + errors + '</span> ';
+        if (warnings > 0) html += '<span class="badge badge--warning"><i class="fa-solid fa-triangle-exclamation"></i> 警告: ' + warnings + '</span> ';
+        if (infos > 0) html += '<span class="badge"><i class="fa-solid fa-circle-info"></i> 提示: ' + infos + '</span>';
         html += '</div>';
       }
       html += '<table class="data-table" style="margin-top: var(--sa-space-sm);"><thead><tr><th>级别</th><th>消息</th><th>路径</th></tr></thead><tbody>';
       data.results.forEach(function(r) {
-        const icon = r.type === 'error' ? '\u274C' : r.type === 'warning' ? '\u26A0\uFE0F' : '\u2139\uFE0F';
-        html += '<tr><td>' + icon + '</td><td>' + esc(r.message) + '</td><td style="font-size: var(--sa-text-sm); color: var(--sa-text-muted);">' + (r.path ? esc(r.path) : '\u2014') + '</td></tr>';
+        const icon = r.type === 'error'
+          ? '<i class="fa-solid fa-circle-xmark" style="color: var(--sa-danger);"></i>'
+          : r.type === 'warning'
+            ? '<i class="fa-solid fa-triangle-exclamation" style="color: var(--sa-warning);"></i>'
+            : '<i class="fa-solid fa-circle-info" style="color: var(--sa-text-secondary);"></i>';
+        html += '<tr><td>' + icon + '</td><td>' + esc(r.message) + '</td><td style="font-size: var(--sa-text-sm); color: var(--sa-text-info);">' + (r.path ? esc(r.path) : '\u2014') + '</td></tr>';
       });
       html += '</tbody></table>';
     } else {

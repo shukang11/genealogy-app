@@ -58,7 +58,8 @@ export interface SidebarProps {
 export function Sidebar({ currentPage, activePage = "" }: SidebarProps) {
   return (
     <>
-      <aside class="sidebar">
+      <aside class="sidebar" id="sidebar">
+        <button type="button" class="sidebar-close" onclick="toggleSidebar(false)" aria-label="关闭导航">×</button>
         <div class="sidebar-brand">
           <h1><i class="fa-regular fa-pen-to-square"></i>样例</h1>
           <p>续修于丙午年</p>
@@ -77,8 +78,12 @@ export function Sidebar({ currentPage, activePage = "" }: SidebarProps) {
       <div class="mobile-header">
         <button
           class="menu-toggle"
-          onclick="document.querySelector('.sidebar').style.display='flex'"
-          aria-label="Toggle menu"
+          id="menu-toggle"
+          type="button"
+          onclick="toggleSidebar(true)"
+          aria-label="打开导航"
+          aria-controls="sidebar"
+          aria-expanded="false"
         >
           <i class="fa-solid fa-bars"></i>
         </button>

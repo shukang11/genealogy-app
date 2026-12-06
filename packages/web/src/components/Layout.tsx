@@ -4,7 +4,6 @@
  */
 
 import { html } from "hono/html";
-import { Project } from "@genealogy/core";
 import { Sidebar } from "./Sidebar";
 import { getProjectPath } from "../lib/state";
 
@@ -18,17 +17,7 @@ export interface LayoutProps {
 
 export function Layout({ title, currentPage, activePage = "", extraHead, children }: LayoutProps) {
   const projectLoaded = getProjectPath() != null;
-  let projectName = "";
-  if (projectLoaded) {
-    try {
-      const project = new Project(getProjectPath() as string);
-      project.load();
-      projectName = project.getMetadata().name ?? "";
-    } catch {
-      projectName = "";
-    }
-  }
-  const titleSuffix = projectName ? `${projectName} — 样例` : "样例";
+  const titleSuffix = "样例";
 
   return (
     <>
@@ -48,25 +37,70 @@ export function Layout({ title, currentPage, activePage = "", extraHead, childre
         <body>
           <div class="app">
             {projectLoaded ? <Sidebar currentPage={currentPage} activePage={activePage} /> : null}
+            <div class="sidebar-scrim" id="sidebar-scrim" onclick="toggleSidebar(false)"></div>
             <main class="main" data-state="normal">
               {children}
             </main>
           </div>
           {html`
 <script>
-  document.addEventListener('click', function(e) {
-    var sidebar = document.querySelector('.sidebar');
-    var toggle = e.target.closest('.menu-toggle');
-    if (toggle) {
-      sidebar.style.display = 'flex';
-      return;
+  function focusables(root) {
+    return Array.prototype.slice.call(
+      root.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter(function (el) { return el.offsetParent !== null; });
+  }
+  function openOverlay() {
+    return document.querySelector('.modal-overlay.show, .photo-modal.show, .dialog-overlay');
+  }
+  function toggleSidebar(open) {
+    var sidebar = document.getElementById('sidebar');
+    var scrim = document.getElementById('sidebar-scrim');
+    var toggle = document.getElementById('menu-toggle');
+    if (!sidebar) return;
+    var next = typeof open === 'boolean' ? open : !sidebar.classList.contains('open');
+    sidebar.classList.toggle('open', next);
+    if (scrim) scrim.classList.toggle('show', next);
+    if (toggle) toggle.setAttribute('aria-expanded', String(next));
+    if (next) {
+      var first = sidebar.querySelector('a[href], button');
+      if (first) first.focus();
+    } else if (toggle) {
+      toggle.focus();
     }
-    if (sidebar && sidebar.style.display === 'flex' && !sidebar.contains(e.target) && !e.target.closest('.menu-toggle')) {
-      sidebar.style.display = '';
+  }
+  window.toggleSidebar = toggleSidebar;
+  document.addEventListener('click', function (e) {
+    var overlay = e.target.closest('.modal-overlay, .photo-modal');
+    if (overlay && e.target === overlay) overlay.classList.remove('show');
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var overlay = openOverlay();
+      if (overlay) {
+        overlay.classList.remove('show');
+        return;
+      }
+      toggleSidebar(false);
+    }
+    if (e.key !== 'Tab') return;
+    var modal = document.querySelector('.modal-overlay.show, .photo-modal.show');
+    if (!modal) return;
+    var list = focusables(modal);
+    if (list.length === 0) return;
+    var first = list[0];
+    var last = list[list.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    } else if (!modal.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
     }
   });
 </script>
-<script src="/assets/main.js"></script>
           `}
         </body>
       </html>
