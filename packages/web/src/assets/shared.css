@@ -446,6 +446,16 @@ body {
   font-size: var(--sa-text-sm);
 }
 
+.wizard-errors { margin-top: var(--sa-space-md); }
+
+.wizard-mode-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-2xs);
+  flex-wrap: wrap;
+  margin-bottom: var(--sa-space-sm);
+}
+
 .wizard-photo-preview { margin-top: var(--sa-space-2xs); }
 .wizard-photo-preview img { max-width: 120px; border-radius: var(--sa-radius); }
 

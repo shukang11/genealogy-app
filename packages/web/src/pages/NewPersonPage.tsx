@@ -165,6 +165,7 @@ export default function NewPersonPage() {
               <h2>第 3 步 · 预览与确认</h2>
               <p class="wizard-note">以下只是摘要；点「确定并保存」才会写 family.toml。</p>
               <div id="wiz-summary" class="wizard-summary"></div>
+              <div id="wiz-errors" class="wizard-errors"></div>
               <div id="wiz-warnings" class="wizard-warnings"></div>
               <p class="modal-error" id="wiz-step3-error"></p>
               <div class="wizard-actions">

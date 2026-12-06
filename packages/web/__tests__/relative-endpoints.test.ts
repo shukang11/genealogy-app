@@ -224,6 +224,24 @@ describe("GET /api/search", () => {
     const empty = await app.request("/api/search?q=");
     expect(await json(empty)).toEqual([]);
   });
+
+  test("sex 过滤；空 q + generation 返回前 20 候选", async () => {
+    const females = await app.request("/api/search?q=&generation=1&sex=f");
+    expect(females.status).toBe(200);
+    const femaleList = await json(females);
+    expect(femaleList.length).toBeGreaterThan(0);
+    expect(femaleList.every((p: any) => p.gender === "female")).toBe(true);
+    expect(femaleList.some((p: any) => p.name === "光祖")).toBe(false);
+
+    const candidates = await app.request("/api/search?q=&generation=2");
+    expect(candidates.status).toBe(200);
+    const candidateList = await json(candidates);
+    expect(candidateList.length).toBeGreaterThan(0);
+    expect(candidateList.every((p: any) => p.generation === 2)).toBe(true);
+
+    const bad = await app.request("/api/search?q=&generation=1&sex=x");
+    expect(bad.status).toBe(400);
+  });
 });
 
 describe("读页面容忍校验错误（P0）", () => {

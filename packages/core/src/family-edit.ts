@@ -146,6 +146,9 @@ export type AddPersonWithRelationsResult = {
   personId: string;
   addedPersons: AddedPersonSummary[];
   addedRelations: AddedRelationSummary[];
+  /** 阻断错误：dry-run 展示；commit 必须拒绝。 */
+  errors: string[];
+  /** 软提醒（如未填排行）。 */
   warnings: string[];
 };
 
@@ -532,6 +535,7 @@ export function addPersonWithRelations(
     },
   ];
   const addedRelations: AddedRelationSummary[] = [];
+  const errors: string[] = [];
   const warnings: string[] = [];
   let hasParent = false;
   let hasSpouse = false;
@@ -589,11 +593,11 @@ export function addPersonWithRelations(
     });
   }
 
-  // 主人物第 2 世以上没有父母：男性/未婚女性会被校验报缺父；已婚入女性豁免。
+  // 主人物第 2 世以上没有父母：男性/未婚女性会被 validateFamily 报缺父；已婚入女性豁免。
   const mainIsMarriedIn = spec.person.sex === "f" && hasSpouse;
   if (generation > 1 && !hasParent && !mainIsMarriedIn) {
-    warnings.push(
-      `未添加父/母：保存后第 ${generation} 世 ${spec.person.name.trim()} 会成为缺父记录`,
+    errors.push(
+      `第 ${generation} 世 ${spec.person.name.trim()} 没有父/母；请先在第 2 步补父亲/母亲`,
     );
   }
   for (const rel of spec.relations) {
@@ -606,7 +610,14 @@ export function addPersonWithRelations(
     }
   }
 
-  return { family: current, personId, addedPersons, addedRelations, warnings };
+  return {
+    family: current,
+    personId,
+    addedPersons,
+    addedRelations,
+    errors,
+    warnings,
+  };
 }
 
 function requirePersonGen(family: Family, id: string): { gen: Generation; person: Person } {

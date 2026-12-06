@@ -101,9 +101,45 @@ describe("POST /api/persons/draft", () => {
       targetName: "光祖",
       generation: 1,
     });
+    expect(body.errors).toEqual([]);
     expect(body.warnings).toEqual([]);
     expect(readFileSync(familyPath, "utf8")).toBe(before);
     expect(existsSync(join(projectDir, "data", "logs"))).toBe(false);
+  });
+
+  test("第2世男无父：dry-run 返回 errors，commit 400 且文件不变", async () => {
+    const before = readFileSync(familyPath, "utf8");
+    const body = { person: { generation: 2, name: "刚刚", sex: "m" }, relations: [] };
+    const dry = await postDraft({ ...body, dryRun: true });
+    expect(dry.status).toBe(200);
+    const dryBody = await dry.json();
+    expect(dryBody.errors).toHaveLength(1);
+    expect(dryBody.errors[0]).toContain("没有父/母");
+    expect(readFileSync(familyPath, "utf8")).toBe(before);
+
+    const commit = await postDraft({ ...body, dryRun: false });
+    expect(commit.status).toBe(400);
+    expect((await commit.json()).errors[0]).toContain("没有父/母");
+    expect(readFileSync(familyPath, "utf8")).toBe(before);
+    expect(existsSync(join(projectDir, "data", "logs"))).toBe(false);
+  });
+
+  test("第1世无父、已婚入女性无父不阻断", async () => {
+    const first = await postDraft({
+      person: { generation: 1, name: "第二始祖", sex: "m" },
+      relations: [],
+      dryRun: true,
+    });
+    expect((await first.json()).errors).toEqual([]);
+
+    const marriedIn = await postDraft({
+      person: { generation: 2, name: "某氏", sex: "f" },
+      relations: [
+        { kind: "spouse", target: { mode: "new", person: { name: "某男", sex: "m" } } },
+      ],
+      dryRun: true,
+    });
+    expect((await marriedIn.json()).errors).toEqual([]);
   });
 
   test("commit 一次写盘；关系/世代/出嫁都落位，校验干净", async () => {

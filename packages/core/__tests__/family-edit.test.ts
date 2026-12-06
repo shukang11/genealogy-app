@@ -483,15 +483,45 @@ describe("三步向导 addPersonWithRelations", () => {
     expect(JSON.stringify(base())).toBe(before);
   });
 
-  test("警告：第2世以上无父母、子女未填排行", () => {
+  test("第2世男无父是阻断 error；未填排行仍是 warning", () => {
     const result = addPersonWithRelations(onlyGen1, {
       person: { generation: 2, name: "文远", sex: "m" },
       relations: [
         { kind: "child", target: { mode: "new", person: { name: "守成", sex: "m" } } },
       ],
     });
-    expect(result.warnings.some((w) => w.includes("缺父"))).toBe(true);
+    expect(result.errors.some((e) => e.includes("没有父/母"))).toBe(true);
     expect(result.warnings.some((w) => w.includes("未填排行"))).toBe(true);
+  });
+
+  test("第1世无父豁免；已婚入女性无父豁免；带已有父通过", () => {
+    const first = addPersonWithRelations(onlyGen1, {
+      person: { generation: 1, name: "第二始祖", sex: "m" },
+      relations: [],
+    });
+    expect(first.errors).toEqual([]);
+
+    const marriedIn = addPersonWithRelations(onlyGen1, {
+      person: { generation: 2, name: "某氏", sex: "f" },
+      relations: [
+        { kind: "spouse", target: { mode: "new", person: { name: "某男", sex: "m" } } },
+      ],
+    });
+    expect(marriedIn.errors).toEqual([]);
+
+    const withFather = addPersonWithRelations(onlyGen1, {
+      person: { generation: 2, name: "文远", sex: "m" },
+      relations: [{ kind: "parent", target: { mode: "existing", id: "1-guangzu" } }],
+    });
+    expect(withFather.errors).toEqual([]);
+
+    const maleWithSpouse = addPersonWithRelations(onlyGen1, {
+      person: { generation: 2, name: "文远", sex: "m" },
+      relations: [
+        { kind: "spouse", target: { mode: "new", person: { name: "某氏", sex: "f" } } },
+      ],
+    });
+    expect(maleWithSpouse.errors.some((e) => e.includes("没有父/母"))).toBe(true);
   });
 });
 

@@ -45,6 +45,7 @@ describe("/new 三步向导", () => {
     expect(html).toContain('id="wiz-add-child"');
     expect(html).toContain('id="wiz-add-parent"');
     expect(html).toContain('id="wiz-summary"');
+    expect(html).toContain('id="wiz-errors"');
     expect(html).toContain('确定前不会保存');
     expect(html).toContain('class="required"');
     expect(html).toContain('class="optional"');
@@ -83,6 +84,10 @@ describe("/new 三步向导", () => {
   test("serves new-person-wizard.js", async () => {
     const res = await app.request("/assets/new-person-wizard.js");
     expect(res.status).toBe(200);
-    expect(await res.text()).toContain("runDryRun");
+    const js = await res.text();
+    expect(js).toContain("runDryRun");
+    expect(js).toContain("暂不能保存");
+    expect(js).toContain("返回第 2 步补父亲/母亲");
+    expect(js).toContain("配偶已在族谱中？从已有选择");
   });
 });

@@ -727,14 +727,19 @@ export function registerApiRoutes(app: Hono): void {
   // ─── GET /api/search ──────────────────────────────────────────────────────
   app.get("/api/search", (c) => {
     const q = (c.req.query("q") ?? "").trim().toLowerCase();
-    if (!q) return c.json([]);
     const genRaw = c.req.query("generation");
+    const sexRaw = c.req.query("sex");
     let genFilter: number | undefined;
     if (genRaw !== undefined && genRaw !== "") {
       const n = Number.parseInt(genRaw, 10);
       if (Number.isNaN(n)) return c.json({ error: "Invalid generation" }, 400);
       genFilter = n;
     }
+    if (sexRaw !== undefined && sexRaw !== "" && sexRaw !== "m" && sexRaw !== "f") {
+      return c.json({ error: "Invalid sex" }, 400);
+    }
+    // 空 q 只在给了 generation/sex 时返回候选列表（向导切到「已有」时用）。
+    if (!q && genRaw === undefined && sexRaw === undefined) return c.json([]);
     const exclude = new Set(
       (c.req.query("exclude") ?? "")
         .split(",")
@@ -752,13 +757,16 @@ export function registerApiRoutes(app: Hono): void {
     for (const p of all) {
       if (exclude.has(p.id)) continue;
       if (genFilter !== undefined && p.generation !== genFilter) continue;
+      if (sexRaw === "m" && p.gender !== "male") continue;
+      if (sexRaw === "f" && p.gender !== "female") continue;
       const parents = parentsOf.get(p.id) ?? [];
       const fatherNames = parents.map((id) => nameById.get(id) ?? "");
       const name = p.name.toLowerCase();
       const id = p.id.toLowerCase();
       const zi = (p.courtesy_name ?? "").toLowerCase();
       let score: number | null = null;
-      if (name === q) score = 0;
+      if (!q) score = 9;
+      else if (name === q) score = 0;
       else if (name.startsWith(q)) score = 1;
       else if (name.includes(q)) score = 2;
       else if (id.includes(q)) score = 3;
@@ -810,6 +818,13 @@ export function registerApiRoutes(app: Hono): void {
       const spec: AddPersonWithRelationsSpec = { person, relations };
       const result = addPersonWithRelations(loadFamily(p), spec);
       const dryRun = body.dryRun !== false;
+
+      if (!dryRun && result.errors.length > 0) {
+        return c.json(
+          { error: result.errors.join("；"), errors: result.errors },
+          400,
+        );
+      }
 
       if (!dryRun) {
         writeFamily(result.family, join(p, "family.toml"));
@@ -871,6 +886,7 @@ export function registerApiRoutes(app: Hono): void {
         person: personView,
         addedPersons: result.addedPersons,
         addedRelations: result.addedRelations,
+        errors: result.errors,
         warnings: result.warnings,
       });
     } catch (err) {

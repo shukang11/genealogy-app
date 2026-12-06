@@ -77,6 +77,19 @@
     return gen;
   }
 
+  function oppositeSex(sex) {
+    return sex === 'm' ? 'f' : sex === 'f' ? 'm' : '';
+  }
+
+  function syncSpouseDefaults() {
+    var opposite = oppositeSex(state.person.sex);
+    state.relations.forEach(function (rel) {
+      if (rel.kind === 'spouse' && rel.mode === 'new' && !rel.sexTouched) {
+        rel.sex = opposite;
+      }
+    });
+  }
+
   function showStep(n) {
     state.step = n;
     Array.prototype.forEach.call(document.querySelectorAll('.wizard-step'), function (el) {
@@ -133,11 +146,13 @@
       kind: kind,
       mode: kind === 'parent' ? 'existing' : 'new',
       name: '',
-      sex: '',
+      sex: kind === 'spouse' ? oppositeSex(state.person.sex) : '',
+      sexTouched: false,
       order: '',
       marriedTo: '',
       targetId: '',
       targetName: '',
+      targetSex: '',
       note: '',
     };
     state.relations.push(rel);
@@ -155,21 +170,18 @@
     var modeRow = '';
     if (rel.kind === 'parent') {
       modeRow =
-        '<div class="relative-mode-row"><label><input type="radio" checked disabled /> 选择已有族人</label>' +
-        '<span class="field-hint">父母只能选择已有族人</span></div>';
+        '<p class="field-hint">从已有族人中选择父亲/母亲</p>';
+    } else if (rel.mode === 'new') {
+      modeRow =
+        '<div class="wizard-mode-row"><span class="field-hint">' +
+        (rel.kind === 'spouse' ? '默认新建外姓配偶。' : '默认新建子女。') +
+        '</span><button type="button" class="btn btn-sm btn-ghost wiz-switch-existing">' +
+        (rel.kind === 'spouse' ? '配偶已在族谱中？从已有选择' : '选择已有子女') +
+        '</button></div>';
     } else {
       modeRow =
-        '<div class="relative-mode-row">' +
-        '<label><input type="radio" name="mode-' +
-        rel.uid +
-        '" value="new" ' +
-        (rel.mode === 'new' ? 'checked' : '') +
-        ' /> 新建族人</label>' +
-        '<label><input type="radio" name="mode-' +
-        rel.uid +
-        '" value="existing" ' +
-        (rel.mode === 'existing' ? 'checked' : '') +
-        ' /> 选择已有</label></div>';
+        '<div class="wizard-mode-row"><button type="button" class="btn btn-sm btn-ghost wiz-switch-new">改回新建</button>' +
+        '<span class="field-hint">点击结果选中；也可输入姓名/ID/字/父名搜索</span></div>';
     }
 
     var showNew = rel.mode === 'new' && rel.kind !== 'parent';
@@ -213,6 +225,9 @@
       (rel.kind === 'parent' ? '父母' : '对方') +
       ' <span class="required">*</span></label>' +
       '<input type="text" class="field wiz-rel-search" placeholder="姓名 / ID / 字 / 父名" value="" /></div>' +
+      (rel.kind === 'parent'
+        ? '<p class="field-hint">点击结果选中；也可输入姓名/ID/字/父名搜索</p>'
+        : '') +
       '<div class="relative-search-results wiz-rel-results"></div>' +
       '<p class="field-hint wiz-rel-selected">' +
       (rel.targetId ? '已选：' + esc(rel.targetName) + '（' + esc(rel.targetId) + '）' : '') +
@@ -242,6 +257,13 @@
       container.innerHTML = state.relations.map(relationRowHtml).join('');
     }
     Array.prototype.forEach.call(container.querySelectorAll('.wizard-relation'), bindRelationRow);
+    Array.prototype.forEach.call(container.querySelectorAll('.wizard-relation'), function (rowEl) {
+      var uid = rowEl.getAttribute('data-uid');
+      var rel = state.relations.find(function (r) { return r.uid === uid; });
+      if (rel && (rel.kind === 'parent' || rel.mode === 'existing')) {
+        runSearch(rel, rowEl, '');
+      }
+    });
     updateAddButtons();
   }
 
@@ -255,19 +277,26 @@
       renderRelations();
     });
 
-    Array.prototype.forEach.call(
-      rowEl.querySelectorAll('input[name="mode-' + uid + '"]'),
-      function (radio) {
-        radio.addEventListener('change', function () {
-          if (!this.checked) return;
-          rel.mode = this.value;
-          rowEl.querySelector('.wiz-rel-new').style.display =
-            rel.mode === 'new' ? '' : 'none';
-          rowEl.querySelector('.wiz-rel-existing').style.display =
-            rel.mode === 'existing' ? '' : 'none';
-        });
-      },
-    );
+    var toExisting = rowEl.querySelector('.wiz-switch-existing');
+    if (toExisting) {
+      toExisting.addEventListener('click', function () {
+        rel.mode = 'existing';
+        rel.targetId = '';
+        rel.targetName = '';
+        rel.targetSex = '';
+        renderRelations();
+      });
+    }
+    var toNew = rowEl.querySelector('.wiz-switch-new');
+    if (toNew) {
+      toNew.addEventListener('click', function () {
+        rel.mode = 'new';
+        rel.targetId = '';
+        rel.targetName = '';
+        rel.targetSex = '';
+        renderRelations();
+      });
+    }
 
     var nameEl = rowEl.querySelector('.wiz-rel-name');
     if (nameEl) {
@@ -279,6 +308,7 @@
     if (sexEl) {
       sexEl.addEventListener('change', function () {
         rel.sex = this.value;
+        rel.sexTouched = true;
         var order = parseInt(rowEl.querySelector('.wiz-rel-order').value, 10);
         var hint = rowEl.querySelector('.wiz-rel-order-hint');
         if (hint) hint.textContent = order ? '排行文字：' + rankText(order, rel.sex) : '';
@@ -320,7 +350,8 @@
   function runSearch(rel, rowEl, q) {
     var resultsEl = rowEl.querySelector('.wiz-rel-results');
     var selectedEl = rowEl.querySelector('.wiz-rel-selected');
-    if (!q) {
+    var isExisting = rel.kind === 'parent' || rel.mode === 'existing';
+    if (!q && !isExisting) {
       resultsEl.innerHTML = '';
       return;
     }
@@ -333,8 +364,14 @@
       .filter(function (r) { return r.targetId; })
       .map(function (r) { return r.targetId; })
       .join(',');
-    var params = new URLSearchParams({ q: q, generation: String(gen) });
+    var params = new URLSearchParams({ generation: String(gen) });
+    if (q) params.set('q', q);
+    if (rel.kind === 'spouse') {
+      var opposite = oppositeSex(state.person.sex);
+      if (opposite) params.set('sex', opposite);
+    }
     if (exclude) params.set('exclude', exclude);
+    resultsEl.innerHTML = '<div class="relative-search-result">加载候选…</div>';
     fetch('/api/search?' + params.toString())
       .then(function (res) { return res.json(); })
       .then(function (list) {
@@ -507,11 +544,30 @@
     }
   }
 
+  function renderErrors(errors) {
+    var box = $('wiz-errors');
+    if (!errors || errors.length === 0) {
+      box.innerHTML = '';
+      return;
+    }
+    box.innerHTML =
+      '<div class="error-banner"><i class="fa-solid fa-circle-exclamation"></i><div>' +
+      '<h4>暂不能保存</h4><ul>' +
+      errors.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') +
+      '</ul><button type="button" class="btn btn-sm" id="wiz-back-parents" style="margin-top: var(--sa-space-2xs);">' +
+      '返回第 2 步补父亲/母亲</button></div></div>';
+    var back = $('wiz-back-parents');
+    if (back) back.addEventListener('click', function () { showStep(2); });
+  }
+
   function runDryRun() {
     if (!validateStep2()) return;
     $('wiz-step3-error').textContent = '';
     $('wiz-summary').textContent = '正在校验…';
+    $('wiz-errors').innerHTML = '';
     $('wiz-warnings').innerHTML = '';
+    $('wiz-commit').disabled = true;
+    $('wiz-commit').textContent = '确定并保存';
     showStep(3);
     $('wiz-next-2').disabled = true;
     fetch('/api/persons/draft', {
@@ -534,11 +590,18 @@
         }
         state.dryRunSummary = out.data;
         renderSummary(out.data);
+        var errors = out.data.errors || [];
+        renderErrors(errors);
+        $('wiz-commit').disabled = errors.length > 0;
+        $('wiz-commit').textContent = errors.length > 0 ? '请先补父母' : '确定并保存';
         track('validation_run', {
           route: location.pathname,
           type: 'validate',
-          ok: true,
-          payload: { errors: 0, warnings: (out.data.warnings || []).length },
+          ok: errors.length === 0,
+          payload: {
+            errors: errors.length,
+            warnings: (out.data.warnings || []).length,
+          },
         });
       })
       .catch(function (err) {
@@ -576,6 +639,13 @@
   }
 
   function commit() {
+    var blocking = (state.dryRunSummary && state.dryRunSummary.errors) || [];
+    if (blocking.length > 0) {
+      renderErrors(blocking);
+      $('wiz-commit').disabled = true;
+      $('wiz-commit').textContent = '请先补父母';
+      return;
+    }
     $('wiz-step3-error').textContent = '';
     $('wiz-commit').disabled = true;
     $('wiz-commit').textContent = '保存中…';
@@ -606,11 +676,24 @@
         });
       })
       .then(function (out) {
-        if (!out.ok || out.data.error) throw new Error(out.data.error || '保存失败');
+        if (!out.ok || out.data.error) {
+          var error = new Error(out.data.error || '保存失败');
+          error.errors = (out.data && out.data.errors) || [];
+          throw error;
+        }
         window.location.href = '/person/' + encodeURIComponent(out.data.personId) + '?added=1';
       })
       .catch(function (err) {
         cleanupPhoto(uploaded);
+        if (err && err.errors && err.errors.length > 0) {
+          if (!state.dryRunSummary) state.dryRunSummary = {};
+          state.dryRunSummary.errors = err.errors;
+          renderErrors(err.errors);
+          showStep(3);
+          $('wiz-commit').disabled = true;
+          $('wiz-commit').textContent = '请先补父母';
+          return;
+        }
         var message = err && err.message ? err.message : '保存失败';
         if (/世代|姓名|性别|Missing person/i.test(message)) {
           showStep(1);
@@ -635,7 +718,11 @@
     state.person.generation = next;
     updateAddButtons();
   });
-  $('wiz-sex').addEventListener('change', updateOrderHint);
+  $('wiz-sex').addEventListener('change', function () {
+    state.person.sex = this.value;
+    updateOrderHint();
+    syncSpouseDefaults();
+  });
   $('wiz-order').addEventListener('input', updateOrderHint);
 
   $('wiz-next-1').addEventListener('click', function () {
