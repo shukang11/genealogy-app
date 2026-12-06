@@ -7,6 +7,7 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
+import { IssueBanner } from "../components/IssueBanner";
 import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
 
@@ -21,13 +22,14 @@ export default function ValidationPage() {
   }
   // The validation page must stay usable even when the project fails to load —
   // that's precisely when you need to run validation. Stats are best-effort.
-  const { project } = loadProject();
+  const { project, issues } = loadProject();
   const counts = project
     ? `族人: ${project.getPersonCount()} · 世代: ${project.getGenerationCount()} · 关系: ${project.getRelationshipCount()}`
     : "族人: 无法统计（项目校验失败）";
 
   return (
     <Layout title="校验" currentPage="validation">
+      <IssueBanner issues={issues} />
       <div class="page-header">
         <h1>校验</h1>
       </div>

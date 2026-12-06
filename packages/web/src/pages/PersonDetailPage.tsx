@@ -9,6 +9,7 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
+import { IssueBanner } from "../components/IssueBanner";
 import type { Person, Relationship } from "@genealogy/core";
 import { escapeHtml, genderIcon, lifeSpan } from "../lib/util";
 import { getProjectPath } from "../lib/state";
@@ -75,13 +76,13 @@ export default function PersonDetailPage({ id }: { id: string }) {
     );
   }
 
-  const { project, error } = loadProject();
+  const { project, error, issues } = loadProject();
   if (!project) {
     return (
       <Layout title="族人详情" currentPage="person-detail" activePage="persons">
         <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
-          项目数据校验失败，无法加载族人详情。
+          项目文件无法加载族人详情。
           {error ? <div style="font-size: var(--sa-text-sm); margin-top: var(--sa-space-sm);">{escapeHtml(error)}</div> : null}
         </div>
       </Layout>
@@ -157,6 +158,7 @@ export default function PersonDetailPage({ id }: { id: string }) {
   return (
     <Layout title="族人详情" currentPage="person-detail" activePage="persons">
       <div class="detail-page">
+      <IssueBanner issues={issues} />
       <div class="page-header">
         <a href="/persons" class="back-link"><i class="fa-solid fa-arrow-left"></i> 族人列表</a>
       </div>

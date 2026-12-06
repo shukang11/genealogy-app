@@ -8,6 +8,7 @@
  * 「加一个人 / 加一条关系 / 删一条关系」这类**用户动作**定义，一次改一处。
  */
 import type { Family, Generation, Person, Sex } from "./family";
+import type { Relationship } from "./types";
 
 export class FamilyEditError extends Error {
   constructor(message: string) {
@@ -71,6 +72,24 @@ export type NewPerson = {
   marriedTo?: string;
   /** 可选：指定 id；不给就按 `{世代}-{slug}` 生成唯一 id。 */
   id?: string;
+};
+
+/** 从人物页加亲属时，目标要么新建一个人，要么选一个已有的人。 */
+export type RelativeTarget =
+  | { mode: "new"; person: Omit<NewPerson, "gen"> }
+  | { mode: "existing"; id: string };
+
+/** `addRelative` 的三种关系；child 支持 0-based 插入位。 */
+export type AddRelativeSpec =
+  | { kind: "parent"; target: RelativeTarget }
+  | { kind: "spouse"; target: RelativeTarget }
+  | { kind: "child"; target: RelativeTarget; position?: number };
+
+export type AddRelativeResult = {
+  family: Family;
+  /** 新人的 id；选已有目标时是目标本人的 id。 */
+  personId: string;
+  relation: Relationship;
 };
 
 /** 加一个人。返回新家族与新 id。 */
@@ -172,10 +191,43 @@ export function removePerson(family: Family, id: string): Family {
 }
 
 export type RelationInput =
-  | { type: "spouse"; husband: string; wife: string }
+  | { type: "spouse"; person1: string; person2: string }
   | { type: "parent_child"; parent: string; child: string }
   | { type: "adoption"; adopter: string; child: string }
   | { type: "married_out"; daughter: string; externalHusband: string };
+
+/** 把任意顺序的两端按性别排成 (丈夫, 妻子)；同性/缺性别直接报错。 */
+function spousePair(family: Family, person1: string, person2: string): {
+  husband: { gen: Generation; person: Person };
+  wife: { gen: Generation; person: Person };
+} {
+  if (person1 === person2) throw new FamilyEditError("不能与自己婚配");
+  const a = requirePerson(family, person1);
+  const b = requirePerson(family, person2);
+  if (a.gen.n !== b.gen.n) throw new FamilyEditError("婚配的两方必须在同一世");
+  const husband = a.person.sex === "m" ? a : b.person.sex === "m" ? b : null;
+  const wife = a.person.sex === "f" ? a : b.person.sex === "f" ? b : null;
+  if (!husband || !wife) {
+    throw new FamilyEditError("配偶必须是一男一女（当前两人同性或缺少性别）");
+  }
+  return { husband, wife };
+}
+
+/** 找到包含某人的婚配行（一人只能在一户）。 */
+function spouseRowOf(family: Family, id: string): { gen: Generation; row: string[] } | null {
+  for (const gen of family.g) {
+    const row = gen.m?.find((r) => r.includes(id));
+    if (row) return { gen, row };
+  }
+  return null;
+}
+
+/** 确保第 n 世存在；只允许在末尾补一世（与 Project.addGeneration 一致）。 */
+function ensureGeneration(family: Family, n: number): void {
+  if (family.g.some((g) => g.n === n)) return;
+  if (n !== family.g.length + 1) throw new FamilyEditError(`第 ${n} 世不存在`);
+  family.g.push({ n, name: `第${n}世`, p: [] });
+}
 
 /** 加一条关系。语义按 `docs/SPEC.md` §2 的四张表落位。 */
 export function addRelation(family: Family, input: RelationInput): Family {
@@ -183,22 +235,23 @@ export function addRelation(family: Family, input: RelationInput): Family {
 
   switch (input.type) {
     case "spouse": {
-      const { gen, person: husband } = requirePerson(next, input.husband);
-      const { person: wife } = requirePerson(next, input.wife);
-      if (husband.sex !== "m" || wife.sex !== "f") {
-        throw new FamilyEditError("婚配的第一方必须是男、第二方必须是女（谱面「男—配氏」）");
+      const { husband, wife } = spousePair(next, input.person1, input.person2);
+      const maleRow = spouseRowOf(next, husband.person.id);
+      const femaleRow = spouseRowOf(next, wife.person.id);
+      if (maleRow && femaleRow && maleRow.row !== femaleRow.row) {
+        throw new FamilyEditError("两人已经在不同的婚配户里");
       }
-      if (input.husband === input.wife) throw new FamilyEditError("不能与自己婚配");
-      if (requirePersonGen(next, input.wife).gen.n !== gen.n) {
-        throw new FamilyEditError("婚配的两方必须在同一世");
+      if (femaleRow && femaleRow.row[0] !== husband.person.id) {
+        throw new FamilyEditError("女方已经在另一户里");
       }
+      const gen = husband.gen;
       gen.m = gen.m ?? [];
-      const row = gen.m.find((r) => r[0] === input.husband);
+      const row = gen.m.find((r) => r[0] === husband.person.id);
       if (row) {
-        if (row.includes(input.wife)) throw new FamilyEditError("这一对已经在同一户里");
-        row.push(input.wife);
+        if (row.includes(wife.person.id)) throw new FamilyEditError("这一对已经在同一户里");
+        row.push(wife.person.id);
       } else {
-        gen.m.push([input.husband, input.wife]);
+        gen.m.push([husband.person.id, wife.person.id]);
       }
       break;
     }
@@ -236,6 +289,148 @@ export function addRelation(family: Family, input: RelationInput): Family {
   return next;
 }
 
+function moveChild(family: Family, parentId: string, childId: string, position: number): Family {
+  const { gen } = requirePerson(family, parentId);
+  const kids = gen.c?.[parentId];
+  if (!kids || !kids.includes(childId)) throw new FamilyEditError("子女关系不存在");
+  const without = kids.filter((id) => id !== childId);
+  without.splice(position, 0, childId);
+  gen.c![parentId] = without;
+  return family;
+}
+
+/**
+ * 从某个人出发加一位亲属：新建或选已有，一次返回新家族、目标 id 与关系。
+ *
+ * 纯函数；任何一步失败都抛错，调用方拿不到半成品（原 `family` 不被修改）。
+ * 复用 `addPerson` / `addRelation`，不另立关系模型。
+ */
+export function addRelative(
+  family: Family,
+  anchorId: string,
+  spec: AddRelativeSpec,
+): AddRelativeResult {
+  const anchor = requirePerson(family, anchorId);
+
+  if (spec.kind === "parent") {
+    const targetGen = anchor.gen.n - 1;
+    if (targetGen < 1) throw new FamilyEditError("第 1 世没有上一世，不能加父/母");
+    if (spec.target.mode === "existing") {
+      const target = requirePerson(family, spec.target.id);
+      if (target.gen.n !== targetGen) {
+        throw new FamilyEditError(`父/母必须在第 ${targetGen} 世`);
+      }
+      const next = addRelation(family, {
+        type: "parent_child",
+        parent: spec.target.id,
+        child: anchorId,
+      });
+      return {
+        family: next,
+        personId: spec.target.id,
+        relation: { type: "parent_child", parent: spec.target.id, child: anchorId },
+      };
+    }
+    const added = addPerson(family, { ...spec.target.person, gen: targetGen });
+    const next = addRelation(added.family, {
+      type: "parent_child",
+      parent: added.id,
+      child: anchorId,
+    });
+    return {
+      family: next,
+      personId: added.id,
+      relation: { type: "parent_child", parent: added.id, child: anchorId },
+    };
+  }
+
+  if (spec.kind === "spouse") {
+    if (spec.target.mode === "existing") {
+      const next = addRelation(family, {
+        type: "spouse",
+        person1: anchorId,
+        person2: spec.target.id,
+      });
+      const pair = spousePair(next, anchorId, spec.target.id);
+      return {
+        family: next,
+        personId: spec.target.id,
+        relation: {
+          type: "spouse",
+          person1: pair.husband.person.id,
+          person2: pair.wife.person.id,
+        },
+      };
+    }
+    const added = addPerson(family, { ...spec.target.person, gen: anchor.gen.n });
+    const next = addRelation(added.family, {
+      type: "spouse",
+      person1: anchorId,
+      person2: added.id,
+    });
+    const pair = spousePair(next, anchorId, added.id);
+    return {
+      family: next,
+      personId: added.id,
+      relation: {
+        type: "spouse",
+        person1: pair.husband.person.id,
+        person2: pair.wife.person.id,
+      },
+    };
+  }
+
+  // child
+  const targetGen = anchor.gen.n + 1;
+  const kids = anchor.gen.c?.[anchorId] ?? [];
+  if (spec.position !== undefined) {
+    if (!Number.isInteger(spec.position) || spec.position < 0 || spec.position > kids.length) {
+      throw new FamilyEditError("插入位置超出范围");
+    }
+  }
+
+  if (spec.target.mode === "existing") {
+    const target = requirePerson(family, spec.target.id);
+    if (target.gen.n !== targetGen) {
+      throw new FamilyEditError(`子女必须在第 ${targetGen} 世`);
+    }
+    if (kids.includes(spec.target.id)) throw new FamilyEditError("这条亲子关系已存在");
+    let next = addRelation(family, {
+      type: "parent_child",
+      parent: anchorId,
+      child: spec.target.id,
+    });
+    if (spec.position !== undefined) {
+      next = moveChild(next, anchorId, spec.target.id, spec.position);
+    }
+    return {
+      family: next,
+      personId: spec.target.id,
+      relation: { type: "parent_child", parent: anchorId, child: spec.target.id },
+    };
+  }
+
+  let working = family;
+  if (!family.g.some((g) => g.n === targetGen)) {
+    working = clone(family);
+    ensureGeneration(working, targetGen);
+  }
+  const added = addPerson(working, { ...spec.target.person, gen: targetGen });
+  let next = addRelation(added.family, {
+    type: "parent_child",
+    parent: anchorId,
+    child: added.id,
+  });
+  if (spec.position !== undefined) {
+    next = moveChild(next, anchorId, added.id, spec.position);
+  }
+  return {
+    family: next,
+    personId: added.id,
+    relation: { type: "parent_child", parent: anchorId, child: added.id },
+  };
+}
+
 function requirePersonGen(family: Family, id: string): { gen: Generation; person: Person } {
   return requirePerson(family, id);
 }
@@ -247,15 +442,17 @@ export function removeRelation(family: Family, input: RelationInput): Family {
 
   switch (input.type) {
     case "spouse": {
-      const { gen } = requirePerson(next, input.husband);
-      const row = gen.m?.find((r) => r[0] === input.husband);
+      const first = requirePerson(next, input.person1);
+      const row = first.gen.m?.find((r) => r.includes(input.person1) && r.includes(input.person2));
       if (row) {
-        const filtered = row.filter((member) => member !== input.wife);
+        // 删掉「不是户主」的那一端；顺序无关，户主永远是 row[0]。
+        const toRemove = row[0] === input.person1 ? input.person2 : input.person1;
+        const filtered = row.filter((member) => member !== toRemove);
         if (filtered.length !== row.length) {
           removed = true;
           // 同上：两人以上的行删到只剩一人就整行去掉
-          gen.m = filtered.length > 1 ? gen.m!.map((r) => (r === row ? filtered : r)) : gen.m!.filter((r) => r !== row);
-          if (gen.m.length === 0) delete gen.m;
+          first.gen.m = filtered.length > 1 ? first.gen.m!.map((r) => (r === row ? filtered : r)) : first.gen.m!.filter((r) => r !== row);
+          if (first.gen.m.length === 0) delete first.gen.m;
         }
       }
       break;

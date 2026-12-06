@@ -4,6 +4,7 @@ import {
   FamilyEditError,
   addPerson,
   addRelation,
+  addRelative,
   nextPersonId,
   removePerson,
   removeRelation,
@@ -167,17 +168,32 @@ describe("删人物", () => {
 describe("加关系", () => {
   test("娶入第二配：追加到同一户", () => {
     const added = addPerson(base(), { gen: 1, name: "李氏", sex: "f" });
-    const family = addRelation(added.family, { type: "spouse", husband: "1-guangzu", wife: added.id });
+    const family = addRelation(added.family, { type: "spouse", person1: added.id, person2: "1-guangzu" });
     expect(family.g[0].m?.[0].length).toBe(3);
+    expect(family.g[0].m?.[0][0]).toBe("1-guangzu");
   });
 
   test("引用不存在的人要报错", () => {
-    expect(() => addRelation(base(), { type: "spouse", husband: "1-guangzu", wife: "9-x" })).toThrow(/找不到人物/);
+    expect(() => addRelation(base(), { type: "spouse", person1: "1-guangzu", person2: "9-x" })).toThrow(/找不到人物/);
   });
 
-  test("婚配两方必须同世、性别顺序男—女", () => {
-    expect(() => addRelation(base(), { type: "spouse", husband: "1-guangzu", wife: "2-weishi" })).toThrow(/同一世/);
-    expect(() => addRelation(base(), { type: "spouse", husband: "1-zhoushi", wife: "2-weishi" })).toThrow(/必须先女|必须是男/);
+  test("婚配两方必须同世", () => {
+    expect(() => addRelation(base(), { type: "spouse", person1: "1-guangzu", person2: "2-weishi" })).toThrow(/同一世/);
+  });
+
+  test("婚配顺序无关：女方在前也排成男—女", () => {
+    const added = addPerson(base(), { gen: 1, name: "王氏", sex: "f" });
+    const family = addRelation(added.family, { type: "spouse", person1: added.id, person2: "1-guangzu" });
+    const row = family.g[0].m?.[0] ?? [];
+    expect(row[0]).toBe("1-guangzu");
+    expect(row).toContain(added.id);
+  });
+
+  test("同性配偶给明确错误", () => {
+    const added = addPerson(base(), { gen: 1, name: "某男", sex: "m" });
+    expect(() =>
+      addRelation(added.family, { type: "spouse", person1: "1-guangzu", person2: added.id }),
+    ).toThrow(/一男一女/);
   });
 
   test("亲子关系必须跨一代、且不能重复", () => {
@@ -202,9 +218,148 @@ describe("加关系", () => {
   });
 });
 
+describe("从人物页加亲属 addRelative", () => {
+  test("新建配偶：按性别自动排 husband/wife，追加多配", () => {
+    const first = addRelative(base(), "1-guangzu", {
+      kind: "spouse",
+      target: { mode: "new", person: { name: "李氏", sex: "f" } },
+    });
+    expect(first.family.g[0].m?.[0]).toEqual(["1-guangzu", "1-zhoushi", first.personId]);
+    expect(first.relation).toEqual({
+      type: "spouse",
+      person1: "1-guangzu",
+      person2: first.personId,
+    });
+
+    const second = addRelative(first.family, "1-guangzu", {
+      kind: "spouse",
+      target: { mode: "new", person: { name: "王氏", sex: "f" } },
+    });
+    expect(second.family.g[0].m?.[0]).toEqual([
+      "1-guangzu",
+      "1-zhoushi",
+      first.personId,
+      second.personId,
+    ]);
+  });
+
+  test("女方 anchor 新建男方：丈夫仍排第一", () => {
+    const added = addPerson(base(), { gen: 1, name: "王氏", sex: "f" });
+    const result = addRelative(added.family, added.id, {
+      kind: "spouse",
+      target: { mode: "new", person: { name: "赵公", sex: "m" } },
+    });
+    const row = result.family.g[0].m?.find((r) => r.includes(added.id)) ?? [];
+    expect(row[0]).toBe(result.personId);
+    expect(row).toContain(added.id);
+  });
+
+  test("新建父母：上一世；新建子女：下一世，position 0 插到最前", () => {
+    const orphan = addPerson(base(), { gen: 2, name: "孤儿", sex: "m" });
+    const parent = addRelative(orphan.family, orphan.id, {
+      kind: "parent",
+      target: { mode: "new", person: { name: "新父", sex: "m" } },
+    });
+    expect(parent.family.g[0].p.some((p) => p.id === parent.personId)).toBe(true);
+    expect(parent.family.g[0].c?.[parent.personId]).toContain(orphan.id);
+
+    const child = addRelative(base(), "1-guangzu", {
+      kind: "child",
+      target: { mode: "new", person: { name: "首子", sex: "m" } },
+      position: 0,
+    });
+    expect(child.family.g[1].p.some((p) => p.id === child.personId)).toBe(true);
+    expect(child.family.g[0].c?.["1-guangzu"]).toEqual([
+      child.personId,
+      "2-wensheng",
+      "2-wenqi",
+    ]);
+  });
+
+  test("下一世不存在时自动补一世", () => {
+    const onlyGen1: Family = {
+      name: "只有一世",
+      g: [{ n: 1, name: "始祖", p: [{ id: "1-a", name: "甲", sex: "m" }] }],
+    };
+    const result = addRelative(onlyGen1, "1-a", {
+      kind: "child",
+      target: { mode: "new", person: { name: "乙", sex: "m" } },
+    });
+    expect(result.family.g).toHaveLength(2);
+    expect(result.family.g[1].n).toBe(2);
+    expect(result.family.g[0].c?.["1-a"]).toEqual([result.personId]);
+  });
+
+  test("选已有父母/子女：跨代报错，正确世代可挂", () => {
+    const orphan = addPerson(base(), { gen: 2, name: "孤儿", sex: "m" });
+    const linked = addRelative(orphan.family, orphan.id, {
+      kind: "parent",
+      target: { mode: "existing", id: "1-guangzu" },
+    });
+    expect(linked.family.g[0].c?.["1-guangzu"]).toContain(orphan.id);
+
+    expect(() =>
+      addRelative(orphan.family, orphan.id, {
+        kind: "parent",
+        target: { mode: "existing", id: "2-wenqi" },
+      }),
+    ).toThrow(/第 1 世/);
+    expect(() =>
+      addRelative(base(), "1-guangzu", {
+        kind: "child",
+        target: { mode: "existing", id: "1-zhoushi" },
+      }),
+    ).toThrow(/第 2 世/);
+  });
+
+  test("选已有子女并插入位置；重复关系报错", () => {
+    const added = addPerson(base(), { gen: 2, name: "三子", sex: "m" });
+    const result = addRelative(added.family, "1-guangzu", {
+      kind: "child",
+      target: { mode: "existing", id: added.id },
+      position: 1,
+    });
+    expect(result.family.g[0].c?.["1-guangzu"]).toEqual([
+      "2-wensheng",
+      added.id,
+      "2-wenqi",
+    ]);
+    expect(() =>
+      addRelative(result.family, "1-guangzu", {
+        kind: "child",
+        target: { mode: "existing", id: added.id },
+      }),
+    ).toThrow(/已存在/);
+  });
+
+  test("同性配偶、越界 position、重复配偶都报错且原 family 不变", () => {
+    const before = JSON.stringify(base());
+    expect(() =>
+      addRelative(base(), "1-guangzu", {
+        kind: "spouse",
+        target: { mode: "new", person: { name: "某男", sex: "m" } },
+      }),
+    ).toThrow(/一男一女/);
+    expect(() =>
+      addRelative(base(), "1-guangzu", {
+        kind: "child",
+        target: { mode: "new", person: { name: "某", sex: "m" } },
+        position: 9,
+      }),
+    ).toThrow(/插入位置/);
+    expect(() =>
+      addRelative(base(), "1-guangzu", {
+        kind: "spouse",
+        target: { mode: "existing", id: "1-zhoushi" },
+      }),
+    ).toThrow(/同一户/);
+    expect(JSON.stringify(base())).toBe(before);
+  });
+});
+
 describe("删关系", () => {
   test("删婚配位、删亲子、删出嗣、删外嫁", () => {
-    const married = removeRelation(base(), { type: "spouse", husband: "2-wensheng", wife: "2-weishi" });
+    const married = removeRelation(base(), { type: "spouse", person1: "2-wensheng", person2: "2-weishi" });
     expect(married.g[1].m).toBeUndefined();
 
     const unlinked = removeRelation(base(), { type: "parent_child", parent: "1-guangzu", child: "2-wenqi" });

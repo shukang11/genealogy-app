@@ -10,6 +10,7 @@
 
 import { html } from "hono/html";
 import { Layout } from "../components/Layout";
+import { IssueBanner } from "../components/IssueBanner";
 import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
@@ -23,13 +24,13 @@ export default function PersonsPage({ gen }: { gen?: string }) {
       </Layout>
     );
   }
-  const { project, error } = loadProject();
+  const { project, error, issues } = loadProject();
   if (!project) {
     return (
       <Layout title="族人" currentPage="persons">
         <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
-          项目数据校验失败，无法加载族人列表。
+          项目文件无法加载族人列表。
           {error ? <div style="font-size: var(--sa-text-sm); margin-top: var(--sa-space-sm);">{escapeHtml(error)}</div> : null}
         </div>
       </Layout>
@@ -48,6 +49,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
 
   return (
     <Layout title="族人" currentPage="persons">
+      <IssueBanner issues={issues} />
       <div class="page-header">
         <div>
           <h1>族人</h1>

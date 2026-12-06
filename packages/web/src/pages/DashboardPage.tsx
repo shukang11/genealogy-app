@@ -8,6 +8,7 @@
  */
 
 import { Layout } from "../components/Layout";
+import { IssueBanner } from "../components/IssueBanner";
 import { getProjectPath } from "../lib/state";
 import { loadProject } from "../lib/project";
 import { escapeHtml } from "../lib/util";
@@ -33,13 +34,13 @@ export default function DashboardPage() {
   const projectPath = getProjectPath();
   if (!projectPath) return null;
 
-  const { project, error } = loadProject();
+  const { project, error, issues } = loadProject();
   if (!project) {
     return (
       <Layout title="总览" currentPage="dashboard">
         <div class="error-banner" style="margin: var(--sa-space-md);">
           <i class="fa-solid fa-circle-exclamation"></i>
-          项目数据校验失败，无法加载总览。
+          项目文件无法加载总览。
           {error ? <div style="font-size: var(--sa-text-sm); margin-top: var(--sa-space-sm);">{escapeHtml(error)}</div> : null}
         </div>
       </Layout>
@@ -86,6 +87,7 @@ export default function DashboardPage() {
 
   return (
     <Layout title="总览" currentPage="dashboard">
+      <IssueBanner issues={issues} />
       <div class="page-header">
         <div>
           <h1>{escapeHtml(meta.name)}</h1>
@@ -118,11 +120,13 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <a href="/validation" class={`status-banner ${hasWarnings ? "warn" : "pass"}`}>
-        <i class="fa-solid fa-circle-check"></i>
-        {hasWarnings
-          ? `当前校验通过 — ${warningCount} 项警告`
-          : "当前校验通过 — 三层验证全部通过，0 项错误"}
+      <a href="/validation" class={`status-banner ${errorCount > 0 || hasWarnings ? "warn" : "pass"}`}>
+        <i class={`fa-solid ${errorCount > 0 ? "fa-circle-xmark" : "fa-circle-check"}`}></i>
+        {errorCount > 0
+          ? `当前有 ${errorCount} 条校验错误 — 页面仍可读，生成会被严格校验拦住`
+          : hasWarnings
+            ? `当前校验通过 — ${warningCount} 项警告`
+            : "当前校验通过 — 三层验证全部通过，0 项错误"}
         <span class="status-meta">点击查看校验详情 →</span>
       </a>
 

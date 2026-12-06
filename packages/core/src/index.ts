@@ -19,13 +19,21 @@ export {
   FamilyEditError,
   addPerson,
   addRelation,
+  addRelative,
   nextPersonId,
   removePerson,
   removeRelation,
   slugify,
   updatePerson,
 } from "./family-edit";
-export type { NewPerson, PersonPatch, RelationInput } from "./family-edit";
+export type {
+  AddRelativeResult,
+  AddRelativeSpec,
+  NewPerson,
+  PersonPatch,
+  RelationInput,
+  RelativeTarget,
+} from "./family-edit";
 
 export {
   createFamilyProject,

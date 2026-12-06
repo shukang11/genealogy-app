@@ -7,6 +7,7 @@
  */
 import type { Context, Hono } from "hono";
 import {
+  FamilyEditError,
   Project,
   HtmlOutputPlugin,
   PdfOutputPlugin,
@@ -19,11 +20,19 @@ import {
   writeFamily,
   addPerson,
   addRelation,
+  addRelative,
+  personsOf,
   removePerson,
   removeRelation,
   updatePerson,
 } from "@genealogy/core";
-import type { Family, Relationship } from "@genealogy/core";
+import type {
+  AddRelativeSpec,
+  Family,
+  NewPerson,
+  Relationship,
+  RelativeTarget,
+} from "@genealogy/core";
 import { reactRenderer } from "@genealogy/renderer";
 import { join, resolve, sep } from "node:path";
 import { randomUUID } from "node:crypto";
@@ -333,10 +342,10 @@ function sanitizeTelemetryEvent(raw: unknown, ctx: RequestContext): JournalEvent
   };
 }
 
-/** Load a fresh Project instance (parses + validates from disk). */
+/** Load a fresh Project instance for read endpoints; validation errors are tolerated. */
 function currentProject(): Project {
   const project = new Project(projectPath());
-  project.load();
+  project.load({ tolerateErrors: true });
   return project;
 }
 
@@ -446,6 +455,64 @@ function attachment(
       "X-Content-Type-Options": "nosniff",
     },
   });
+}
+
+function parseSex(value: unknown): "m" | "f" | null {
+  if (value === "m" || value === "male" || value === "男") return "m";
+  if (value === "f" || value === "female" || value === "女") return "f";
+  return null;
+}
+
+function relativeNewPerson(raw: Record<string, unknown>): Omit<NewPerson, "gen"> {
+  const name = typeof raw.name === "string" ? raw.name.trim() : "";
+  const sex = parseSex(raw.sex ?? raw.gender);
+  if (!name) throw new FamilyEditError("Missing person name");
+  if (!sex) throw new FamilyEditError("请选择性别");
+  const pick = (a: unknown, b: unknown) =>
+    typeof a === "string" ? a : typeof b === "string" ? b : undefined;
+  const photos = Array.isArray(raw.photos) ? raw.photos : [];
+  return {
+    name,
+    sex,
+    rank: pick(raw.rank, raw.birth_order_text),
+    zi: pick(raw.zi, raw.courtesy_name),
+    born: pick(raw.born, raw.birth_text),
+    died: pick(raw.died, raw.death_text),
+    note: pick(raw.note, raw.story),
+    photo: pick(raw.photo, photos[0]),
+    marriedTo: pick(raw.marriedTo, raw.married_to),
+  };
+}
+
+function searchIndex(family: Family) {
+  const all = personsOf(family);
+  const nameById = new Map(all.map((p) => [p.id, p.name]));
+  const parentsOf = new Map<string, string[]>();
+  const push = (map: Map<string, string[]>, key: string, value: string) => {
+    const list = map.get(key);
+    if (list) list.push(value);
+    else map.set(key, [value]);
+  };
+  for (const gen of family.g) {
+    for (const [parent, kids] of Object.entries(gen.c ?? {})) {
+      for (const kid of kids) push(parentsOf, kid, parent);
+    }
+    for (const [parent, kids] of Object.entries(gen.a ?? {})) {
+      for (const kid of kids) push(parentsOf, kid, parent);
+    }
+  }
+  const spousesOf = new Map<string, string[]>();
+  for (const gen of family.g) {
+    for (const row of gen.m ?? []) {
+      const [husband, ...wives] = row;
+      if (!husband) continue;
+      for (const wife of wives) {
+        push(spousesOf, husband, wife);
+        push(spousesOf, wife, husband);
+      }
+    }
+  }
+  return { all, nameById, parentsOf, spousesOf };
 }
 
 export function registerApiRoutes(app: Hono): void {
@@ -588,6 +655,199 @@ export function registerApiRoutes(app: Hono): void {
       }
     });
     return c.json({ person, relationships: relatedRelationships });
+  });
+
+  // ─── GET /api/search ──────────────────────────────────────────────────────
+  app.get("/api/search", (c) => {
+    const q = (c.req.query("q") ?? "").trim().toLowerCase();
+    if (!q) return c.json([]);
+    const genRaw = c.req.query("generation");
+    let genFilter: number | undefined;
+    if (genRaw !== undefined && genRaw !== "") {
+      const n = Number.parseInt(genRaw, 10);
+      if (Number.isNaN(n)) return c.json({ error: "Invalid generation" }, 400);
+      genFilter = n;
+    }
+    const exclude = new Set(
+      (c.req.query("exclude") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    );
+    const family = loadFamily(projectPath());
+    const { all, nameById, parentsOf, spousesOf } = searchIndex(family);
+    const scored: Array<{
+      p: (typeof all)[number];
+      parents: string[];
+      spouses: string[];
+      score: number;
+    }> = [];
+    for (const p of all) {
+      if (exclude.has(p.id)) continue;
+      if (genFilter !== undefined && p.generation !== genFilter) continue;
+      const parents = parentsOf.get(p.id) ?? [];
+      const fatherNames = parents.map((id) => nameById.get(id) ?? "");
+      const name = p.name.toLowerCase();
+      const id = p.id.toLowerCase();
+      const zi = (p.courtesy_name ?? "").toLowerCase();
+      let score: number | null = null;
+      if (name === q) score = 0;
+      else if (name.startsWith(q)) score = 1;
+      else if (name.includes(q)) score = 2;
+      else if (id.includes(q)) score = 3;
+      else if (zi.includes(q)) score = 4;
+      else if (fatherNames.some((n) => n.toLowerCase().includes(q))) score = 5;
+      if (score === null) continue;
+      scored.push({ p, parents, spouses: spousesOf.get(p.id) ?? [], score });
+    }
+    scored.sort(
+      (a, b) =>
+        a.score - b.score ||
+        (a.p.generation ?? 0) - (b.p.generation ?? 0) ||
+        a.p.name.localeCompare(b.p.name),
+    );
+    return c.json(
+      scored.slice(0, 20).map(({ p, parents, spouses }) => ({
+        id: p.id,
+        name: p.name,
+        generation: p.generation,
+        gender: p.gender,
+        birth_order_text: p.birth_order_text,
+        courtesy_name: p.courtesy_name,
+        parents: parents.map((id) => ({ id, name: nameById.get(id) ?? id })),
+        spouses: spouses.map((id) => ({ id, name: nameById.get(id) ?? id })),
+      })),
+    );
+  });
+
+  // ─── POST /api/persons/:id/relatives ──────────────────────────────────────
+  app.post("/api/persons/:id/relatives", async (c) => {
+    const p = projectPath();
+    const anchorId = c.req.param("id");
+    const ctx = ensureSession(c);
+    const started = performance.now();
+    const body = await c.req
+      .json<{
+        kind?: string;
+        target?: { mode?: string; person?: Record<string, unknown>; id?: string };
+        position?: number;
+      }>()
+      .catch(() => null);
+    const kind = body?.kind;
+    const mode = body?.target?.mode;
+    const relationType =
+      kind === "parent" || kind === "child"
+        ? "parent_child"
+        : kind === "spouse"
+          ? "spouse"
+          : null;
+    if (!relationType || !body?.target || (mode !== "new" && mode !== "existing")) {
+      return c.json({ error: "Invalid relative request" }, 400);
+    }
+
+    try {
+      const target: RelativeTarget =
+        mode === "new"
+          ? { mode: "new", person: relativeNewPerson(body.target.person ?? {}) }
+          : { mode: "existing", id: String(body.target.id ?? "").trim() };
+      if (target.mode === "existing" && !target.id) {
+        throw new FamilyEditError("Missing existing person id");
+      }
+      const spec: AddRelativeSpec =
+        kind === "child"
+          ? {
+              kind: "child",
+              target,
+              position:
+                typeof body.position === "number" ? body.position : undefined,
+            }
+          : { kind: kind as "parent" | "spouse", target };
+
+      const result = addRelative(loadFamily(p), anchorId, spec);
+      writeFamily(result.family, join(p, "family.toml"));
+
+      const relBody: RelationBody =
+        result.relation.type === "spouse"
+          ? {
+              type: "spouse",
+              person1: result.relation.person1,
+              person2: result.relation.person2,
+            }
+          : {
+              type: "parent_child",
+              parent: result.relation.parent,
+              child: result.relation.child,
+            };
+      const relGen = relationGeneration(result.family, relBody.type, relBody);
+      const durationMs = performance.now() - started;
+
+      if (target.mode === "new") {
+        const newPerson = target.person;
+        const fieldCount = [
+          newPerson.rank,
+          newPerson.zi,
+          newPerson.born,
+          newPerson.died,
+          newPerson.note,
+          newPerson.photo,
+          newPerson.marriedTo,
+        ].filter((v) => typeof v === "string" && v.trim() !== "").length;
+        const gen = findPersonInFamily(result.family, result.personId)?.generation;
+        recordMutation(c, ctx, {
+          action: "person.add",
+          target: {
+            kind: "person",
+            id: result.personId,
+            name: newPerson.name,
+            generation: gen,
+          },
+          payload: { generation: gen, fieldCount },
+          before: null,
+          after: personSnapshot(result.family, result.personId),
+          durationMs,
+          ok: true,
+        });
+      }
+
+      recordMutation(c, ctx, {
+        action: "relation.add",
+        target: {
+          kind: "relation",
+          id: descriptorId(relBody.type, [
+            relBody.parent ?? relBody.person1,
+            relBody.child ?? relBody.person2,
+          ]),
+          generation: relGen,
+        },
+        payload: { relationType: relBody.type, generation: relGen },
+        before: null,
+        after: relationDescriptor(relBody.type, relBody),
+        durationMs,
+        ok: true,
+      });
+
+      const person = personsOf(result.family).find((x) => x.id === result.personId) ?? null;
+      return c.json({
+        success: true,
+        personId: result.personId,
+        relation: relBody,
+        person,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "写入失败";
+      recordMutation(c, ctx, {
+        action: "relation.add",
+        target: { kind: "relation", id: descriptorId(relationType, []) },
+        payload: { relationType },
+        before: null,
+        after: null,
+        durationMs: performance.now() - started,
+        ok: false,
+        error: message,
+      });
+      const conflict = /已存在|同一户|另一户|不同的婚配户/.test(message);
+      return c.json({ error: message }, conflict ? 409 : 400);
+    }
   });
 
   // ─── GET /api/relationships ───────────────────────────────────────────────
@@ -1037,7 +1297,7 @@ export function registerApiRoutes(app: Hono): void {
       const childId = body.child ?? body.person2;
       const next =
         body.type === "spouse"
-          ? addRelation(family, { type: "spouse", husband: body.person1!, wife: body.person2! })
+          ? addRelation(family, { type: "spouse", person1: body.person1!, person2: body.person2! })
           : body.type === "parent_child"
             ? addRelation(family, { type: "parent_child", parent: parentId!, child: childId! })
             : body.type === "adoption"
@@ -1100,7 +1360,7 @@ export function registerApiRoutes(app: Hono): void {
         body.type === "parent_child"
           ? removeRelation(family, { type: "parent_child", parent: body.parent!, child: body.child! })
           : body.type === "spouse"
-            ? removeRelation(family, { type: "spouse", husband: body.person1!, wife: body.person2! })
+            ? removeRelation(family, { type: "spouse", person1: body.person1!, person2: body.person2! })
             : null;
       if (!next) {
         recordMutation(c, ctx, {
