@@ -92,6 +92,63 @@ export type AddRelativeResult = {
   relation: Relationship;
 };
 
+/** 三步向导第 1 步的本人字段。 */
+export type DraftPerson = {
+  generation: number;
+  name: string;
+  sex: Sex;
+  rank?: string;
+  zi?: string;
+  born?: string;
+  died?: string;
+  note?: string;
+  photo?: string;
+};
+
+/** 三步向导第 2 步的关系行；父母只允许选已有。 */
+export type DraftRelation =
+  | { kind: "parent"; target: { mode: "existing"; id: string } }
+  | { kind: "spouse"; target: RelativeTarget }
+  | {
+      kind: "child";
+      target: RelativeTarget;
+      position?: number;
+      /** 只允许「新建女儿」；由调用方合并到新人的 o 表。 */
+      marriedTo?: string;
+    };
+
+export type AddPersonWithRelationsSpec = {
+  person: DraftPerson;
+  relations: DraftRelation[];
+};
+
+export type AddedPersonSummary = {
+  id: string;
+  name: string;
+  generation: number;
+  sex: Sex;
+  role: "self" | "parent" | "spouse" | "child";
+};
+
+export type AddedRelationSummary = {
+  kind: "parent" | "spouse" | "child";
+  targetMode: "new" | "existing";
+  targetId: string;
+  targetName: string;
+  generation: number;
+  relation: Relationship;
+  position?: number;
+  marriedTo?: string;
+};
+
+export type AddPersonWithRelationsResult = {
+  family: Family;
+  personId: string;
+  addedPersons: AddedPersonSummary[];
+  addedRelations: AddedRelationSummary[];
+  warnings: string[];
+};
+
 /** 加一个人。返回新家族与新 id。 */
 export function addPerson(family: Family, input: NewPerson): { family: Family; id: string } {
   const next = clone(family);
@@ -429,6 +486,127 @@ export function addRelative(
     personId: added.id,
     relation: { type: "parent_child", parent: anchorId, child: added.id },
   };
+}
+
+/**
+ * 三步向导的原子写：先建本人，再按顺序建立关系。
+ *
+ * 纯函数；任何一步失败都抛错，原 `family` 不变。复用 addPerson /
+ * addRelative（后者复用 addRelation），不另立关系模型。父母只允许 existing。
+ */
+export function addPersonWithRelations(
+  family: Family,
+  spec: AddPersonWithRelationsSpec,
+): AddPersonWithRelationsResult {
+  const generation = spec.person.generation;
+  if (!Number.isInteger(generation) || generation < 1) {
+    throw new FamilyEditError("世代必须是正整数");
+  }
+
+  let working = family;
+  if (!family.g.some((g) => g.n === generation)) {
+    working = clone(family);
+    ensureGeneration(working, generation);
+  }
+
+  const main = addPerson(working, {
+    gen: generation,
+    name: spec.person.name,
+    sex: spec.person.sex,
+    rank: spec.person.rank,
+    zi: spec.person.zi,
+    born: spec.person.born,
+    died: spec.person.died,
+    note: spec.person.note,
+    photo: spec.person.photo,
+  });
+  let current = main.family;
+  const personId = main.id;
+  const addedPersons: AddedPersonSummary[] = [
+    {
+      id: personId,
+      name: spec.person.name.trim(),
+      generation,
+      sex: spec.person.sex,
+      role: "self",
+    },
+  ];
+  const addedRelations: AddedRelationSummary[] = [];
+  const warnings: string[] = [];
+  let hasParent = false;
+  let hasSpouse = false;
+
+  for (const rel of spec.relations) {
+    let target: RelativeTarget = rel.target;
+    if (rel.kind === "parent") {
+      if (target.mode !== "existing") {
+        throw new FamilyEditError("父母只能选择已有族人");
+      }
+      hasParent = true;
+    }
+    if (rel.kind === "spouse") hasSpouse = true;
+
+    let marriedTo: string | undefined;
+    if (rel.kind === "child" && rel.marriedTo !== undefined) {
+      marriedTo = rel.marriedTo.trim();
+      if (marriedTo === "") marriedTo = undefined;
+      if (marriedTo !== undefined) {
+        if (target.mode !== "new") {
+          throw new FamilyEditError("选已有子女不能同时设置出嫁");
+        }
+        if (target.person.sex !== "f") {
+          throw new FamilyEditError("出嫁只适用于女儿");
+        }
+        target = { mode: "new", person: { ...target.person, marriedTo } };
+      }
+    }
+
+    const result = addRelative(current, personId, {
+      kind: rel.kind,
+      target,
+      position: rel.kind === "child" ? rel.position : undefined,
+    });
+    current = result.family;
+    const targetPerson = requirePerson(current, result.personId);
+    if (target.mode === "new") {
+      addedPersons.push({
+        id: result.personId,
+        name: targetPerson.person.name,
+        generation: targetPerson.gen.n,
+        sex: targetPerson.person.sex,
+        role: rel.kind === "parent" ? "parent" : rel.kind === "spouse" ? "spouse" : "child",
+      });
+    }
+    addedRelations.push({
+      kind: rel.kind,
+      targetMode: target.mode,
+      targetId: result.personId,
+      targetName: targetPerson.person.name,
+      generation: targetPerson.gen.n,
+      relation: result.relation,
+      position: rel.kind === "child" ? rel.position : undefined,
+      marriedTo,
+    });
+  }
+
+  // 主人物第 2 世以上没有父母：男性/未婚女性会被校验报缺父；已婚入女性豁免。
+  const mainIsMarriedIn = spec.person.sex === "f" && hasSpouse;
+  if (generation > 1 && !hasParent && !mainIsMarriedIn) {
+    warnings.push(
+      `未添加父/母：保存后第 ${generation} 世 ${spec.person.name.trim()} 会成为缺父记录`,
+    );
+  }
+  for (const rel of spec.relations) {
+    if (
+      rel.kind === "child" &&
+      rel.target.mode === "new" &&
+      !(rel.target.person.rank && rel.target.person.rank.trim() !== "")
+    ) {
+      warnings.push(`子女 ${rel.target.person.name.trim()} 未填排行`);
+    }
+  }
+
+  return { family: current, personId, addedPersons, addedRelations, warnings };
 }
 
 function requirePersonGen(family: Family, id: string): { gen: Generation; person: Person } {

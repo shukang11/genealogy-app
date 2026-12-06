@@ -3,6 +3,7 @@ import { parseFamily, validateFamily, writeFamily, type Family } from "../src/fa
 import {
   FamilyEditError,
   addPerson,
+  addPersonWithRelations,
   addRelation,
   addRelative,
   nextPersonId,
@@ -354,6 +355,143 @@ describe("从人物页加亲属 addRelative", () => {
       }),
     ).toThrow(/同一户/);
     expect(JSON.stringify(base())).toBe(before);
+  });
+});
+
+describe("三步向导 addPersonWithRelations", () => {
+  const onlyGen1: Family = {
+    name: "只有一世",
+    g: [{ n: 1, name: "始祖", p: [{ id: "1-guangzu", name: "光祖", sex: "m" }] }],
+  };
+
+  test("新建本人 + 配偶 + 两个子女 + 已有父亲；自动补世代", () => {
+    const result = addPersonWithRelations(onlyGen1, {
+      person: { generation: 2, name: "文远", sex: "m", rank: "长子" },
+      relations: [
+        { kind: "parent", target: { mode: "existing", id: "1-guangzu" } },
+        { kind: "spouse", target: { mode: "new", person: { name: "周氏", sex: "f" } } },
+        {
+          kind: "child",
+          target: { mode: "new", person: { name: "守成", sex: "m", rank: "长子" } },
+        },
+        {
+          kind: "child",
+          target: { mode: "new", person: { name: "守业", sex: "m", rank: "次子" } },
+        },
+      ],
+    });
+    expect(result.family.g.map((g) => g.n)).toEqual([1, 2, 3]);
+    expect(result.addedPersons.map((p) => p.name)).toEqual(["文远", "周氏", "守成", "守业"]);
+    expect(result.addedPersons.map((p) => p.role)).toEqual(["self", "spouse", "child", "child"]);
+    expect(result.addedRelations.map((r) => r.kind)).toEqual(["parent", "spouse", "child", "child"]);
+    expect(result.addedRelations[0]).toMatchObject({ targetMode: "existing", targetName: "光祖" });
+    expect(result.family.g[0].c?.["1-guangzu"]).toContain(result.personId);
+    expect(validateFamily(result.family).filter((i) => i.level === "error")).toEqual([]);
+  });
+
+  test("选已有配偶/子女；子女 position 插入；新女儿写出嫁", () => {
+    const withPeople = base();
+    withPeople.g[1].p.push({ id: "2-wangshi", name: "王氏", sex: "f" });
+    withPeople.g.push({ n: 3, name: "第三世", p: [{ id: "3-shoucheng", name: "守成", sex: "m" }] });
+    const result = addPersonWithRelations(withPeople, {
+      person: { generation: 2, name: "文远", sex: "m" },
+      relations: [
+        { kind: "spouse", target: { mode: "existing", id: "2-wangshi" } },
+        {
+          kind: "child",
+          target: { mode: "existing", id: "3-shoucheng" },
+          position: 0,
+        },
+        {
+          kind: "child",
+          target: { mode: "new", person: { name: "淑贞", sex: "f", rank: "长女" } },
+          marriedTo: "王门",
+        },
+      ],
+    });
+    expect(result.addedPersons.map((p) => p.name)).toEqual(["文远", "淑贞"]);
+    expect(result.family.g[1].c?.[result.personId]).toEqual([
+      "3-shoucheng",
+      result.addedPersons[1].id,
+    ]);
+    expect(result.family.g[2].o?.[result.addedPersons[1].id]).toBe("王门");
+  });
+
+  test("多配按追加次序；返回 addedRelations 摘要", () => {
+    const result = addPersonWithRelations(base(), {
+      person: { generation: 2, name: "文远", sex: "m" },
+      relations: [
+        { kind: "spouse", target: { mode: "new", person: { name: "王氏", sex: "f" } } },
+        { kind: "spouse", target: { mode: "new", person: { name: "陈氏", sex: "f" } } },
+      ],
+    });
+    const row = result.family.g[1].m?.find((r) => r[0] === result.personId) ?? [];
+    expect(row).toEqual([
+      result.personId,
+      result.addedPersons[1].id,
+      result.addedPersons[2].id,
+    ]);
+    expect(result.addedRelations.map((r) => r.targetMode)).toEqual(["new", "new"]);
+  });
+
+  test("父母只允许已有；跨代/同性/重复/位置越界都报错且原 family 不变", () => {
+    const before = JSON.stringify(base());
+    expect(() =>
+      addPersonWithRelations(base(), {
+        person: { generation: 2, name: "文远", sex: "m" },
+        relations: [
+          {
+            kind: "parent",
+            target: { mode: "new", person: { name: "父", sex: "m" } },
+          } as never,
+        ],
+      }),
+    ).toThrow(/父母只能选择已有/);
+    expect(() =>
+      addPersonWithRelations(base(), {
+        person: { generation: 2, name: "文远", sex: "m" },
+        relations: [{ kind: "parent", target: { mode: "existing", id: "2-wenqi" } }],
+      }),
+    ).toThrow(/第 1 世/);
+    expect(() =>
+      addPersonWithRelations(base(), {
+        person: { generation: 2, name: "文远", sex: "m" },
+        relations: [{ kind: "spouse", target: { mode: "existing", id: "2-wensheng" } }],
+      }),
+    ).toThrow(/一男一女/);
+    expect(() =>
+      addPersonWithRelations(base(), {
+        person: { generation: 2, name: "文远", sex: "m" },
+        relations: [
+          { kind: "spouse", target: { mode: "existing", id: "2-weishi" } },
+          { kind: "spouse", target: { mode: "existing", id: "2-weishi" } },
+        ],
+      }),
+    ).toThrow(/同一户|另一户/);
+    expect(() =>
+      addPersonWithRelations(base(), {
+        person: { generation: 2, name: "文远", sex: "m" },
+        relations: [
+          {
+            kind: "child",
+            target: { mode: "new", person: { name: "某", sex: "m" } },
+            position: 9,
+          },
+        ],
+      }),
+    ).toThrow(/插入位置/);
+    expect(JSON.stringify(base())).toBe(before);
+  });
+
+  test("警告：第2世以上无父母、子女未填排行", () => {
+    const result = addPersonWithRelations(onlyGen1, {
+      person: { generation: 2, name: "文远", sex: "m" },
+      relations: [
+        { kind: "child", target: { mode: "new", person: { name: "守成", sex: "m" } } },
+      ],
+    });
+    expect(result.warnings.some((w) => w.includes("缺父"))).toBe(true);
+    expect(result.warnings.some((w) => w.includes("未填排行"))).toBe(true);
   });
 });
 

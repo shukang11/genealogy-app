@@ -19,6 +19,7 @@ import {
   runOutputPlugins,
   writeFamily,
   addPerson,
+  addPersonWithRelations,
   addRelation,
   addRelative,
   personsOf,
@@ -27,7 +28,10 @@ import {
   updatePerson,
 } from "@genealogy/core";
 import type {
+  AddPersonWithRelationsSpec,
   AddRelativeSpec,
+  DraftPerson,
+  DraftRelation,
   Family,
   NewPerson,
   Relationship,
@@ -484,6 +488,69 @@ function relativeNewPerson(raw: Record<string, unknown>): Omit<NewPerson, "gen">
   };
 }
 
+function draftPerson(raw: Record<string, unknown>): DraftPerson {
+  const generation = Number(raw.generation);
+  if (!Number.isInteger(generation) || generation < 1) {
+    throw new FamilyEditError("世代必须是正整数");
+  }
+  const base = relativeNewPerson(raw);
+  return {
+    generation,
+    name: base.name,
+    sex: base.sex,
+    rank: base.rank,
+    zi: base.zi,
+    born: base.born,
+    died: base.died,
+    note: base.note,
+    photo: base.photo,
+  };
+}
+
+function draftRelations(rawList: unknown): DraftRelation[] {
+  if (!Array.isArray(rawList)) throw new FamilyEditError("relations 必须是数组");
+  return rawList.map((raw, index) => {
+    const row = (raw ?? {}) as Record<string, unknown>;
+    const kind = row.kind;
+    const targetRaw = (row.target ?? {}) as Record<string, unknown>;
+    const mode = targetRaw.mode;
+    if (mode !== "new" && mode !== "existing") {
+      throw new FamilyEditError(`第 ${index + 1} 条关系缺少目标方式`);
+    }
+    if (kind === "parent") {
+      if (mode !== "existing") throw new FamilyEditError("父母只能选择已有族人");
+      const id = String(targetRaw.id ?? "").trim();
+      if (!id) throw new FamilyEditError(`第 ${index + 1} 条关系缺少父母 id`);
+      return { kind: "parent", target: { mode: "existing", id } };
+    }
+    if (kind !== "spouse" && kind !== "child") {
+      throw new FamilyEditError(`第 ${index + 1} 条关系类型不支持`);
+    }
+    const target: RelativeTarget =
+      mode === "new"
+        ? {
+            mode: "new",
+            person: relativeNewPerson((targetRaw.person ?? {}) as Record<string, unknown>),
+          }
+        : { mode: "existing", id: String(targetRaw.id ?? "").trim() };
+    if (target.mode === "existing" && !target.id) {
+      throw new FamilyEditError(`第 ${index + 1} 条关系缺少已有族人 id`);
+    }
+    if (kind === "spouse") return { kind: "spouse", target };
+
+    let position: number | undefined;
+    if (row.position !== undefined) {
+      if (!Number.isInteger(row.position)) {
+        throw new FamilyEditError(`第 ${index + 1} 条子女关系的位置必须是整数`);
+      }
+      position = row.position as number;
+    }
+    const marriedTo =
+      typeof row.marriedTo === "string" ? row.marriedTo : undefined;
+    return { kind: "child", target, position, marriedTo };
+  });
+}
+
 function searchIndex(family: Family) {
   const all = personsOf(family);
   const nameById = new Map(all.map((p) => [p.id, p.name]));
@@ -718,6 +785,99 @@ export function registerApiRoutes(app: Hono): void {
         spouses: spouses.map((id) => ({ id, name: nameById.get(id) ?? id })),
       })),
     );
+  });
+
+  // ─── POST /api/persons/draft ─────────────────────────────────────────────
+  // 三步向导：dryRun=true 只在内存构建并返回摘要；false 才写一次 family.toml。
+  app.post("/api/persons/draft", async (c) => {
+    const p = projectPath();
+    const ctx = ensureSession(c);
+    const started = performance.now();
+    const body = await c.req
+      .json<{
+        person?: Record<string, unknown>;
+        relations?: unknown;
+        dryRun?: boolean;
+      }>()
+      .catch(() => null);
+    if (!body?.person || typeof body.person !== "object") {
+      return c.json({ error: "Missing person" }, 400);
+    }
+
+    try {
+      const person = draftPerson(body.person);
+      const relations = draftRelations(body.relations ?? []);
+      const spec: AddPersonWithRelationsSpec = { person, relations };
+      const result = addPersonWithRelations(loadFamily(p), spec);
+      const dryRun = body.dryRun !== false;
+
+      if (!dryRun) {
+        writeFamily(result.family, join(p, "family.toml"));
+        const durationMs = performance.now() - started;
+        for (const added of result.addedPersons) {
+          recordMutation(c, ctx, {
+            action: "person.add",
+            target: {
+              kind: "person",
+              id: added.id,
+              name: added.name,
+              generation: added.generation,
+            },
+            payload: { generation: added.generation, fieldCount: 0 },
+            before: null,
+            after: personSnapshot(result.family, added.id),
+            durationMs,
+            ok: true,
+          });
+        }
+        for (const rel of result.addedRelations) {
+          const relBody: RelationBody =
+            rel.relation.type === "spouse"
+              ? {
+                  type: "spouse",
+                  person1: rel.relation.person1,
+                  person2: rel.relation.person2,
+                }
+              : {
+                  type: "parent_child",
+                  parent: rel.relation.parent,
+                  child: rel.relation.child,
+                };
+          recordMutation(c, ctx, {
+            action: "relation.add",
+            target: {
+              kind: "relation",
+              id: descriptorId(relBody.type, [
+                relBody.parent ?? relBody.person1,
+                relBody.child ?? relBody.person2,
+              ]),
+              generation: rel.generation,
+            },
+            payload: { relationType: relBody.type, generation: rel.generation },
+            before: null,
+            after: relationDescriptor(relBody.type, relBody),
+            durationMs,
+            ok: true,
+          });
+        }
+      }
+
+      const personView =
+        personsOf(result.family).find((x) => x.id === result.personId) ?? null;
+      return c.json({
+        ok: true,
+        dryRun,
+        personId: result.personId,
+        person: personView,
+        addedPersons: result.addedPersons,
+        addedRelations: result.addedRelations,
+        warnings: result.warnings,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "写入失败";
+      const conflict = /已存在|同一户|另一户|不同的婚配户/.test(message);
+      return c.json({ error: message }, conflict ? 409 : 400);
+    }
   });
 
   // ─── POST /api/persons/:id/relatives ──────────────────────────────────────

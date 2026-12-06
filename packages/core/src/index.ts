@@ -18,6 +18,7 @@ export type { LoadedProject } from "./load";
 export {
   FamilyEditError,
   addPerson,
+  addPersonWithRelations,
   addRelation,
   addRelative,
   nextPersonId,
@@ -27,8 +28,14 @@ export {
   updatePerson,
 } from "./family-edit";
 export type {
+  AddedPersonSummary,
+  AddedRelationSummary,
+  AddPersonWithRelationsResult,
+  AddPersonWithRelationsSpec,
   AddRelativeResult,
   AddRelativeSpec,
+  DraftPerson,
+  DraftRelation,
   NewPerson,
   PersonPatch,
   RelationInput,
