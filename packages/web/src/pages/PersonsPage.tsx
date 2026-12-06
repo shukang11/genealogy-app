@@ -62,7 +62,7 @@ export default function PersonsPage({ gen }: { gen?: string }) {
             <i class="fa-solid fa-magnifying-glass"></i>
             <input type="text" id="search-input" placeholder="按姓名、字号检索…" />
           </div>
-          <a href="/editor" class="add-btn"><i class="fa-solid fa-plus"></i> 新增族人</a>
+          <a href="/new" class="add-btn"><i class="fa-solid fa-plus"></i> 新增族人</a>
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import { getProjectPath } from "../lib/state";
 import DashboardPage from "../pages/DashboardPage";
 import PersonsPage from "../pages/PersonsPage";
 import PersonDetailPage from "../pages/PersonDetailPage";
+import NewPersonPage from "../pages/NewPersonPage";
 import FamilyTreePage from "../pages/FamilyTreePage";
 import EditorPage from "../pages/EditorPage";
 import ValidationPage from "../pages/ValidationPage";
@@ -29,7 +30,11 @@ export function registerPageRoutes(app: Hono): void {
 
   app.get("/person/:id", (c) => {
     const id = c.req.param("id");
-    return c.html(<PersonDetailPage id={id} />);
+    return c.html(<PersonDetailPage id={id} added={c.req.query("added") === "1"} />);
+  });
+
+  app.get("/new", (c) => {
+    return c.html(<NewPersonPage />);
   });
 
   app.get("/family-tree", (c) => {
@@ -38,6 +43,8 @@ export function registerPageRoutes(app: Hono): void {
 
   app.get("/editor", (c) => {
     const editId = c.req.query("id") || null;
+    // 新增入口统一到三步向导；/editor 只保留编辑资料模式。
+    if (!editId) return c.redirect("/new");
     return c.html(<EditorPage editId={editId} />);
   });
 

@@ -126,46 +126,6 @@ export default function EditorPage({ editId }: { editId?: string | null }) {
           </div>
         </div>
 
-        {!isEdit && (
-          <div class="card" style="margin-top: var(--sa-space-md);">
-            <h3>登记关系</h3>
-            <p style="color: var(--sa-text-muted); font-size: var(--sa-text-sm); margin-bottom: var(--sa-space-md);">可选：同时将此人与已有族人关联</p>
-            <div class="form-section">
-              <div class="form-row">
-                <div class="field">
-                  <label>关系类型</label>
-                  <p class="field-hint">可选。父母（需指定方向）/ 兄弟 / 夫妻</p>
-                  <select id="rel-type" class="field" style="margin-bottom: var(--sa-space-sm);">
-                    <option value="">—</option>
-                    <option value="parent_child">父母</option>
-                    <option value="sibling">兄弟</option>
-                    <option value="spouse">夫妻</option>
-                  </select>
-                </div>
-                <div class="field">
-                  <label>备注</label>
-                  <p class="field-hint">如：继子、养女、入赘…</p>
-                  <input type="text" id="rel-notes" class="field" style="margin-bottom: var(--sa-space-sm);" />
-                </div>
-              </div>
-              <div id="direction-wrap" style="display: none;">
-                <div class="direction-row">
-                  <label><input type="radio" name="rel-direction" value="parent" /> 新人是父/母</label>
-                  <label><input type="radio" name="rel-direction" value="child" id="rel-direction-child" checked /> 新人是子/女</label>
-                </div>
-                <p class="field-hint" style="margin-bottom: var(--sa-space-sm);">"新人是父/母" = 新人是对方的长辈；"新人是子/女" = 新人是对方的晚辈</p>
-              </div>
-              <div class="field">
-                <label>对方</label>
-                <p class="field-hint">从列表中选择（可输入筛选），选项格式：第N世 · 姓名 (ID)</p>
-                <input type="text" id="rel-counterpart" class="field" list="persons-list" style="margin-bottom: var(--sa-space-sm);" />
-                <p id="rel-counterpart-display" class="field-hint" style="color: var(--sa-primary);"></p>
-                <datalist id="persons-list"></datalist>
-              </div>
-            </div>
-          </div>
-        )}
-
         <div id="form-error" class="error-banner" style="display: none; margin-top: var(--sa-space-sm);"></div>
         <div style="display: flex; gap: var(--sa-space-sm); margin-top: var(--sa-space-sm);">
           <button id="submit-btn" class="btn btn-primary" onclick={isEdit ? "submitEdit()" : "submitForm()"}>

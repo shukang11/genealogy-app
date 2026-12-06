@@ -78,6 +78,13 @@ app.get("/assets/person-relations.js", async (_c) => {
   });
 });
 
+app.get("/assets/new-person-wizard.js", async (_c) => {
+  const file = Bun.file(join(webAssetsRoot, "new-person-wizard.js"));
+  return new Response(file, {
+    headers: { "Content-Type": "text/javascript; charset=utf-8" },
+  });
+});
+
 // ─── Project resources (uploaded images) ──────────────────────────────────
 app.get("/project-resources/*", async (c) => {
   if (!projectPath) return c.notFound();

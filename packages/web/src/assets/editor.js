@@ -194,8 +194,8 @@ document.getElementById('photo-input').addEventListener('change', async function
   }
 });
 
-// ── add-mode listeners ──
-if (!EDIT_ID) {
+// ── add-mode listeners（/editor 无 id 已重定向 /new；保留守卫避免空节点） ──
+if (!EDIT_ID && document.getElementById('rel-type')) {
   document.getElementById('rel-type').addEventListener('change', function() {
     document.getElementById('direction-wrap').style.display = this.value === 'parent_child' ? 'block' : 'none';
     deriveGenerationFromCounterpart();

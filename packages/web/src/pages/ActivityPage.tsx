@@ -189,9 +189,9 @@ export default function ActivityPage({ session, action, type, date }: ActivityPa
         </div>
         <div class="empty-state">
           <i class="fa-regular fa-clock"></i>
-          <p>还没有操作记录，去 /editor 试一下</p>
-          <a href="/editor" class="btn btn-primary" style="margin-top: var(--sa-space-md);">
-            <i class="fa-solid fa-user-plus"></i> 去编辑器
+          <p>还没有操作记录，去 /new 试一下</p>
+          <a href="/new" class="btn btn-primary" style="margin-top: var(--sa-space-md);">
+            <i class="fa-solid fa-user-plus"></i> 去新增
           </a>
         </div>
       </Layout>
@@ -227,7 +227,7 @@ export default function ActivityPage({ session, action, type, date }: ActivityPa
           </div>
         </div>
         <div class="page-header-right">
-          <a href="/editor" class="add-btn"><i class="fa-solid fa-user-plus"></i> 去编辑器</a>
+          <a href="/new" class="add-btn"><i class="fa-solid fa-user-plus"></i> 去新增</a>
         </div>
       </div>
 

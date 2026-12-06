@@ -163,7 +163,7 @@ export default function DashboardPage() {
 
       <h2>快捷操作</h2>
       <div class="actions-grid">
-        <a href="/editor" class="action-card">
+        <a href="/new" class="action-card">
           <div class="icon-box"><i class="fa-regular fa-user"></i></div>
           <div class="action-text">
             <h4>新增族人</h4>

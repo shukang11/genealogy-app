@@ -123,6 +123,15 @@ family.toml ──parseFamily──▶ Family ──validateFamily──▶ 5 �
 - **维护台页面是实现，不是原型**：改界面直接改 `packages/web/src/pages/`，不要另开 HTML 原型。`prototypes/` 只留 `style-guide.html`（成品态参照）与 `_template.html`（新屏骨架）。
 - 维护台（`packages/web`）：Hono + React SSR，本地端口 3000/3001，读写一律经 core。
 
+### 新增族人（三步向导）
+
+- 入口统一为 `/new`；旧 `/editor` 无 `id` 重定向到 `/new`，`/editor?id=` 只保留编辑资料。
+- 第 1 步本人、第 2 步关系都只在浏览器内存维护草稿；关闭/刷新会丢失，页面明确写「确定前不会保存」。
+- 第 3 步进入时 `POST /api/persons/draft` 带 `dryRun: true`，服务端在内存构建并返回人物/关系摘要与警告；点「确定并保存」再以 `dryRun: false` 调用同一端点，服务端只 `writeFamily` 一次。任何关系不合法则整批失败、文件字节不变。
+- 关系：配偶/子女可选新建或已有；父母只能选已有；子女支持插入位置；出嫁只出现在「新建女儿」。第 2 步按 kind 自动过滤世代（parent=本人-1，spouse=本人，child=本人+1）。
+- 成功后跳 `/person/:id?added=1`，人物页顶部提示「已添加。可继续添加配偶/子女」并给快捷弹窗按钮。
+- 读页面（列表/详情/世系图/总览/新增页）用 `loadProject({ tolerateErrors: true })`，顶部红条显示错误数；`generate` 仍严格校验。
+
 ### 维护台活动日志（本地，append-only）
 
 - **位置**：项目目录（含 `family.toml` 的目录）下 `data/logs/journal-YYYYMMDD.jsonl`，一行一个 JSON 事件。临时/测试项目同样落在其项目目录；运行日志不入库（`data/` 已在 `.gitignore`）。

@@ -137,8 +137,8 @@ describe("/activity SSR", () => {
     const res = await app.request("/activity");
     expect(res.status).toBe(200);
     const html = await res.text();
-    expect(html).toContain("还没有操作记录，去 /editor 试一下");
-    expect(html).toContain('href="/editor"');
+    expect(html).toContain("还没有操作记录，去 /new 试一下");
+    expect(html).toContain('href="/new"');
   });
 
   test("渲染总览、会话列表与时间线", async () => {

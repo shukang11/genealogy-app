@@ -66,7 +66,7 @@ function relMeta(item: RelativeItem): string {
   return [gen, life].filter(Boolean).join(" · ");
 }
 
-export default function PersonDetailPage({ id }: { id: string }) {
+export default function PersonDetailPage({ id, added = false }: { id: string; added?: boolean }) {
   const projectPath = getProjectPath();
   if (!projectPath) {
     return (
@@ -184,6 +184,23 @@ export default function PersonDetailPage({ id }: { id: string }) {
       <div class="page-header">
         <a href="/persons" class="back-link"><i class="fa-solid fa-arrow-left"></i> 族人列表</a>
       </div>
+
+      {added && (
+        <div class="success-banner" id="added-banner" style="margin-bottom: var(--sa-space-md); flex-wrap: wrap;">
+          <i class="fa-solid fa-circle-check"></i>
+          <div style="flex: 1; min-width: 200px;">
+            <strong>已添加。可继续添加配偶/子女</strong>
+            <div style="display: flex; gap: var(--sa-space-2xs); flex-wrap: wrap; margin-top: var(--sa-space-2xs);">
+              <button type="button" class="btn btn-sm" onclick="openRelativeModal('spouse')">
+                <i class="fa-solid fa-plus"></i> 添加配偶
+              </button>
+              <button type="button" class="btn btn-sm" onclick="openRelativeModal('child')">
+                <i class="fa-solid fa-plus"></i> 添加子女
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div style="display: flex; gap: var(--sa-space-sm); margin-bottom: var(--sa-space-md);">
         <a href={`/editor?id=${encodeURIComponent(id)}`} class="btn btn-primary">
