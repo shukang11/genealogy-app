@@ -29,7 +29,7 @@ sample-project/
 name = "sample-project"           # 项目名，CLI 标识，缺省回退目录名
 title = "样例族谱"      # 封面谱题；缺省回退 name
 version = "0.1.0"           # 可选
-template = "modern"         # 导出模板：modern（默认）/ generation
+template = "fused"          # 导出模板：融合版世代名录（旧值 modern / generation 只做兼容读取）
 
 # ══ 第三世 · 守贵 守荣
 [[g]]
@@ -100,9 +100,9 @@ family.toml ──parseFamily──▶ Family ──validateFamily──▶ 5 �
 |---|---|---|
 | 装载 | `core/src/family.ts`（`parseFamily` / `writeFamily`） | 形状不对就抛错，不猜 |
 | 校验 | `core/src/family.ts`（`validateFamily`） | 5 条规则，返回 `{level, message, id}` |
-| 适配 | `core/src/family-to-template.ts` | 把 `m`/`c`/`a`/`o` 翻成渲染层吃的 `spouse` / `parent_child` / `adoption_out`。**每个孩子只出一条亲子边**（生父优先，无生父用首位嗣父），世系图一人一节点 |
-| 渲染 | `packages/renderer/`（React/JSX → HTML 字符串） | 纯函数，不读盘 |
-| 输出 | `packages/core/src/output/` | `HtmlOutputPlugin` 拷贝资产；`PdfOutputPlugin` 起 Node 子进程打印 |
+| 适配 | `src/renderer/family-view.ts` | 把 `m`/`c`/`a`/`o` 翻成渲染层吃的 `spouse` / `parent_child` / `adoption_out`。**每个孩子只出一条亲子边**用于落位（生父优先，无生父用首位嗣父），每位嗣父另出一条出嗣边供页面画虚线 |
+| 渲染 | `src/renderer/`（纯 TS 字符串模板） | 纯函数，不读盘 |
+| 输出 | `src/core/output.ts` | `HtmlOutputPlugin` 拷贝资产；`PdfOutputPlugin` 起 Node 子进程打印 |
 
 `Generator` / `Project` 仍在，负责把「装载 → 校验 → 渲染 → 写盘」串起来；写盘只发生在插件层。
 
@@ -111,11 +111,11 @@ family.toml ──parseFamily──▶ Family ──validateFamily──▶ 5 �
 | 成品 | 形态 |
 |---|---|
 | HTML 站点 | `output/index.html` + `output/assets/` + `output/resources/`，`file://` 直接可开，不依赖网络 |
-| 模板 `modern`（默认） | D3 世系图 + 数据内嵌 `window.familyData` + 统计摘要；点人开侧栏看父母/配偶/子女/兄弟姐妹 |
-| 模板 `generation` | 按世代列名录 |
+| 交互页（唯一模板） | 融合版世代名录：**一世一行** —— 左列 sticky 世代标签（世号/世名/字辈/人数），右侧本世代全部夫妻合卡单行横排（同父房支仍是轻分组框），溢出交给画布横向滚动 + 世代跳转 + 搜索；卡片双态（详览 222px 四层：标题行 / 1 行生卒 / 全部配偶 / 带排行的全部子女；紧凑 140px 只留姓名·特殊标记·配偶名），顶部一键切换，单世主卡 > 8 默认紧凑；详览卡高由脚本按「内容最费的那张卡」统一写入 `--unit-detail-h`（基准 168px），同形态严格等高且子女栏不截断，备注只在右侧抽屉；画布缩放 40%–150%（工具栏 − / 比例 / + / 总览 + Ctrl(⌘) 滚轮，外层尺寸包装 `自然尺寸 × zoom`，连线锚点除以 zoom 回到未缩放自然坐标）；单击卡片按需画向上完整祖先链与向下直系子女（嗣父/嗣子虚线），紧凑态下聚焦自动展开本人 + 祖先链 + 直系子女、其余降暗；排行只出现在父卡子女栏，本人卡不重复；双击或点「详情」/配偶名开人物抽屉；数据内嵌 `window.familyData` |
+| 旧模板名 | `modern` / `generation` 只做兼容：统一输出融合版，`generate -t` 给温和提示 |
 | PDF | `output/genealogy.pdf`：A4 打印模板（样式内联、自包含）→ Playwright headless Chromium 打印。封面印谱题、`N 世 · M 人`、生成日期 |
 
-导出站自带静态资产（`packages/renderer/assets/`：`tokens.css` 的 `:root` 副本、抽屉样式与脚本、D3、Font Awesome），生成期不读仓库其它目录。
+导出站自带静态资产（仓库根 `assets/`：`tokens.css`、`generation.css`、抽屉样式与脚本、Font Awesome），生成期不读仓库其它目录；D3 已随独立世系图模式下线。
 
 ## 6. 界面与设计
 
@@ -151,7 +151,7 @@ family.toml ──parseFamily──▶ Family ──validateFamily──▶ 5 �
 | `genealogy init <dir>` | 建项目骨架 |
 | `genealogy generation add -g <n> -n <name>` | 加一世 |
 | `genealogy validate` | 跑 5 条校验 |
-| `genealogy generate -t <modern\|generation> -o <dir> [--pdf]` | 出成品 |
+| `genealogy generate -o <dir> [--pdf]` | 出成品（融合版世代名录；`-t` 仅兼容旧值） |
 | `genealogy serve` / `dev` | 起维护台 / 静态预览 |
 | `genealogy stats` / `id` / `template` | 统计 / ID 工具 / 模板脚手架 |
 
@@ -164,6 +164,6 @@ Bun（运行时 + 包管理 + 测试）· TypeScript `strict` · cac（CLI 参�
 - **父链缺失**（当前真实数据）：`sample-project` 有 96 人没有父（第十二至十六世，第十四世 78 人）。原因是转录时「N 子：名字列表」没落进数据；`validate` 报红，`generate` 被拦。这是数据问题，不是校验过严。
 - **编辑器写回已接**：加人/改人/删人、加/删关系直接改根 `family.toml`（`family-edit.ts` 纯函数 + `writeFamily()`）。表单字段与 Person 的 9 个字段一一对应，`married_to` 落 `o` 表。整代 TOML 回写端点已删除——单文件下没有「一代一个文件」可覆盖。
 - **旧布局仍可读**：目录里有 `genealogy.yaml` + `genNN_*` 而没有 `family.toml` 时，`parseProject` 走旧解析并适配；两边都在时 `family.toml` 优先。转换工具：`bun run packages/core/scripts/to-family.ts <dir> --write`。
-- **出嗣链不检测环**：A→B→C→A 的收养环路会产出错误的继承关系，见 [rejected/2026-07-04-adoption-cycle-detection](../.agents/notes/rejected/2026-07-04-adoption-cycle-detection.md)。
+- **出嗣链不检测环**：A→B→C→A 的收养环路会产出错误的继承关系；导出页的祖先上溯带 `visited` 防环，不会死循环，但数据本身仍应复核，见 [rejected/2026-07-04-adoption-cycle-detection](../.agents/notes/rejected/2026-07-04-adoption-cycle-detection.md)。
 - **PDF 依赖 Node + Chromium**：`PdfOutputPlugin` 直接 `spawn("node", …)`；Bun 下 `chromium.launch()` 会挂起，所以走 Node 子进程。PATH 里没有 node 时 PDF 相关测试会红。
 - **多谱同一项目、SQLite 缓存、源图打包导出**：不在范围。

@@ -1,0 +1,760 @@
+/*
+ * 融合版世代名录 —— 唯一交互模板的样式表（典籍视觉：纸 · 墨 · 朱 · 赭）。
+ *
+ * 结构：按世分区的卡片网格（同父兄弟姐妹成组）+ 按需血脉连线图层 + 聚焦摘要条。
+ * 视觉 token 全部来自 tokens.css；这里只写布局与组件规则，不再声明 --sa-*。
+ * 卡片是「夫妻合卡」：配氏不单独占格，配偶栏每一位都可点开详情。
+ *
+ * 三条视觉纪律（避免「流程图 + AI 卡片」感）：
+ *   1. 纸面靠极淡晕染与细墨线分层，不靠毛玻璃、厚阴影、上浮位移；
+ *   2. 色系收拢到纸（暖白）/ 墨（深褐黑）/ 朱（朱砂）/ 赭（赭石），不用男蓝女粉；
+ *   3. 圆角只用 tokens 的四档刻度，方正微圆角，不做处处大胶囊。
+ */
+
+/* ── 页面骨架 ── */
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--sa-font-ui);
+  color: var(--sa-text);
+  background-color: var(--sa-bg);
+  /* 宣纸感：两处极淡的暖色晕染，不用图片、不叠阴影。 */
+  background-image:
+    radial-gradient(120% 80% at 8% 0%, var(--sa-wash-warm), transparent 58%),
+    radial-gradient(120% 80% at 92% 0%, var(--sa-wash-ochre), transparent 52%);
+  background-attachment: fixed;
+}
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  /* 手机浏览器地址栏收起时不留空白；不支持的浏览器回退到 100vh。 */
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* ── 书眉：通栏宣纸吸顶条（无毛玻璃、无厚阴影，双细墨线收边） ── */
+.app-topbar {
+  position: relative;
+  /* 层级必须高于人物抽屉：抽屉打开时顶栏的搜索 / 缩放 / 密度仍可直接点。 */
+  z-index: var(--sa-z-topbar);
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sa-space-md);
+  padding: var(--sa-space-xs) var(--sa-space-lg);
+  background: var(--sa-surface);
+  border-bottom: 1px solid var(--sa-hairline);
+}
+/* 双线质感：机缝一条更淡的墨线，不额外增加高度。 */
+.app-topbar::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  left: 0;
+  height: 1px;
+  background: var(--sa-hairline-soft);
+  pointer-events: none;
+}
+.top-bar-title {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-sm);
+  min-width: 0;
+}
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+/* 朱砂方印：纯 CSS 白文印（内一圈纸白留边模拟印泥边界）。 */
+.brand-seal {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border: 1px solid var(--sa-primary);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-primary);
+  box-shadow: inset 0 0 0 1px var(--sa-seal-ink);
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-body);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sa-seal-ink);
+  user-select: none;
+}
+.app-title {
+  display: block;
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-xl);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  color: var(--sa-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.app-subtitle {
+  margin: 2px 0 0;
+  font-size: var(--sa-text-xs);
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--sa-text-secondary);
+}
+/* 右侧工具组：搜索 + 缩放 + 卡片密度切换。 */
+.top-bar-tools {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--sa-space-xs);
+  min-width: 0;
+}
+.search-wrap { position: relative; display: flex; align-items: center; flex: 0 1 auto; min-width: 0; }
+.search-icon {
+  position: absolute;
+  left: 0.7rem;
+  color: var(--sa-text-muted);
+  font-size: var(--sa-text-sm);
+  pointer-events: none;
+}
+.search-input {
+  width: min(18rem, 46vw);
+  min-height: 2.25rem;
+  padding: var(--sa-space-2xs) var(--sa-space-sm) var(--sa-space-2xs) 2rem;
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-bg);
+  font: inherit;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text);
+}
+.search-input:focus {
+  outline: 2px solid var(--sa-focus-ring);
+  border-color: var(--sa-primary-hover);
+}
+.density-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sa-space-4xs);
+  flex: 0 0 auto;
+  min-height: 2.25rem;
+  padding: var(--sa-space-4xs) var(--sa-space-sm);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+  font: inherit;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.density-toggle:hover { border-color: var(--sa-border-dark); color: var(--sa-primary); }
+.density-toggle[aria-pressed="true"] {
+  border-color: var(--sa-primary);
+  background: var(--sa-warning-soft);
+  color: var(--sa-primary);
+}
+
+/* 缩放控件：− / 比例 / + / 总览，一条方正的细框条。 */
+.zoom-controls {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: stretch;
+  overflow: hidden;
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+}
+.zoom-btn,
+.zoom-reset,
+.zoom-fit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2rem;
+  min-height: 2.25rem;
+  padding: var(--sa-space-4xs) var(--sa-space-2xs);
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: var(--sa-text-sm);
+  line-height: 1.5;
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.zoom-btn:hover,
+.zoom-reset:hover,
+.zoom-fit:hover { background: var(--sa-surface-hover); color: var(--sa-primary); }
+.zoom-reset {
+  min-width: 3.1rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--sa-text);
+}
+.zoom-fit { padding-inline: var(--sa-space-xs); border-left: 1px solid var(--sa-border-light); }
+
+/* ── 世代快速跳转（窄屏为单行横向滑动，见文件末尾） ── */
+.generation-jump {
+  position: relative;
+  z-index: 11;
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: var(--sa-space-2xs);
+  padding: var(--sa-space-2xs) var(--sa-space-lg) var(--sa-space-xs);
+  border-bottom: 1px solid var(--sa-hairline-soft);
+  background: var(--sa-bg);
+}
+.gen-jump {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--sa-space-4xs);
+  padding: var(--sa-space-4xs) var(--sa-space-xs);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+  font: inherit;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.gen-jump:hover { border-color: var(--sa-border-dark); color: var(--sa-primary); }
+.gen-jump.is-active {
+  border-color: var(--sa-primary);
+  background: var(--sa-warning-soft);
+  color: var(--sa-primary);
+}
+.gen-jump-num { font-weight: 600; color: var(--sa-text); }
+.gen-jump.is-active .gen-jump-num { color: var(--sa-primary); }
+.gen-jump-char { color: var(--sa-text-muted); }
+.gen-jump-count { color: var(--sa-text-secondary); }
+
+/* ── 名录画布：纵向滚世代、横向滚同一世代的全部卡片 ── */
+.gen-main {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 0 0 5rem;
+  /* 两轴都由这一层承接：单行排布靠它横向滚动，SVG 连线层也挂在这里。 */
+  overflow: auto;
+  scroll-behavior: smooth;
+}
+
+/* 画布内容板：宽度等于最宽的一世，使分隔线与高亮背景在横向滚动时不断裂；
+   它只负责视觉缩放（transform-origin 左上），真实占位交给外层 .gen-stage。 */
+.gen-stage {
+  position: relative;
+}
+.gen-board {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  transform-origin: top left;
+  /* 缩放由脚本写 transform: scale(zoom)；宽高同步写在 .gen-stage 上。 */
+}
+
+/* 血脉连线层：挂在滚动画布内、绝对定位在内容原点，随内容一起滚动，永远不拦截鼠标。 */
+.lineage-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.lineage-link { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+/* 同系层次：祖先浓墨、后代赭石，本人靠朱框区分；都不再用流程图撞色。 */
+.lineage-link-ancestor { stroke: var(--sa-ink-soft); stroke-width: 1.8; }
+.lineage-link-descendant { stroke: var(--sa-ochre); stroke-width: 1.8; }
+.lineage-link-adoptive { stroke-dasharray: 6 5; }
+
+/* ── 一世一行：左侧 sticky 世代标签 + 右侧单行卡片带 ── */
+.gen-section {
+  position: relative;
+  z-index: 1;
+  padding: var(--sa-space-md) 0;
+  border-top: 1px solid var(--sa-hairline-soft);
+}
+.gen-section:first-of-type { border-top: none; padding-top: 0; }
+.gen-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sa-space-sm);
+}
+
+/* 世代标签：横向滚动时钉在左列，卡片从它下面滑过（背景不透明）。 */
+.gen-rail {
+  position: sticky;
+  left: 0;
+  z-index: 3;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--sa-space-4xs);
+  align-self: stretch;
+  width: 9.5rem;
+  padding: var(--sa-space-sm) var(--sa-space-md) var(--sa-space-sm) var(--sa-space-lg);
+  border-right: 1px solid var(--sa-hairline-soft);
+  background: var(--sa-bg);
+}
+.gen-number {
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-body);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.04em;
+  color: var(--sa-primary);
+}
+.gen-name { font-family: var(--sa-font); font-size: var(--sa-text-sm); color: var(--sa-text); }
+.gen-char,
+.gen-count { font-size: var(--sa-text-xs); color: var(--sa-text-secondary); }
+.gen-char {
+  align-self: flex-start;
+  padding: 0 var(--sa-space-4xs);
+  border: 1px solid var(--sa-border-light);
+  border-radius: var(--sa-radius-sm);
+  color: var(--sa-text-secondary);
+}
+
+/* 单行卡片带：本世代所有夫妻合卡横向一字排开，换行交给外层画布的横向滚动。 */
+.gen-track {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: var(--sa-space-sm);
+  padding-right: var(--sa-space-lg);
+}
+
+/* 同父兄弟姐妹分组：浅底 + 细边框，保留房支感；组内同样不换行。 */
+.sibling-group {
+  flex: 0 0 auto;
+  min-width: 0;
+  padding: var(--sa-space-4xs);
+  border: 1px solid var(--sa-border-light);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+}
+.sibling-group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sa-space-xs);
+  padding: 0 var(--sa-space-4xs) var(--sa-space-4xs);
+  font-size: var(--sa-text-xs);
+  color: var(--sa-text-secondary);
+}
+.sibling-group-name { font-family: var(--sa-font); color: var(--sa-text); }
+.sibling-group-count { color: var(--sa-text-secondary); }
+/* 房支组内不换行也不拉高：详览卡与紧凑卡的自身高矮各自保留，连线按真实矩形量。 */
+.sibling-group-body { display: flex; flex-wrap: nowrap; align-items: flex-start; gap: var(--sa-space-xs); }
+
+/* ── 夫妻合卡 ── */
+/*
+ * 双态卡片由 `.family-unit[data-mode]` 决定（脚本按「用户密度 + 聚焦联动」解析后写入）：
+ *   detail  —— 详览卡，222px 宽，**高度按内容自然撑开**；
+ *   compact —— 紧凑卡，140 × 68px，只留姓名 / 特殊标记 / 配偶名。
+ * 详览卡不再全站统一高度：多子女卡自然更高，稀疏卡只到 CSS 的 min-height 地板
+ * （一张姓名行的高度），因此再没有「下半截一大片空洞」。连线层是逐卡实测矩形，
+ * 每张卡量自己的底边中点，参差的底边不影响端点精度。
+ * 宽度**不做过渡**：连线是 DOM 实测坐标，慢速过渡会让 SVG 滞后于卡片。
+ */
+.family-unit {
+  flex: 0 0 auto;
+  width: 222px;
+  transition: opacity 0.18s ease, filter 0.18s ease;
+}
+.family-unit[data-mode="compact"] { width: 140px; height: 68px; }
+
+/* 紧凑态：隐去生卒 / 子女栏 / 字号 / 配偶标签；姓名、特殊标记、配偶名与聚焦按钮保留
+   （聚焦按钮是手机上唯一能进血缘视角的入口，任何形态都不能藏）。 */
+.family-unit[data-mode="compact"] .card-body,
+.family-unit[data-mode="compact"] .card-children,
+.family-unit[data-mode="compact"] .person-zi,
+.family-unit[data-mode="compact"] .spouse-label { display: none; }
+.family-unit[data-mode="compact"] .card-head {
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: var(--sa-space-2xs) var(--sa-space-xs);
+}
+.family-unit[data-mode="compact"] .person-name { font-size: var(--sa-text-sm); }
+.family-unit[data-mode="compact"] .card-spouses {
+  padding: var(--sa-space-4xs) var(--sa-space-xs) var(--sa-space-2xs);
+  border-top: none;
+  background: transparent;
+}
+.family-unit[data-mode="compact"] .card-spouses .spouse-item { min-width: 0; }
+.family-unit[data-mode="compact"] .spouse-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 宣纸卡片：细墨边、无阴影、无上浮；性别只用极克制的顶边色差（男深暖墨 / 女淡赭）。 */
+.person-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  /* 极简卡的地板：姓名行 + 一行信息，再矮就成了拥挤的标签条。 */
+  min-height: 76px;
+  overflow: hidden;
+  border: 1px solid var(--sa-border);
+  border-top: 2px solid var(--sa-border-dark);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-surface);
+  cursor: pointer;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
+}
+.person-card[data-gender="female"] { border-top-color: var(--sa-ochre-soft); }
+.person-card:hover { border-color: var(--sa-border-dark); }
+.person-card:hover .person-name { color: var(--sa-primary); }
+/* 紧凑卡是定高 68px 的小格，不需要详览卡的地板高度。 */
+.family-unit[data-mode="compact"] .person-card { min-height: 0; }
+
+/* 标题行：姓名 + 字 + 紧凑徽章 + 聚焦按钮（右上角） */
+.card-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sa-space-4xs) var(--sa-space-2xs);
+  padding: var(--sa-space-xs) var(--sa-space-sm) var(--sa-space-4xs);
+}
+.person-name {
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-body);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.02em;
+  color: var(--sa-ink);
+  transition: color 0.18s ease;
+}
+.person-zi { font-size: var(--sa-text-xs); color: var(--sa-text-secondary); }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 0 var(--sa-space-4xs);
+  overflow: hidden;
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-xs);
+  line-height: 1.6;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge-adopted { border: 1px solid var(--sa-primary); color: var(--sa-primary); }
+.badge-married-out {
+  border: 1px solid var(--sa-ochre);
+  background: var(--sa-wash-ochre);
+  color: var(--sa-ochre);
+}
+/* 血缘聚焦 / 取消聚焦：卡片右上角的小方钮，任何卡片形态都保留。 */
+.card-focus {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.6rem;
+  min-height: 1.6rem;
+  margin-left: auto;
+  align-self: flex-start;
+  padding: 0 var(--sa-space-4xs);
+  border: 1px solid var(--sa-border-light);
+  border-radius: var(--sa-radius-sm);
+  background: transparent;
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-xs);
+  font-weight: 700;
+  line-height: 1;
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.card-focus:hover {
+  border-color: var(--sa-primary);
+  color: var(--sa-primary);
+  background: var(--sa-warning-soft);
+}
+.card-focus[aria-pressed="true"] {
+  border-color: var(--sa-primary);
+  background: var(--sa-primary);
+  color: var(--sa-primary-contrast);
+}
+
+/* 生卒：固定 1 行，超长截断（生卒不参与撑高，让卡片保持紧实）。 */
+.card-body {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  padding: 0 var(--sa-space-sm) var(--sa-space-4xs);
+}
+.person-life {
+  overflow: hidden;
+  font-size: var(--sa-text-xs);
+  line-height: 1.45;
+  color: var(--sa-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 配偶栏：全部配偶，逐个可点。项间只用 flex gap 分隔，换行时不会出现行首孤点。 */
+.card-spouses {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sa-space-4xs) var(--sa-space-xs);
+  padding: var(--sa-space-4xs) var(--sa-space-sm);
+  border-top: 1px solid var(--sa-border-light);
+  background: var(--sa-bg);
+  font-size: var(--sa-text-xs);
+}
+.spouse-item { display: inline-flex; align-items: baseline; gap: var(--sa-space-4xs); min-width: 0; }
+.spouse-label { color: var(--sa-text-secondary); }
+.spouse-name {
+  padding: 0;
+  border: none;
+  border-bottom: 1px dotted var(--sa-border-mid);
+  background: transparent;
+  font: inherit;
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.spouse-name:hover { border-bottom-color: var(--sa-primary); color: var(--sa-primary); }
+
+/* 子女栏：全部子女（带排行前缀），**不截断** —— 高度不够由脚本统一卡高解决，
+   而不是在这里 `max-height` + `overflow: hidden`。排行只在这里出现，本人卡不重复。
+   项间只用 flex gap 分隔，不放「·」：换行时不会出现行首孤点。 */
+.card-children {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--sa-space-xs);
+  padding: var(--sa-space-4xs) var(--sa-space-sm) var(--sa-space-xs);
+  border-top: 1px dashed var(--sa-border-light);
+  font-size: var(--sa-text-xs);
+  line-height: 1.5;
+  color: var(--sa-text-secondary);
+}
+.card-children-label {
+  flex: 0 0 auto;
+  color: var(--sa-text-secondary);
+}
+.child-item { display: inline-flex; align-items: baseline; gap: var(--sa-space-4xs); }
+.child-name { color: var(--sa-text-secondary); }
+.child-rank { color: var(--sa-text-secondary); }
+/* 「嗣」字小标：出嗣子女在父卡子女栏里的唯一标记。 */
+.child-adopted {
+  padding: 0 var(--sa-space-4xs);
+  border: 1px solid var(--sa-primary);
+  border-radius: var(--sa-radius-sm);
+  font-size: var(--sa-text-xs);
+  line-height: 1.3;
+  color: var(--sa-primary);
+}
+
+/* ── 聚焦态：同一套典籍层次（朱 = 本人 / 墨 = 祖先 / 赭 = 后代） ── */
+.lineage-active .family-unit:not(.is-focus):not(.is-ancestor):not(.is-descendant) {
+  opacity: 0.34;
+}
+.is-focus .person-card {
+  border-color: var(--sa-primary);
+  background: var(--sa-wash-warm);
+  box-shadow: inset 0 0 0 1px var(--sa-primary);
+}
+.is-focus .person-name { color: var(--sa-primary); }
+.is-ancestor .person-card {
+  border-color: var(--sa-ink-soft);
+  background: var(--sa-wash-ink);
+}
+.is-descendant .person-card {
+  border-color: var(--sa-ochre);
+  background: var(--sa-wash-ochre);
+}
+
+/* ── 聚焦摘要条 ── */
+.lineage-focus-bar {
+  position: absolute;
+  bottom: var(--sa-space-md);
+  left: 50%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-sm);
+  max-width: calc(100% - 2 * var(--sa-space-md));
+  padding: var(--sa-space-2xs) var(--sa-space-sm);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius);
+  background: var(--sa-surface);
+  box-shadow: 0 2px 10px rgba(43, 38, 32, 0.1);
+  transform: translateX(-50%);
+}
+.lineage-focus-bar[hidden] { display: none; }
+/* 抽屉 / 底部 Action Sheet 打开时，聚焦条让位：绝不压在抽屉正文上。 */
+.panel-open .lineage-focus-bar { display: none; }
+.lineage-focus-summary {
+  overflow: hidden;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lineage-focus-actions { display: flex; flex: 0 0 auto; gap: var(--sa-space-2xs); }
+.lineage-btn {
+  padding: var(--sa-space-4xs) var(--sa-space-sm);
+  border: 1px solid var(--sa-border);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-surface);
+  font: inherit;
+  font-size: var(--sa-text-sm);
+  color: var(--sa-text-secondary);
+  cursor: pointer;
+}
+.lineage-btn:hover { border-color: var(--sa-border-dark); color: var(--sa-primary); }
+.lineage-btn-primary {
+  border-color: var(--sa-primary);
+  background: var(--sa-primary);
+  color: var(--sa-primary-contrast);
+}
+.lineage-btn-primary:hover { border-color: var(--sa-primary-hover); background: var(--sa-primary-hover); color: var(--sa-primary-contrast); }
+
+/* ── 页面状态（loading / empty / error） ── */
+.main[data-state="loading"] .gen-main::before,
+.main[data-state="empty"] .gen-main::before {
+  content: "正在展卷……";
+  display: block;
+  padding: var(--sa-space-2xl) var(--sa-space-md);
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-sm);
+  letter-spacing: 0.12em;
+  color: var(--sa-text-muted);
+  text-align: center;
+}
+.main[data-state="empty"] .gen-main::before { content: "谱中尚无族人"; }
+.error-message {
+  display: none;
+  flex: 0 0 auto;
+  margin: var(--sa-space-sm) var(--sa-space-lg);
+  padding: var(--sa-space-sm) var(--sa-space-md);
+  border: 1px solid var(--sa-danger-border);
+  border-radius: var(--sa-radius);
+  background: var(--sa-danger-soft);
+  font-size: var(--sa-text-sm);
+  line-height: 1.6;
+  color: var(--sa-danger-text);
+}
+.main[data-state="error"] .error-message { display: block; }
+
+/* ── 窄屏 / 手机（≤820px 覆盖 768px 平板与手机竖屏） ── */
+@media (max-width: 820px) {
+  .app-topbar {
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: var(--sa-space-2xs);
+    padding: var(--sa-space-2xs) var(--sa-space-sm);
+  }
+  .top-bar-title { flex: 1 1 100%; }
+  .app-title { font-size: var(--sa-text-lg); }
+  .top-bar-tools { flex: 1 1 100%; flex-wrap: wrap; gap: var(--sa-space-2xs); }
+  /* 搜索框必须真正撑满整行，不再被缩放条挤成窄条。 */
+  .search-wrap { flex: 1 1 100%; width: 100%; }
+  .search-input {
+    width: 100%;
+    min-height: var(--sa-tap-target);
+    font-size: var(--sa-text-base);
+  }
+  .zoom-btn,
+  .zoom-reset,
+  .zoom-fit {
+    min-width: var(--sa-tap-target);
+    min-height: var(--sa-tap-target);
+    font-size: var(--sa-text-sm);
+  }
+  .density-toggle {
+    min-height: var(--sa-tap-target);
+    font-size: var(--sa-text-sm);
+  }
+  /* 世代跳转：单行横向滑动，隐藏滚动条，自动高亮当前世由 app.js 写 is-active。 */
+  .generation-jump {
+    flex-wrap: nowrap;
+    padding: var(--sa-space-2xs) var(--sa-space-sm);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .generation-jump::-webkit-scrollbar { display: none; }
+  .gen-jump { flex: 0 0 auto; align-items: center; min-height: var(--sa-tap-target); }
+  /* 卡片单列竖排：释放横向空间，画布只需纵向滚动。 */
+  .gen-main { padding-bottom: calc(5rem + env(safe-area-inset-bottom)); overflow-x: hidden; }
+  .gen-row { flex-direction: column; gap: var(--sa-space-2xs); }
+  .gen-rail {
+    position: sticky;
+    top: 0;
+    left: auto;
+    z-index: 4;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    align-self: auto;
+    gap: var(--sa-space-2xs) var(--sa-space-xs);
+    width: 100%;
+    padding: var(--sa-space-2xs) var(--sa-space-sm);
+    border-right: none;
+    border-bottom: 1px solid var(--sa-hairline);
+    background: var(--sa-surface);
+  }
+  .gen-char { align-self: center; }
+  .gen-track {
+    flex-wrap: wrap;
+    width: 100%;
+    gap: var(--sa-space-xs);
+    padding-right: 0;
+  }
+  .sibling-group { flex: 1 1 100%; }
+  .sibling-group-body { flex-wrap: wrap; gap: var(--sa-space-xs); }
+  .family-unit,
+  .family-unit[data-mode="compact"] { flex: 1 1 100%; width: 100%; }
+  /* 触控热区 ≥44px：聚焦按钮与配偶名在手机上都好点。 */
+  .card-focus {
+    min-width: var(--sa-tap-target);
+    min-height: var(--sa-tap-target);
+    font-size: var(--sa-text-sm);
+  }
+  .spouse-name { padding: var(--sa-space-4xs) 0; }
+  .lineage-focus-bar {
+    bottom: calc(var(--sa-space-md) + env(safe-area-inset-bottom));
+    flex-wrap: wrap;
+    justify-content: center;
+    width: calc(100% - 2 * var(--sa-space-sm));
+    max-width: none;
+    border-radius: var(--sa-radius);
+  }
+  .lineage-focus-summary { white-space: normal; text-align: center; }
+  .lineage-btn { min-height: var(--sa-tap-target); }
+}
+
+/* ── 超宽屏：内容区收口，避免卡片带贴着屏幕边缘无限拉长 ── */
+@media (min-width: 1600px) {
+  /* 显式 width 100% 才不会让 auto 外边距吃掉拉伸（否则画布宽会被压成 0）。 */
+  .gen-main {
+    width: 100%;
+    max-width: var(--sa-measure-max);
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .family-unit,
+  .person-card,
+  .gen-main { transition: none; scroll-behavior: auto; }
+}

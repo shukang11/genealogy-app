@@ -1,0 +1,336 @@
+/*
+ * 人物详情：桌面为右侧抽屉，手机（≤820px）为底部 Action Sheet。
+ *
+ * 开合只做 transform / opacity / box-shadow，visibility 负责「关死后不可见、
+ * 不可点」，所以关闭也有完整滑出动画；不用 display: none 硬切。
+ *
+ * 层级与让位：
+ *   - 桌面：抽屉 top 紧贴书眉底边（--sa-topbar-h 由 app.js 量出写回），高度只吃剩余
+ *     可视区；书眉 z-index 更高，抽屉打开时搜索 / 缩放 / 密度按钮仍可直接点。
+ *   - 手机：从底部升起，最大 78dvh，顶部圆角 + 拖拽指示条 + 独立滚动正文，底部让开
+ *     env(safe-area-inset-bottom)；配一层暖墨半透明遮罩，点遮罩即关。
+ */
+#detail-panel {
+  position: absolute;
+  top: var(--sa-topbar-h, 0px);
+  right: 0;
+  z-index: var(--sa-z-drawer);
+  display: flex;
+  flex-direction: column;
+  width: min(22rem, 100%);
+  height: calc(100% - var(--sa-topbar-h, 0px));
+  overflow: hidden;
+  font-family: var(--sa-font);
+  color: var(--sa-text);
+  background: var(--sa-surface);
+  border-left: 1px solid var(--sa-hairline);
+  box-shadow: var(--sa-shadow-drawer-soft);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(100%);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 260ms;
+}
+#detail-panel.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateX(0);
+  box-shadow: var(--sa-shadow-drawer);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 200ms ease,
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+/* 手机 Action Sheet 的拖拽指示条：桌面不存在，只在窄屏出现。 */
+#detail-panel .panel-handle {
+  display: none;
+  flex: 0 0 auto;
+  align-self: center;
+  width: 2.25rem;
+  height: 3px;
+  margin: var(--sa-space-2xs) 0 0;
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-border-dark);
+}
+
+#detail-panel .panel-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sa-space-sm);
+  padding: var(--sa-space-md) var(--sa-space-lg);
+  border-bottom: 1px solid var(--sa-border-light);
+}
+#detail-panel .panel-header h3 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-lg);
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  color: var(--sa-ink);
+}
+/* 打开时脚本把焦点放到标题上；只有键盘导航才画焦点环，避免常驻一个方框。 */
+#detail-panel .panel-header h3:focus {
+  outline: none;
+}
+#detail-panel .panel-header h3:focus-visible {
+  outline: 2px solid var(--sa-focus-ring);
+}
+#detail-panel .panel-close,
+#detail-panel .kin-row {
+  border: 1px solid transparent;
+  border-radius: var(--sa-radius);
+  background: transparent;
+}
+#detail-panel .panel-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--sa-tap-target);
+  min-height: var(--sa-tap-target);
+  padding: 0;
+  color: var(--sa-text-muted);
+  font-size: var(--sa-text-base);
+  cursor: pointer;
+}
+#detail-panel .panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--sa-space-lg);
+  /* 已打开时换人：内容淡一下再回来，抽屉本身不重播滑入。 */
+  transition: opacity 180ms ease;
+}
+/* 换人瞬间：新内容先不可见（无过渡），下一帧摘掉 class 再淡入。 */
+#detail-panel.is-swapping .panel-body {
+  opacity: 0;
+  transition: none;
+}
+#detail-panel .detail-grid {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--sa-space-sm);
+  row-gap: var(--sa-space-xs);
+}
+/* 未选人时的占位文案（外壳里的 .detail-empty）。 */
+#detail-panel .detail-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: var(--sa-space-xl) 0;
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-sm);
+  line-height: 1.8;
+  letter-spacing: 0.12em;
+  color: var(--sa-text-muted);
+  text-align: center;
+}
+#detail-panel .label {
+  font-size: var(--sa-text-sm);
+  font-weight: 400;
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--sa-text-secondary);
+}
+#detail-panel .value {
+  font-size: var(--sa-text-base);
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0;
+  color: var(--sa-text);
+}
+#detail-panel .tag,
+#detail-panel .kin-prefix {
+  padding: var(--sa-space-4xs) var(--sa-space-2xs);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-border-light);
+  font-size: var(--sa-text-xs);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.05em;
+  color: var(--sa-text-secondary);
+}
+#detail-panel .kin-prefix {
+  min-width: var(--sa-space-2xl);
+  text-align: center;
+  white-space: nowrap;
+}
+/* 关系行里的姓名：与正文同一套字，hover 转朱。 */
+#detail-panel .kin-name {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-base);
+  line-height: 1.6;
+  color: var(--sa-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#detail-panel .kin-row:hover .kin-name { color: var(--sa-primary); }
+/* 女儿婚配副标（「· 适 X」/「· 已婚（配 X）」）：弱色小字，不抢姓名的视觉权重 */
+#detail-panel .kin-note {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--sa-text-sm);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--sa-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#detail-panel .relation-section { margin-top: var(--sa-space-lg); }
+#detail-panel .relation-section h4,
+#detail-panel .panel-story h4 {
+  margin: 0 0 var(--sa-space-xs);
+  padding-bottom: var(--sa-space-2xs);
+  border-bottom: 1px solid var(--sa-border-light);
+  font-size: var(--sa-text-sm);
+  font-weight: 600;
+  line-height: 1.6;
+  letter-spacing: 0.06em;
+  color: var(--sa-text-secondary);
+}
+#detail-panel .relation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+#detail-panel .relation-list li { margin: 0; padding: 0; }
+#detail-panel .kin-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sa-space-xs);
+  width: 100%;
+  min-height: var(--sa-tap-target);
+  padding: 0 var(--sa-space-xs);
+  font-family: var(--sa-font);
+  font-size: var(--sa-text-base);
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: 0;
+  color: var(--sa-text);
+  text-align: left;
+  cursor: pointer;
+}
+#detail-panel .kin-row:hover,
+#detail-panel .panel-close:hover {
+  background: var(--sa-surface-hover);
+  border-color: var(--sa-border-dark);
+}
+#detail-panel .kin-row:focus-visible,
+#detail-panel .panel-close:focus-visible {
+  background: transparent;
+  border-color: var(--sa-primary);
+  outline: 2px solid var(--sa-focus-ring);
+}
+#detail-panel .no-rel {
+  font-size: var(--sa-text-sm);
+  line-height: 1.6;
+  letter-spacing: 0.01em;
+  color: var(--sa-text-secondary);
+}
+/* ── 照片（抽屉内容顶部；无照片时区块常驻 hidden，不占位） ── */
+#detail-panel .person-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sa-space-xs);
+  margin-bottom: var(--sa-space-md);
+}
+#detail-panel .person-photos[hidden] { display: none; }
+#detail-panel .person-photo {
+  flex: 1 1 7rem;
+  min-width: 0;
+  max-height: 12rem;
+  object-fit: cover;
+  border: 1px solid var(--sa-border-light);
+  border-radius: var(--sa-radius-lg);
+  background: var(--sa-border-light);
+  box-shadow: var(--sa-shadow-photo);
+}
+#detail-panel .person-photo[hidden] { display: none; }
+/* ── 生平 / 备注（独立区块，保留录入时的换行） ── */
+#detail-panel .panel-story {
+  margin-top: var(--sa-space-lg);
+  padding: var(--sa-space-sm) var(--sa-space-md);
+  border-left: 2px solid var(--sa-border-dark);
+  border-radius: var(--sa-radius-sm);
+  background: var(--sa-border-light);
+}
+#detail-panel .panel-story[hidden] { display: none; }
+#detail-panel .panel-story h4 { margin-top: 0; }
+#detail-panel .panel-story .story-text {
+  margin: 0;
+  font-size: var(--sa-text-base);
+  font-weight: 400;
+  line-height: 1.85;
+  letter-spacing: 0;
+  color: var(--sa-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ── 手机遮罩：桌面上不渲染，窄屏才铺满视口 ── */
+.panel-scrim { display: none; }
+
+/* ── 窄屏 / 手机：底部 Action Sheet ── */
+@media (max-width: 820px) {
+  .panel-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: var(--sa-z-overlay);
+    display: block;
+    background: var(--sa-scrim);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms ease;
+  }
+  .panel-scrim.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #detail-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: var(--sa-z-sheet);
+    width: 100%;
+    height: auto;
+    max-height: 78dvh;
+    border-top: 1px solid var(--sa-hairline);
+    border-left: none;
+    border-radius: var(--sa-radius-sheet) var(--sa-radius-sheet) 0 0;
+    box-shadow: var(--sa-shadow-sheet);
+    transform: translateY(100%);
+  }
+  #detail-panel.open { transform: translateY(0); }
+  #detail-panel .panel-handle { display: block; }
+  #detail-panel .panel-header { padding: var(--sa-space-xs) var(--sa-space-md); }
+  #detail-panel .panel-body {
+    padding: var(--sa-space-md);
+    padding-bottom: calc(var(--sa-space-lg) + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #detail-panel,
+  #detail-panel.open {
+    transition: none;
+  }
+  #detail-panel .panel-body { transition: none; }
+  #detail-panel.is-swapping .panel-body { opacity: 1; }
+  .panel-scrim { transition: none; }
+}

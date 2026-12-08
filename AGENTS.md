@@ -10,47 +10,51 @@
 
 ## 2. 技术栈清单 (Tech Stack)
 
-本项目采用 **TypeScript** 作为核心开发语言，基于 **Bun** 运行时构建全栈应用。详细选型理由和依赖列表见 [`docs/SPEC.md`](./docs/SPEC.md) §8 技术栈。
+**单包纯 TypeScript**：一个 `package.json`、一个 `tsconfig.json`，没有 workspace 分包，没有前端框架。详细契约见 [`docs/SPEC.md`](./docs/SPEC.md)。
 
 | 类别 | 技术选择 |
 | :--- | :--- |
-| **Runtime** | Bun |
-| **Workspace** | Bun workspaces |
-| **CLI Framework** | cac + Ink (React) |
-| **Data Validation** | Zod |
-| **Web Server** | Hono |
-| **Templating** | React/JSX |
-| **Configuration** | TOML (smol-toml) |
-| **Testing** | bun:test |
+| **Runtime** | Bun（运行、打包 `bun build`、测试 `bun:test`） |
+| **语言** | TypeScript（`strict: true`），`src/` 下不含 JSX |
+| **CLI Framework** | cac（命令注册）+ 纯函数命令（`(args, ctx) => 退出码`） |
+| **数据格式** | TOML 单文件 `family.toml`（smol-toml 解析，手写序列化） |
+| **校验** | 自研 5 条结构规则（`src/core/family.ts`） |
+| **模板** | 纯 TS 字符串模板（`src/renderer/`），无 React / SSR |
+| **PDF** | `generate --pdf` → Node 子进程 + Playwright Chromium |
+| **测试** | bun:test（`tests/core`、`tests/cli`、`tests/renderer`） |
 
 ## 3. 开发规范 (Development Guidelines)
 
 ### 代码风格
 - 使用 TypeScript 严格模式 (`strict: true`)。
 - 优先使用 `const` 和 `let`，避免 `var`。
-- 函数和复杂逻辑必须包含 JSDoc 注释。
-- 遵循项目已有的目录结构 (`packages/cli/src/`、`packages/core/src/`、`packages/renderer/src/`、`packages/web/src/` 四个包。
+- 函数和复杂逻辑必须包含 JSDoc 注释；注释写「为什么」，不复述代码。
+- 分层只有三处：`src/core/`（数据 + 输出）、`src/renderer/`（字符串模板）、`src/cli/`（命令）。
+- 写操作一律是纯函数：`Family` 进、新 `Family` 出，不读盘不写盘（落盘只在 `src/cli/` 里发生）。
 
 ### 提交规范
 - 提交信息应清晰描述改动内容（例如：`feat: add pdf generation`, `fix: validation logic`）。
 
-### 跨包依赖
-- 包间引用使用 `workspace:*` 模式（例如 `@genealogy/core`）。
-- Bun 会自动解析本地 `packages/` 目录下的对应包，无需手动配置路径。
+### 模块依赖
+- 单向：`cli → renderer → core`，`core` 不反向依赖。
+- 跨模块引用走 `src/core/index.ts` 的公开面，不从内部文件深引。
 
 ### 核心工作流
 - **安装依赖**: `bun install`
 - **运行测试**: `bun test`
-- **初始化**: `genealogy init <project_name>`
+- **初始化**: `genealogy init <name>`
+- **录人**: `genealogy add <name> --father <id>` / `--spouse <id>` / `--gen <n>`（断代才用）
+- **改人 / 删人**: `genealogy edit <id> …`、`genealogy rm <id> [-f]`
+- **查人**: `genealogy find <query>`、`genealogy show <id>`
 - **验证**: `genealogy validate`
-- **生成**: `genealogy generate`
-- **预览**: `genealogy web`
+- **生成**: `genealogy generate [--pdf]`
 ## 4. 上下文导航
 
 - **当前任务**: `handoff/active.md`
 - **架构决策**: `.agents/notes/`
 - **系统设计**: `docs/SPEC.md`（数据格式、校验、链路、成品契约）
-- **开始会话**: 先读 `AGENTS.md`，然后读 `handoff/active.md`
+- **代码地图**: 见本文件 §5 目录分工
+- **开始会话**: 先读 `AGENTS.md`；续同一任务再读 `handoff/active.md`
 
 <!-- spec-anchor:docs-framework -->
 
@@ -66,13 +70,19 @@
 
 ## 目录分工
 
-| 路径 | Git | 用途 |
-|------|-----|------|
-| `docs/` | 是 | 产品规格 Markdown（spec-anchor 预览；职责见 `docs/AGENTS.md`） |
-| `prototypes/` | 可选 | HTML 原型；`index.html` 为目录入口，新屏从 `_template.html` 复制，共享资源在 `shared/` |
-| `.agents/notes/` | 是 | 决策记录（proposed / implemented / rejected / archived） |
-| `handoff/active.md` | 是 | **同任务多会话交接**（续同一任务时读；全新任务跳过） |
-| `.agents/skills/` | 是 | 项目内 Agent 技能 |
+| 路径 | 用途 |
+|------|------|
+| `src/core/` | `family.ts`（格式 / 索引 / 5 条校验 / 统计）、`edit.ts`（纯函数写操作）、`project.ts`（文件入口 + 照片 + 版本）、`output.ts`（HTML / PDF 插件） |
+| `src/renderer/` | 纯 TS 字符串模板：`index.ts`（融合版世代名录 + PDF 分派）、`page.ts`（骨架 / 顶栏 / 世代跳转 / 抽屉）、`family-view.ts`（`window.familyData` 契约）、`pdf.ts`、`person-panel.ts`（抽屉脚本真源）、`birth-order.ts` |
+| `src/cli/` | `main.ts`（cac 注册 + 分派）、`io.ts`（上下文 / 参数 / 读改写）、`commands/project.ts`、`commands/people.ts` |
+| `assets/` | 导出站静态资产（唯一真源）：`css/`、`js/`、`vendor/` |
+| `tests/` | bun:test：`core/`、`cli/`、`renderer/` |
+| `docs/` | 产品规格 Markdown（职责见 `docs/AGENTS.md`） |
+| `fixtures/` | 端到端样例项目（`bun test` 用） |
+| `ocr/` | 谱页 OCR 实验（独立子项目，不参与构建） |
+| `.agents/notes/` | 决策记录（proposed / implemented / rejected / archived） |
+| `handoff/active.md` | **同任务多会话交接**（续同一任务时读；全新任务跳过） |
+| `.agents/skills/` | 项目内 Agent 技能 |
 
 ## 演进原则
 
@@ -115,7 +125,7 @@ git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不�
 
 环境前提（实测）：
 
-- **PDF 相关测试要 PATH 里有 `node`**（`packages/core/src/output/pdf-plugin.ts` 直接 `spawn("node", …)`）；从编辑器/图形客户端的 git 提交可能只有最小 PATH，会在 `/api/generate` 那条测试上红。这类环境请从终端提交，或补 PATH 后再提。
+- **PDF 相关测试要 PATH 里有 `node`**（`src/core/output.ts` 直接 `spawn("node", …)` 跑 `pdf-worker.mjs`）；从编辑器/图形客户端的 git 提交可能只有最小 PATH，会在 PDF 那条测试上红。这类环境请从终端提交，或补 PATH 后再提。
 
 逃逸口：`git commit --no-verify`（只在明确知道后果时用）。
 
@@ -132,7 +142,7 @@ git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不�
 
 同一个会变的事实只允许有一个家；下面三处已经单源化，改的时候不要开第二个：
 
-- **视觉 token**：`--sa-*` 只在 `prototypes/shared/tokens.css` 声明；维护台经 `/assets/tokens.css` 消费，`packages/web/src/assets/shared.css` **不得再声明**（守卫：`packages/web/__tests__/tokens.test.ts`）。导出站的 `packages/renderer/assets/css/tokens.css` 是其中 `:root` 块的副本，改源后同步（守卫：`packages/renderer/__tests__/assets.test.ts`）。
-- **共用 UI 资产**：人物抽屉与抽屉样式的源在 `prototypes/shared/assets/`（维护台经 `/assets/*` 直接消费）；导出站在 `packages/renderer/assets/` 自带一份（逐字节守卫同上）。`person-panel.js` 的真源是 `packages/renderer/src/person-panel.ts`，两份副本均从它 `bun build` 出来（守卫：`packages/renderer/__tests__/person-panel.test.ts`）。
-- **工具版本**：只在 root `package.json`；代码读 `TOOL_VERSION`（`@genealogy/core`），页面与测试不写字面版本号；新建项目的 `genealogy.yaml` 初值同源。
+- **视觉 token**：`--sa-*` 只在 `assets/css/tokens.css` 声明；导出站直接消费这一份，`src/` 里**不得再声明**（守卫：`tests/renderer/assets.test.ts`）。
+- **人物抽屉脚本**：真源是 `src/renderer/person-panel.ts`，`bun build` 出 `assets/js/person-panel.js`。改源后必须重建并提交，`tests/renderer/person-panel.test.ts` 逐字节比对（含 `assets/` 下其它资产的存在性与 token 引用检查）。
+- **工具版本**：只在 root `package.json`；代码读 `TOOL_VERSION`（`src/core/project.ts`），页面与测试不写字面版本号；新建项目的 `family.toml` 初值同源。
 - **进度与决策**：当前任务 `handoff/active.md`；决策 `.agents/notes/`；产品规格 `docs/SPEC.md`。不要再建 `document/` 一类的第二套。

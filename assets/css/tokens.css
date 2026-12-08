@@ -1,0 +1,140 @@
+/*
+ * 导出站的 :root 变量表 —— `--sa-*` 视觉 token 的唯一声明处。
+ *
+ * 由 tests/renderer/assets.test.ts 守住：导出站其它 CSS 里出现的每个
+ * `var(--sa-*)` 都必须在这里声明过。要加 token，只改这里。
+ * 维护台的组件规则不进导出站。
+ */
+
+:root {
+  /* 浅色主题声明：告知浏览器勿在自动深色模式下反相本页（宣纸浅底为设计本色） */
+  color-scheme: light;
+
+  /* ── 色板 ── */
+  --sa-bg:                #f7f3ee;   /* 宣纸底 */
+  --sa-surface:           #fffcf8;   /* 面板白 */
+  --sa-border:            #e6ddd0;   /* 边框线 */
+  --sa-border-light:      #f0e6d8;   /* 浅暖灰底（hover/分隔线） */
+  --sa-border-mid:        #d6c9bc;   /* 中灰（箭头/淡化线） */
+  --sa-border-dark:       #cbb7a4;   /* 深暖灰 */
+
+  --sa-text:              #3c3740;   /* 正文（暖黑） */
+  --sa-text-secondary:    #6b5e55;   /* 辅助文字 */
+  --sa-text-info:         #6b5e55;   /* 可承载信息的最低对比（=secondary） */
+  --sa-text-muted:        #a0938a;   /* 淡化文字（标签/时间戳） */
+  /* 淡化文字（时间戳/次要标注）。与 --sa-icon 同值、不同语义：这里用于文字 */
+  --sa-text-light:    #b8a99c;
+  --sa-icon:              #b8a99c;   /* 图标色 */
+
+  --sa-primary:           #8b2500;   /* 朱砂（强调/印章） */
+  --sa-primary-hover:     #c63f17;   /* 淡朱（hover） */
+  --sa-primary-contrast:  #fffcf8;   /* 朱红上的文字色 */
+  --sa-primary-active:    #6e1d00;   /* 深朱（按下瞬间） */
+  --sa-surface-hover:     #efe8df;   /* 面板 hover 底（侧栏/次按钮按下） */
+  --sa-disabled-bg:       #f0e6d8;   /* 禁用底 */
+  --sa-disabled-text:     #d6c9bc;   /* 禁用文字/图标 */
+  --sa-focus-ring:        rgba(139, 37, 0, 0.12);  /* 焦点环（2px） */
+
+  /* ── 典籍墨色（纸 · 墨 · 朱 · 赭）：聚焦层次与线色共用 ── */
+  --sa-ink:               #2b2620;   /* 浓墨（祖先框/主标题） */
+  --sa-ink-soft:          #4a4038;   /* 深褐墨（祖先连线/次级强调） */
+  --sa-ochre:             #8a5a2b;   /* 赭石（后代框/后代连线） */
+  --sa-ochre-soft:        #d9bfa4;   /* 淡赭（女性卡角线，极克制） */
+  --sa-seal-ink:          #f7efe3;   /* 印面字色（纸白） */
+  --sa-wash-warm:         rgba(139, 37, 0, 0.05);    /* 本人卡微暖底 */
+  --sa-wash-ink:          rgba(43, 38, 32, 0.04);    /* 祖先卡淡墨底 */
+  --sa-wash-ochre:        rgba(138, 90, 43, 0.05);   /* 后代卡暖褐底 */
+  --sa-hairline:          rgba(43, 38, 32, 0.16);    /* 细墨线（书眉/世代轨分隔） */
+  --sa-hairline-soft:     rgba(43, 38, 32, 0.08);    /* 更淡的墨线（双线质感） */
+  --sa-scrim:             rgba(43, 38, 32, 0.42);    /* 底部抽屉遮罩（暖墨半透明） */
+
+  /* ── 状态色（UI 通用 · pass/warn/error） ── */
+  --sa-success:           #4a8c4a;   /* 通过/成功 */
+  --sa-warning:           #b89a30;   /* 警告 */
+  --sa-danger:            #b83a30;   /* 错误/危险（暖调，统一用此色） */
+  --sa-success-soft:      #f0f7ee;   /* 通过浅底 */
+  --sa-success-border:    #d4e6cc;   /* 通过浅边框 */
+  --sa-success-text:      #3c6b3a;   /* 通过文字 */
+  --sa-warning-soft:      #fcf6e8;   /* 警告浅底 */
+  --sa-warning-border:    #e6dbbc;   /* 警告浅边框 */
+  --sa-warning-text:      #7a6838;   /* 警告文字 */
+  --sa-danger-soft:       #fdf0ee;   /* 错误浅底 */
+  --sa-danger-border:     #dcc0bc;   /* 错误浅边框 */
+  --sa-danger-text:       #8b5a50;   /* 错误说明文字 */
+
+  /* ── 数据分类色（图表/世系图专用，勿用于 UI 状态） ── */
+  --sa-chart-male:        #d0dae8;   /* 世系图 · 男 */
+  --sa-chart-male-deep:   #a0b4cc;
+  --sa-chart-female:      #f0d8da;   /* 世系图 · 女 */
+  --sa-chart-female-deep: #d4a0a6;
+  --sa-gender-male:       #3c6b8a;   /* 性别标识 · 男（表格文字） */
+  --sa-gender-female:     #b85a6a;   /* 性别标识 · 女（表格文字） */
+
+  /* ── 字体 ── */
+  --sa-font: "Noto Serif SC", "Source Han Serif SC",
+             "Songti SC", "SimSun", "STSong",
+             Georgia, serif;
+  --sa-font-ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* 等宽（代码/路径展示；web 维护台与原型共用） */
+  --sa-font-mono:     "Cascadia Code", "Fira Code", "JetBrains Mono", Consolas, monospace;
+
+  /* ── 字号 ── */
+  /* 0.75rem（12px）是可承载信息的下限：更小的字号只允许用于纯装饰。 */
+  --sa-text-xs:    0.75rem;
+  --sa-text-sm:    0.75rem;
+  --sa-text-base:  0.875rem;
+  --sa-text-body:  1rem;
+  --sa-text-lg:    1.15rem;
+  --sa-text-xl:    1.5rem;
+  --sa-text-2xl:   1.75rem;
+
+  /* ── 间距（rem 体系） ── */
+  --sa-space-4xs:  0.25rem;
+  --sa-space-2xs:  0.4rem;
+  --sa-space-xs:   0.5rem;
+  --sa-space-sm:   0.75rem;
+  --sa-space-md:   1rem;
+  --sa-space-lg:   1.25rem;
+  --sa-space-xl:   2rem;
+  --sa-space-2xl:  2.5rem;
+
+  /* ── 圆角（方正微圆角：只用这四档，不再出现 999px 胶囊） ── */
+  --sa-radius-sm:    2px;
+  --sa-radius:       4px;
+  --sa-radius-lg:    6px;
+  --sa-radius-sheet: 14px;  /* 底部 Action Sheet 的顶部圆角 */
+
+  /* ── 阴影（抽屉/悬浮层，暖墨而非纯黑） ── */
+  --sa-shadow-drawer:      -6px 0 22px rgba(43, 38, 32, 0.16);
+  --sa-shadow-drawer-soft: -1px 0 8px rgba(43, 38, 32, 0.05);
+  --sa-shadow-sheet:       0 -8px 28px rgba(43, 38, 32, 0.16);
+  --sa-shadow-photo:       0 2px 8px rgba(43, 38, 32, 0.12);
+
+  /* ── 触控热区（移动端） ── */
+  --sa-tap-target: 44px;
+
+  /* ── L2 版式/密度/组件（管理端） ── */
+  --sa-rail-w:            216px;
+  --sa-rail-w-collapsed:  64px;
+  --sa-command-h:         56px;
+  --sa-measure-read:      760px;
+  --sa-measure-wide:      1120px;
+  --sa-row-h:             44px;
+  --sa-row-h-dense:       36px;
+  --sa-control-h:         40px;
+  --sa-modal-sm:          420px;
+  --sa-modal-md:          560px;
+  --sa-modal-lg:          720px;
+  --sa-preview-h:         clamp(320px, 60vh, 640px);
+  /* ── 布局红线 ── */
+  --sa-topbar-h:          0px;      /* 由 app.js 量出书眉高度写回，抽屉据此让开顶栏 */
+  --sa-measure-max:       1800px;   /* 超宽屏内容区收口上限 */
+
+  /* ── 层级：书眉永远高于抽屉，抽屉高于列表；手机遮罩/Sheet 再上移一层 ── */
+  --sa-z-drawer:          300;
+  --sa-z-topbar:          320;
+  --sa-z-overlay:         400;
+  --sa-z-sheet:           420;
+  --sa-z-modal:           500;
+  --sa-z-toast:           600;
+}
