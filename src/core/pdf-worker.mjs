@@ -23,7 +23,8 @@ let html = "";
 process.stdin.setEncoding("utf8");
 for await (const chunk of process.stdin) html += chunk;
 
-const failures: string[] = [];
+// 纯 JS：这个文件由 Node 直接执行，不能出现 TS 注解（Node 22 会直接语法报错）。
+const failures = [];
 let browser;
 for (const candidate of CANDIDATES) {
   try {

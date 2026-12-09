@@ -80,13 +80,23 @@ describe("renderPdfTemplate — 名录", () => {
       name: "测试家族",
       g: [{ n: 1, name: "始祖", p: [person("g1a", "甲")] }],
     });
-    expect(html).toContain("第1世 · 始祖");
+    expect(html).toContain("第一世 · 始祖");
   });
 
-  test("生卒格式", () => {
+  test("生卒格式：双全写「生 — 卒」，缺卒年只写生年（与 HTML 口径一致，不补「今」）", () => {
     const html = renderPdfTemplate(sample());
-    expect(html).toContain("1900 - 1970");
-    expect(html).toContain("1930 - 今");
+    expect(html).toContain("1900 — 1970");
+    expect(html).toContain("1930");
+    expect(html).not.toContain("— 今");
+  });
+
+  test("生卒优先写谱上原话，非年份也照写", () => {
+    const html = renderPdfTemplate({
+      name: "测试家族",
+      g: [{ n: 1, name: "始祖", p: [person("g1", "光祖", { born: "明永乐年间" })] }],
+    });
+    expect(html).toContain("明永乐年间");
+    expect(html).not.toContain("明永乐年间 — 今");
   });
 
   test("同一世内按排行排", () => {
@@ -140,8 +150,8 @@ describe("renderPdfTemplate — 名录", () => {
     expect(html).toContain("长子 文昇");
     expect(html).toContain("长女 张氏（适 赵氏）");
     // 子女只列名；生卒留在下一世他自己的块里
-    expect(html.indexOf("1630 - 1690")).toBeGreaterThan(sonBlock);
-    expect(html.slice(fatherAt, sonBlock)).not.toContain("1630 - 1690");
+    expect(html.indexOf("1630 — 1690")).toBeGreaterThan(sonBlock);
+    expect(html.slice(fatherAt, sonBlock)).not.toContain("1630 — 1690");
   });
 
   test("生父写「出嗣」，嗣父写「嗣 / 兼祧」", () => {
@@ -180,6 +190,136 @@ describe("renderPdfTemplate — 名录", () => {
     expect(html).toContain(">独人<");
     expect(html).not.toContain(">配<");
     expect(html).not.toContain(">子女<");
+  });
+});
+
+describe("renderPdfTemplate — 典籍主题 v1", () => {
+  /** 夫妻同条夹具：三男三配，一世之内两房。 */
+  function coupled(): Family {
+    return {
+      name: "测试家族",
+      title: "张氏族谱",
+      g: [
+        {
+          n: 1,
+          name: "始祖",
+          char: "光",
+          p: [
+            person("f1", "光祖"),
+            { id: "w1", name: "周氏", sex: "f" },
+            person("f2", "光宗"),
+            { id: "w2", name: "吴氏", sex: "f" },
+          ],
+          m: [["f1", "w1"], ["f2", "w2"]],
+          c: { f1: ["s1", "s2"], f2: ["s3"] },
+        },
+        {
+          n: 2,
+          name: "第二世",
+          p: [
+            person("s1", "文昇", { rank: "长子" }),
+            { id: "sw1", name: "魏氏", sex: "f" },
+            person("s2", "文起", { rank: "次子" }),
+            person("s3", "文远", { rank: "长子" }),
+            { id: "sw3", name: "陈氏", sex: "f" },
+          ],
+          m: [["s1", "sw1"], ["s3", "sw3"]],
+        },
+      ],
+    };
+  }
+
+  test("内联 tokens.css 真源，不复制色值、不留冷灰硬编码", () => {
+    const html = renderPdfTemplate(coupled());
+    // :root 变量表原样进 <style>，所以 --sa-* 与 var(--sa-*) 都在
+    expect(html).toContain("--sa-primary:           #8b2500");
+    expect(html).toContain("var(--sa-primary)");
+    expect(html).toContain("var(--sa-ink)");
+    for (const cold of ["#2b2b2b", "#7a7a7a", "#666", "#999", "#444"]) {
+      expect(html).not.toContain(cold);
+    }
+  });
+
+  test("印刷根规则：纸面纯白、pt 字号、A4 装订版心", () => {
+    const html = renderPdfTemplate(coupled());
+    expect(html).toContain("@page {");
+    expect(html).toContain("size: A4");
+    expect(html).toContain("margin: 18mm 16mm 18mm 20mm");
+    expect(html).toContain("--sa-surface: #ffffff");
+    expect(html).toMatch(/--pdf-body: [\d.]+pt/);
+  });
+
+  test("页眉谱名与页脚页码走 @page margin box，封面页关掉", () => {
+    const html = renderPdfTemplate(coupled());
+    expect(html).toContain('content: "《张氏族谱》"');
+    expect(html).toContain("counter(page)");
+    expect(html).toContain("counter(pages)");
+    expect(html).toContain("@page :first");
+    expect(html).toContain("@top-left { content: none; }");
+  });
+
+  test("封面：双线书框 + 朱砂谱印 + 固定纸面高度（不用 100vh）", () => {
+    const html = renderPdfTemplate(coupled());
+    expect(html).toContain('class="cover-frame"');
+    expect(html).toContain('class="cover-seal">谱<');
+    expect(html).toContain("height: 256mm");
+    expect(html).not.toMatch(/height:\s*100vh/);
+  });
+
+  test("卷首世次目录列出各世：世次 · 字辈 · 人数，并附凡例", () => {
+    const html = renderPdfTemplate(coupled());
+    expect(html).toContain("世次目录");
+    expect(html).toContain("第一世 · 始祖");
+    expect(html).toContain("第二世");
+    expect(html).toContain("字辈 光");
+    expect(html).toContain('class="toc-count">4 人<');
+    expect(html).toContain("凡例");
+  });
+
+  test("娶入配氏随夫同条：卡片数等于立条人数，配氏不再单占一卡", () => {
+    const html = renderPdfTemplate(coupled());
+    const cards = html.match(/<article class="person">/g) ?? [];
+    // 第二世 5 人里有 1 位娶入配氏不立条：3 条 + 第一世 2 条
+    expect(cards.length).toBe(4 + 1);
+    // 魏氏只出现一次，且落在丈夫所在的那一房里（下一房的眉题之前）
+    expect(html.split("魏氏").length - 1).toBe(1);
+    expect(html.indexOf("魏氏")).toBeGreaterThan(html.indexOf("光祖 房"));
+    expect(html.indexOf("魏氏")).toBeLessThan(html.indexOf("光宗 房"));
+  });
+
+  test("房支分组：房眉题带父名与房内人数；全书统一两栏网格 + 条目禁止跨页腰斩", () => {
+    const html = renderPdfTemplate(coupled());
+    expect(html).toContain("光祖 房");
+    expect(html).toContain("光宗 房");
+    expect(html).toContain("grid-template-columns: repeat(2, 1fr)");
+    expect(html).toContain("break-inside: avoid");
+    expect(html).toContain("page-break-inside: avoid");
+    // 眉栏不留页底：断页前先躲
+    expect(html).toContain("page-break-after: avoid");
+    expect(html).not.toContain("border-left: 3px");
+    // 单人房不横拉整行：所有房支一律两栏，条目等宽
+    expect(html).toContain('<div class="room-grid">');
+    expect(html).not.toContain("room-grid--single");
+    expect(html).not.toContain("grid-template-columns: 1fr;");
+  });
+
+  test("「出嗣」在生父房、「嗣」在嗣父房，与网页标法一致", () => {
+    const family: Family = {
+      name: "测试家族",
+      g: [
+        { n: 1, name: "第一世", p: [person("bio", "生父"), person("ad", "嗣父")], c: { bio: ["kid"] }, a: { ad: ["kid"] } },
+        { n: 2, name: "第二世", p: [person("kid", "文起", { rank: "次子" })] },
+      ],
+    };
+    const html = renderPdfTemplate(family);
+    expect(html).toContain('badge badge-out">出嗣 嗣父<');
+    expect(html).toContain("次子 文起（嗣）");
+    expect(html).toContain("生父 房");
+  });
+
+  test("谱题里的引号不会截断页眉 CSS 字符串", () => {
+    const html = renderPdfTemplate({ name: 'a"b\\c', g: [] });
+    expect(html).toContain('content: "《abc》"');
   });
 });
 
