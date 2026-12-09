@@ -11,6 +11,8 @@ import { join } from "node:path";
 import { Window } from "happy-dom";
 import { renderGenerationTemplate } from "../../src/renderer/index";
 import type { Family } from "../../src/core";
+// 运行时是 happy-dom 的节点类，类型也用同一套（见 dom-types.ts）。
+import type { Element } from "./dom-types";
 
 const APP_JS = readFileSync(join(import.meta.dir, "../../assets/js/app.js"), "utf8");
 

@@ -4,6 +4,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Window } from "happy-dom";
 import { mount, PanelShellError, type RawGraph } from "../../src/renderer/person-panel";
+// 运行时是 happy-dom 的节点 / 事件类，类型也用同一套（见 dom-types.ts）。
+import type {
+  Element,
+  Event,
+  HTMLElement,
+  HTMLButtonElement,
+  HTMLImageElement,
+  KeyboardEvent,
+  MouseEvent,
+  ParentNode,
+} from "./dom-types";
 
 const SHELL = `
   <div class="panel-header">
@@ -85,14 +96,25 @@ function mountPanel(graph: RawGraph = family()) {
   panel.id = "detail-panel";
   panel.innerHTML = SHELL;
   dom.document.body.appendChild(panel);
-  const controller = mount({ panel, readGraph: () => graph });
+  const controller = mount({ panel: asHostPanel(panel), readGraph: () => graph });
   return { panel, controller, graph };
+}
+
+/**
+ * 把 happy-dom 的元素桥到 `src/` 认的 `lib.dom` 类型上。
+ *
+ * `mount()` 的 `PanelHost.panel` 声明的是全局 `HTMLElement`（源码不引 happy-dom），而这里
+ * 拿到的是 happy-dom 的节点：运行时就是同一个对象，只差类型结构（happy-dom 无布局属性）。
+ * 断言收在这一个函数里，免得每个 `mount()` 调用点各写一次。
+ */
+function asHostPanel(panel: HTMLElement): Parameters<typeof mount>[0]["panel"] {
+  return panel as unknown as Parameters<typeof mount>[0]["panel"];
 }
 
 function section(panel: ParentNode, title: string): HTMLElement {
   const heading = [...panel.querySelectorAll("h4")].find((node) => node.textContent === title);
   const block = heading?.parentElement;
-  if (!(block instanceof HTMLElement)) throw new Error(`missing section ${title}`);
+  if (!(block instanceof dom.HTMLElement)) throw new Error(`missing section ${title}`);
   return block;
 }
 
@@ -242,7 +264,7 @@ describe("person panel", () => {
     const body = panel.querySelector(".panel-body") as HTMLElement;
     body.scrollTop = 48;
     controller.open("gen02_wensheng_001");
-    expect(dom.document.activeElement).toBe(panel.querySelector("#panel-name"));
+    expect(dom.document.activeElement === panel.querySelector("#panel-name")).toBe(true);
     expect(body.scrollTop).toBe(0);
     expect(panel.querySelector("#panel-name")?.textContent).toBe("文昇");
   });
@@ -328,12 +350,13 @@ describe("person panel", () => {
     dom.document.body.appendChild(panel);
     let clicks = 0;
     const original = dom.document.addEventListener.bind(dom.document);
-    dom.document.addEventListener = ((type: string, listener: EventListener, options?: boolean | AddEventListenerOptions) => {
-      if (type === "click") clicks += 1;
-      return original(type, listener, options);
+    // 参数原样借用原方法的签名：happy-dom 的 listener 类型不是全局 EventListener。
+    dom.document.addEventListener = ((...args: Parameters<typeof original>) => {
+      if (args[0] === "click") clicks += 1;
+      return original(...args);
     }) as typeof dom.document.addEventListener;
 
-    const host = { panel, readGraph: () => family() };
+    const host = { panel: asHostPanel(panel), readGraph: () => family() };
     const first = mount(host);
     const second = mount(host);
     expect(second).toBe(first);
@@ -343,9 +366,9 @@ describe("person panel", () => {
 
   test("an incomplete shell throws and is not remembered", () => {
     const bare = dom.document.createElement("div");
-    expect(() => mount({ panel: bare, readGraph: () => ({}) })).toThrow(PanelShellError);
+    expect(() => mount({ panel: asHostPanel(bare), readGraph: () => ({}) })).toThrow(PanelShellError);
     try {
-      mount({ panel: bare, readGraph: () => ({}) });
+      mount({ panel: asHostPanel(bare), readGraph: () => ({}) });
     } catch (error) {
       expect(error).toBeInstanceOf(PanelShellError);
       expect((error as PanelShellError).missing).toEqual([
@@ -358,7 +381,7 @@ describe("person panel", () => {
 
     bare.innerHTML = SHELL;
     const controller = mount({
-      panel: bare,
+      panel: asHostPanel(bare),
       readGraph: () => ({ persons: [{ id: "a", name: "甲", gender: "male" }] }),
     });
     controller.open("a");
@@ -480,8 +503,8 @@ describe("person panel · 补齐漏显字段", () => {
     expect(story.querySelector("h4")?.textContent).toBe("生平");
     expect(story.querySelector(".story-text")?.textContent).toBe("行三\n迁居徽州");
     // 区块在基本信息之后、关系之前，不挤进 facts 网格。
-    expect(story.previousElementSibling).toBe(panel.querySelector("#detail-grid"));
-    expect(story.nextElementSibling).toBe(panel.querySelector("#relations-container"));
+    expect(story.previousElementSibling === panel.querySelector("#detail-grid")).toBe(true);
+    expect(story.nextElementSibling === panel.querySelector("#relations-container")).toBe(true);
 
     controller.open("p2");
     expect((panel.querySelector(".panel-story") as HTMLElement).hidden).toBe(true);
@@ -669,9 +692,9 @@ function marriageGraph(): RawGraph {
   };
 }
 
-/** 按姓名取「子女」行；happy-dom 的元素与 lib.dom 的 ParentNode 结构不同，过一道断言。 */
-function childRow(panel: ReturnType<typeof mountPanel>["panel"], name: string): HTMLButtonElement {
-  const row = buttons(section(panel as unknown as ParentNode, "子女")).find((button) => nameOf(button) === name);
+/** 按姓名取「子女」行。 */
+function childRow(panel: HTMLElement, name: string): HTMLButtonElement {
+  const row = buttons(section(panel, "子女")).find((button) => nameOf(button) === name);
   if (!row) throw new Error(`missing child row ${name}`);
   return row;
 }

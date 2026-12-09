@@ -111,6 +111,7 @@
 提交前要全绿的命令（由项目填写，一行一条）：
 
 - `bun test`
+- `bunx tsc --noEmit`
 
 > `spec-anchor verify` 已摘除（上游 2026-10-20 起废弃该引擎，本机 `sanchor` 为残留 dist，跑不了）。docs 入链检查暂无机器守卫，见 `handoff/active.md` 的 backlog。
 
@@ -120,7 +121,7 @@
 git config core.hooksPath .githooks   # 每个 clone 做一次（.git/hooks 不入库，所以钩子目录进仓库）
 ```
 
-- `pre-commit`：跑上面那条命令；`bun` 缺失一律拦。
+- `pre-commit`：依次跑上面那些命令；`bun` 缺失一律拦。
 - `commit-msg`：校验修复提交的证据（见下）。
 
 环境前提（实测）：

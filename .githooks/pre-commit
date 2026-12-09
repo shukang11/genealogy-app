@@ -22,3 +22,7 @@ if ! command -v node >/dev/null 2>&1; then
 fi
 echo "[pre-commit] bun test"
 bun test || fail "bun test 未通过。修完再提交；确要跳过用 git commit --no-verify。"
+
+# ── 检查：tsc 类型（同属工具链必需，缺则直接拦） ─────────────────────────
+echo "[pre-commit] bunx tsc --noEmit"
+bunx tsc --noEmit || fail "tsc 类型检查未通过。修完再提交；确要跳过用 git commit --no-verify。"

@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
+// 运行时是 happy-dom 的节点类，类型也用同一套（见 dom-types.ts）。
+import type { Element, Event, HTMLElement, HTMLInputElement } from "./dom-types";
 
 /**
  * 融合版世代名录的排布规则（跑真实的 app.js，不重写逻辑）。

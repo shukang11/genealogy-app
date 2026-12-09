@@ -2,6 +2,8 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Window } from "happy-dom";
+// 运行时是 happy-dom 的节点 / 事件类，类型也用同一套（见 dom-types.ts）。
+import type { Element, Event, HTMLElement, HTMLInputElement, KeyboardEvent, MouseEvent } from "./dom-types";
 
 /**
  * 融合版世代名录的聚焦交互（方案 A）：单击卡片向上连完整祖先链、向下连直系子女。
@@ -322,8 +324,9 @@ function key(keyName: string): void {
   window.document.dispatchEvent(new window.KeyboardEvent("keydown", { key: keyName, bubbles: true }));
 }
 
-function paths(): SVGPathElement[] {
-  return [...window.document.querySelectorAll("svg.lineage-overlay path")] as SVGPathElement[];
+/** 连线层的 `<path>`；happy-dom 里只有通用 `Element`（无排版相关的 SVG 接口）。 */
+function paths(): Element[] {
+  return [...window.document.querySelectorAll("svg.lineage-overlay path")];
 }
 
 function bar(): HTMLElement {
