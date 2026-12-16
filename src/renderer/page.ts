@@ -174,7 +174,7 @@ ${PANEL}
     </main>
     <script>
       window.templateName = "fused";
-      window.familyData = ${JSON.stringify(options.view)};
+      window.familyData = ${JSON.stringify(options.view).replaceAll("<", "\\u003c").replaceAll("\u2028", "\\u2028").replaceAll("\u2029", "\\u2029")};
     </script>
 ${scriptTags}
   </body>

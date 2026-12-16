@@ -72,7 +72,7 @@ export function runValidate(ctx: CommandContext = processContext()): number {
 
 /** 生成成品：HTML 一定出，PDF 用 `--pdf`。 */
 export async function runGenerate(args: Args, ctx: CommandContext = processContext()): Promise<number> {
-  const family = readFamily(ctx);
+  const family = readFamily(ctx, "tolerant");
   if (!family) return 1;
 
   const errors = validateFamily(family).filter((issue) => issue.level === "error");
@@ -105,7 +105,7 @@ export async function runGenerate(args: Args, ctx: CommandContext = processConte
 
 /** 统计：规模、婚配、关系数与世代分布。 */
 export function runStats(ctx: CommandContext = processContext()): number {
-  const family = readFamily(ctx);
+  const family = readFamily(ctx, "tolerant");
   if (!family) return 1;
   const stats = familyStats(family);
   const relationships = stats.wives + stats.children + stats.adopted + stats.marriedOut;

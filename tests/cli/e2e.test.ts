@@ -79,15 +79,18 @@ describe("E2E: init", () => {
     const projectDir = join(tempRoot, projectName);
     expect(existsSync(join(projectDir, "family.toml"))).toBe(true);
 
-    // Second init on same name — should not crash and should not overwrite.
+    const beforeContent = readFileSync(join(projectDir, "family.toml"), "utf8");
+
+    // Second init on same name — should return non-zero and must not overwrite.
     const second = Bun.spawn(
       ["bun", "run", CLI_ENTRY, "--", "init", projectName],
       { cwd: tempRoot, signal: AbortSignal.timeout(10_000) },
     );
-    await second.exited.catch(() => {});
+    const secondCode = await second.exited.catch(() => -1);
+    expect(secondCode).toBe(1);
 
     // Project should still exist and be intact.
-    expect(existsSync(join(projectDir, "family.toml"))).toBe(true);
+    expect(readFileSync(join(projectDir, "family.toml"), "utf8")).toBe(beforeContent);
 
     safeCleanup(tempRoot);
   }, { timeout: 30000 });
@@ -106,8 +109,7 @@ describe("E2E: validate", () => {
       { cwd: fixturePath },
     );
 
-    // Valid fixture: exit 0 (all passed) or exit 0 (validation ran cleanly).
-    expect(proc.exitCode === 0 || proc.exitCode === 1).toBe(true);
+    expect(proc.exitCode).toBe(0);
   });
 
   test("reports error when no family.toml exists", () => {

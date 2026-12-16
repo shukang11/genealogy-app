@@ -1,5 +1,5 @@
 /** CLI 命令共用的 IO 外壳：上下文、参数取值、读 → 改 → 原子写。 */
-import { hasFamilyFile, loadFamily, saveFamily, type Family } from "../core";
+import { hasFamilyFile, loadFamily, saveFamily, validateFamily, type Family, type ParseMode } from "../core";
 
 export type CommandContext = {
   /** 工作目录：`family.toml` 所在的项目根。 */
@@ -37,26 +37,41 @@ export const flag = (v: unknown): boolean => v === true;
 
 export const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-/** 读项目；失败时打错误并返回 undefined。 */
-export function readFamily(ctx: CommandContext): Family | undefined {
+/** 读项目；失败时打错误并返回 undefined。
+ *
+ * `mode` 默认 `strict`：任何调用方忘了传都是安全的那一侧（写路径不会无声丢字段）。
+ * 只读命令显式传 `"tolerant"`，这样才能在文件里有个多余字段时仍然出成品。
+ */
+export function readFamily(ctx: CommandContext, mode: ParseMode = "strict"): Family | undefined {
   if (!hasFamilyFile(ctx.cwd)) {
     ctx.error(`错误: ${ctx.cwd} 里没有 family.toml。族谱项目就是一个 family.toml，用 "genealogy init <name>" 新建一个。`);
     return undefined;
   }
   try {
-    return loadFamily(ctx.cwd);
+    return loadFamily(ctx.cwd, mode);
   } catch (error) {
     ctx.error(`错误: ${messageOf(error)}`);
     return undefined;
   }
 }
 
-/** 读 → 改 → 原子写；任一环节抛错都变成退出码 1 的提示。成功返回新模型。 */
+/** 写盘前不变量守卫：若原数据无 error，则新数据也不得引入任何 error。 */
+export function assertNoIntroducedErrors(before: Family, after: Family): void {
+  const hadErrors = validateFamily(before).some((issue) => issue.level === "error");
+  if (hadErrors) return;
+  const introduced = validateFamily(after).filter((issue) => issue.level === "error");
+  if (introduced.length > 0) {
+    throw new Error(`内部不变量被破坏，已中止落盘：${introduced.map((i) => i.message).join("；")}`);
+  }
+}
+
+/** 读 → 改 → 校验不变量 → 原子写；任一环节抛错都变成退出码 1 的提示。成功返回新模型。 */
 export function mutate(ctx: CommandContext, action: (family: Family) => Family): Family | undefined {
   const family = readFamily(ctx);
   if (!family) return undefined;
   try {
     const next = action(family);
+    assertNoIntroducedErrors(family, next);
     saveFamily(next, ctx.cwd);
     return next;
   } catch (error) {

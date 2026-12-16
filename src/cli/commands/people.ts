@@ -18,6 +18,7 @@ import {
   type Sex,
 } from "../../core";
 import {
+  assertNoIntroducedErrors,
   flag,
   messageOf,
   mutate,
@@ -89,6 +90,7 @@ export function runAdd(args: Args, ctx: CommandContext = processContext()): numb
   if (!family) return 1;
   try {
     const { family: next, id } = addPerson(family, addOptions(args));
+    assertNoIntroducedErrors(family, next);
     saveFamily(next, ctx.cwd);
     const detail = personDetail(next, id);
     ctx.log(`✔ 已加入 ${detail.person.name}（${id} · ${genLabel(detail.generation)}）`);
@@ -124,7 +126,7 @@ export function runRemove(args: Args, ctx: CommandContext = processContext()): n
 
 /** 模糊检索：姓名 / 字号 / id / 备注，一行一人。 */
 export function runFind(args: Args, ctx: CommandContext = processContext()): number {
-  const family = readFamily(ctx);
+  const family = readFamily(ctx, "tolerant");
   if (!family) return 1;
   const query = text(args.query);
   if (!query) return fail(ctx, "find 需要检索词");
@@ -166,7 +168,7 @@ export function detailLines(detail: PersonDetail): string[] {
 export function runShow(args: Args, ctx: CommandContext = processContext()): number {
   const id = text(args.id);
   if (!id) return fail(ctx, "show 需要族人 id");
-  const family = readFamily(ctx);
+  const family = readFamily(ctx, "tolerant");
   if (!family) return 1;
   try {
     for (const line of detailLines(personDetail(family, id))) ctx.log(line);

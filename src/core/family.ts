@@ -70,16 +70,104 @@ export class FamilyParseError extends Error {
 const asString = (v: unknown): string | undefined =>
   typeof v === "string" && v.trim() !== "" ? v : undefined;
 
-/** 读 `family.toml`。形状不对就抛 `FamilyParseError`，不猜。 */
-export function parseFamily(path: string): Family {
+const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** `Person` 里除 `id`/`name`/`sex` 外的可选字段。解析白名单与序列化共用这一份，不许各写一份。 */
+const PERSON_FIELDS = ["rank", "zi", "born", "died", "note", "photo"] as const;
+
+/** 三层各自认识的键。`serializeFamily` 只会写这些，所以白名单外的一律不能过。 */
+const KNOWN_FIELDS = {
+  family: new Set<string>(["name", "title", "version", "template", "g"]),
+  generation: new Set<string>(["n", "name", "char", "p", "m", "c", "a", "o"]),
+  person: new Set<string>(["id", "name", "sex", ...PERSON_FIELDS]),
+};
+
+/**
+ * 解析策略：
+ *
+ * - `strict`（默认）：遇到不认识的字段就抛。**写路径一律用这个**——写盘会整文件重写，
+ *   放过白名单外的键就是无声删数据。
+ * - `tolerant`：放过不认识的字段，只是不读它。**只读路径用这个**（`stats` / `find` / `show` /
+ *   `generate`），因为本项目的原则是「校验是门、generate 是笔」：数据里有问题不该让
+ *   成品生不出来，而未知字段本来就不进渲染。
+ *
+ * `validate` 用 `strict`：它是门，负责把键名吼出来。
+ */
+export type ParseMode = "strict" | "tolerant";
+
+/**
+ * 拦下不认识的字段。
+ *
+ * 序列化只写白名单，所以放过去的键会在下一次 `add` / `edit` 落盘时**无声消失**：
+ * 文件被整体重写、没有 diff 提示、校验也照样通过。手写的 TOML 是本工具的原始输入，
+ * 写路径宁可打不开，也不悄悄删数据。
+ */
+function rejectUnknownFields(
+  record: Record<string, unknown>,
+  known: ReadonlySet<string>,
+  where: string,
+  path: string,
+): void {
+  const unknown = Object.keys(record).filter((key) => !known.has(key));
+  if (unknown.length === 0) return;
+  throw new FamilyParseError(
+    `${where}有不认识的字段：${unknown.join("、")}。写回去会把它悄悄丢掉，所以先拦下：` +
+      `改到 note（备注）里，或把字段加进 src/core/family.ts 的 KNOWN_FIELDS。`,
+    path,
+  );
+}
+
+function asNonEmptyStringArray(value: unknown, label: string, path: string): string[] {
+  if (!Array.isArray(value) || !value.every((id) => typeof id === "string" && id.trim() !== "")) {
+    throw new FamilyParseError(`${label} 必须是非空字符串数组`, path);
+  }
+  return [...value];
+}
+
+function parseMarriages(value: unknown, n: number, path: string): string[][] | undefined {
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value)) throw new FamilyParseError(`第 ${n} 世的 m 不是数组`, path);
+  return value.map((row, idx) => asNonEmptyStringArray(row, `第 ${n} 世的 m[${idx}]`, path));
+}
+
+function parseChildTable(value: unknown, table: "c" | "a", n: number, path: string): Record<string, string[]> | undefined {
+  if (value === undefined) return undefined;
+  if (!isPlainRecord(value)) throw new FamilyParseError(`第 ${n} 世的 ${table} 不是表`, path);
+  const out: Record<string, string[]> = {};
+  for (const [parent, kids] of Object.entries(value)) {
+    out[parent] = asNonEmptyStringArray(kids, `第 ${n} 世的 ${table}.${parent}`, path);
+  }
+  return out;
+}
+
+function parseMarriedOut(value: unknown, n: number, path: string): Record<string, string> | undefined {
+  if (value === undefined) return undefined;
+  if (!isPlainRecord(value)) throw new FamilyParseError(`第 ${n} 世的 o 不是表`, path);
+  const out: Record<string, string> = {};
+  for (const [daughter, husband] of Object.entries(value)) {
+    if (typeof husband !== "string" || husband.trim() === "") {
+      throw new FamilyParseError(`第 ${n} 世的 o.${daughter} 必须是非空字符串`, path);
+    }
+    out[daughter] = husband;
+  }
+  return out;
+}
+
+/** 读 `family.toml`。形状不对就抛 `FamilyParseError`，不猜。`mode` 见 `ParseMode`。 */
+export function parseFamily(path: string, mode: ParseMode = "strict"): Family {
   if (!existsSync(path)) throw new FamilyParseError("文件不存在", path);
-  let raw: Record<string, any>;
+  let raw: Record<string, unknown>;
   try {
-    raw = parseToml(readFileSync(path, "utf8")) as Record<string, any>;
+    const parsed = parseToml(readFileSync(path, "utf8"));
+    if (!isPlainRecord(parsed)) throw new Error("根节点不是表");
+    raw = parsed;
   } catch (error) {
     throw new FamilyParseError(`TOML 解析失败：${(error as Error).message}`, path);
   }
 
+  const reject = mode === "strict";
+  if (reject) rejectUnknownFields(raw, KNOWN_FIELDS.family, "项目根", path);
   const name = asString(raw.name);
   if (!name) throw new FamilyParseError("缺少 name（项目名）", path);
   const g = raw.g;
@@ -90,37 +178,41 @@ export function parseFamily(path: string): Family {
     title: asString(raw.title),
     version: asString(raw.version),
     template: asString(raw.template),
-    g: g.map((gen: Record<string, any>, i: number) => {
-      const n = typeof gen.n === "number" ? gen.n : i + 1;
-      const p = (gen.p ?? []) as Array<Record<string, any>>;
+    g: g.map((entry, i) => {
+      if (!isPlainRecord(entry)) throw new FamilyParseError(`第 ${i + 1} 个 [[g]] 不是表`, path);
+      const n = typeof entry.n === "number" ? entry.n : i + 1;
+      if (reject) rejectUnknownFields(entry, KNOWN_FIELDS.generation, `第 ${n} 世`, path);
+      const p = entry.p ?? [];
       if (!Array.isArray(p)) throw new FamilyParseError(`第 ${n} 世的 p 不是数组`, path);
       return {
         n,
-        name: asString(gen.name),
-        char: asString(gen.char),
-        p: p.map((person) => {
-          const id = asString(person.id);
-          const personName = asString(person.name);
-          const sex = person.sex;
+        name: asString(entry.name),
+        char: asString(entry.char),
+        p: p.map((item) => {
+          if (!isPlainRecord(item)) throw new FamilyParseError(`第 ${n} 世的人物项不是表`, path);
+          const id = asString(item.id);
+          const personName = asString(item.name);
+          const sex = item.sex;
           if (!id) throw new FamilyParseError(`第 ${n} 世有人缺 id`, path);
           if (!personName) throw new FamilyParseError(`${id} 缺 name`, path);
           if (sex !== "m" && sex !== "f") throw new FamilyParseError(`${id} 的 sex 必须是 m 或 f`, path);
+          if (reject) rejectUnknownFields(item, KNOWN_FIELDS.person, `${personName}（${id}）`, path);
           return {
             id,
             name: personName,
             sex,
-            rank: asString(person.rank),
-            zi: asString(person.zi),
-            born: asString(person.born),
-            died: asString(person.died),
-            note: asString(person.note),
-            photo: asString(person.photo),
+            rank: asString(item.rank),
+            zi: asString(item.zi),
+            born: asString(item.born),
+            died: asString(item.died),
+            note: asString(item.note),
+            photo: asString(item.photo),
           } satisfies Person;
         }),
-        m: Array.isArray(gen.m) ? (gen.m as unknown[][]).map((row) => row.map(String)) : undefined,
-        c: gen.c as Record<string, string[]> | undefined,
-        a: gen.a as Record<string, string[]> | undefined,
-        o: gen.o as Record<string, string> | undefined,
+        m: parseMarriages(entry.m, n, path),
+        c: parseChildTable(entry.c, "c", n, path),
+        a: parseChildTable(entry.a, "a", n, path),
+        o: parseMarriedOut(entry.o, n, path),
       } satisfies Generation;
     }),
   };
@@ -129,8 +221,6 @@ export function parseFamily(path: string): Family {
 // ── 序列化 ──────────────────────────────────────────────────────────────────
 
 const quote = (s: string): string => JSON.stringify(s);
-
-const PERSON_FIELDS = ["rank", "zi", "born", "died", "note", "photo"] as const;
 
 function inlinePerson(person: Person): string {
   const parts = [`id = ${quote(person.id)}`, `name = ${quote(person.name)}`, `sex = ${quote(person.sex)}`];
@@ -290,6 +380,8 @@ export function validateFamily(family: Family): FamilyIssue[] {
     }
     for (const [father, kids] of Object.entries(gen.c ?? {})) {
       if (!person.has(father)) err(`子女栏的父亲不存在：${father}`, father);
+      else if (genOf(father) !== gen.n) err(`子女栏的父亲不在第 ${gen.n} 世：${father}`, father);
+      else if (person.get(father)?.person.sex !== "m") err(`子女栏的父亲不是男性：${father}`, father);
       if (new Set(kids).size !== kids.length) err(`${father} 的子女栏里有重复`, father);
       for (const kid of kids) {
         if (!person.has(kid)) {
@@ -304,6 +396,8 @@ export function validateFamily(family: Family): FamilyIssue[] {
     }
     for (const [adopter, kids] of Object.entries(gen.a ?? {})) {
       if (!person.has(adopter)) err(`出嗣栏的嗣父不存在：${adopter}`, adopter);
+      else if (genOf(adopter) !== gen.n) err(`出嗣栏的嗣父不在第 ${gen.n} 世：${adopter}`, adopter);
+      if (new Set(kids).size !== kids.length) err(`${adopter} 的出嗣栏里有重复`, adopter);
       for (const kid of kids) {
         if (!person.has(kid)) err(`嗣子不存在：${kid}`, kid);
         else if (genOf(kid) !== gen.n + 1) err(`嗣子 ${kid} 应为第 ${gen.n + 1} 世`, kid);
@@ -311,6 +405,7 @@ export function validateFamily(family: Family): FamilyIssue[] {
     }
     for (const daughter of Object.keys(gen.o ?? {})) {
       if (!person.has(daughter)) err(`外嫁引用了不存在的人：${daughter}`, daughter);
+      else if (genOf(daughter) !== gen.n) err(`外嫁记录不在第 ${gen.n} 世：${daughter}`, daughter);
     }
   }
 

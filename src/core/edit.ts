@@ -175,7 +175,11 @@ function attachSpouse(gen: Generation, first: string, second: string): void {
     return;
   }
   const other = householdOf(gen, second);
-  if (other && other[0] !== second) throw new FamilyEditError(`${b.name} 已在另一户里，一人只能有一户婚配`);
+  if (other) {
+    if (other[0] !== second) throw new FamilyEditError(`${b.name} 已在另一户里，一人只能有一户婚配`);
+    other.push(first);
+    return;
+  }
   gen.m = gen.m ?? [];
   gen.m.push(a.sex === "m" ? [a.id, b.id] : [b.id, a.id]);
 }
@@ -322,6 +326,9 @@ export function editPerson(family: Family, id: string, options: EditOptions): Fa
   }
   if (options.sex !== undefined && options.sex !== person.sex) {
     if (householdOf(gen, id)) throw new FamilyEditError(`${person.name} 有婚配在户，改性别会破坏婚配：请先解除婚配`);
+    if (person.sex === "m" && (gen.c?.[id]?.length ?? 0) > 0) {
+      throw new FamilyEditError(`${person.name} 挂有亲生子女，改性别会破坏父亲约束：请先处理子女`);
+    }
     person.sex = options.sex;
   }
   applyFields(person, options);
@@ -332,6 +339,8 @@ export function editPerson(family: Family, id: string, options: EditOptions): Fa
     const fatherId = options.father.trim();
     if (fatherId === "") {
       if (link) detachChild(link.gen, link.parent, id, "c");
+    } else if (fatherId === id) {
+      throw new FamilyEditError("不能把自己设为自己的父亲");
     } else if (link?.parent !== fatherId) {
       const father = locate(next, fatherId);
       if (father.person.sex === "f") throw new FamilyEditError(`父亲必须是男性：${father.person.name}`);
@@ -348,6 +357,7 @@ export function editPerson(family: Family, id: string, options: EditOptions): Fa
     }
     const adoptFatherId = options.adoptFather.trim();
     if (adoptFatherId !== "") {
+      if (adoptFatherId === id) throw new FamilyEditError("不能把自己设为自己的嗣父");
       const adopter = locate(next, adoptFatherId);
       const home = locate(next, id).gen.n;
       if (adopter.gen.n + 1 !== home) {
@@ -364,24 +374,31 @@ export function editPerson(family: Family, id: string, options: EditOptions): Fa
     }
   }
 
+  let current = next;
   if (options.addSpouse !== undefined) {
     const spec = options.addSpouse.trim();
     if (!spec) throw new FamilyEditError("--add-spouse 需要 id 或姓名");
-    const home = locate(next, id).gen;
-    const target = next.g.flatMap((gen) => gen.p.map((person) => ({ gen, person }))).find((entry) => entry.person.id === spec);
+    const home = locate(current, id).gen;
+    const target = current.g
+      .flatMap((g) => g.p.map((p) => ({ gen: g, person: p })))
+      .find((entry) => entry.person.id === spec);
     if (target) {
       if (target.person.id === id) throw new FamilyEditError("不能与自己婚配");
       if (target.gen.n !== home.n) throw new FamilyEditError("婚配的两方必须在同一世");
       attachSpouse(home, id, spec);
-      return next;
+    } else {
+      const added = addPerson(current, {
+        name: spec,
+        gen: home.n,
+        sex: opposite(home.p.find((p) => p.id === id)!.sex),
+      });
+      attachSpouse(added.family.g.find((g) => g.n === home.n)!, id, added.id);
+      current = added.family;
     }
-    const added = addPerson(next, { name: spec, gen: home.n, sex: opposite(home.p.find((p) => p.id === id)!.sex) });
-    attachSpouse(added.family.g.find((g) => g.n === home.n)!, id, added.id);
-    return added.family;
   }
 
-  if (options.order !== undefined) reorder(next, id, options.order);
-  return next;
+  if (options.order !== undefined) reorder(current, id, options.order);
+  return current;
 }
 
 /**

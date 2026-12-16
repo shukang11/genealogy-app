@@ -6,12 +6,7 @@
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import {
-  parseFamily,
-  writeFamily,
-  type Family,
-  type FamilyIssue,
-} from "./family";
+import { parseFamily, writeFamily, type Family, type FamilyIssue, type ParseMode } from "./family";
 
 /** 工具版本的**单一来源**：仓库根 `package.json` 的 `version`。页面与测试不写字面版本号。 */
 export const TOOL_VERSION: string = (
@@ -34,14 +29,14 @@ export function hasFamilyFile(projectDir: string): boolean {
   return existsSync(familyPath(projectDir));
 }
 
-/** 读单文件项目。目录里没有 `family.toml` 就抛错并说明怎么办。 */
-export function loadFamily(projectDir: string): Family {
+/** 读单文件项目。目录里没有 `family.toml` 就抛错并说明怎么办。 `mode` 见 `ParseMode`。 */
+export function loadFamily(projectDir: string, mode: ParseMode = "strict"): Family {
   if (!hasFamilyFile(projectDir)) {
     throw new Error(
       `${projectDir} 里没有 ${FAMILY_FILE}。族谱项目就是一个 family.toml，用 "genealogy init <name>" 新建一个。`,
     );
   }
-  return parseFamily(familyPath(projectDir));
+  return parseFamily(familyPath(projectDir), mode);
 }
 
 /** 写回单文件项目（原子写，见 `writeFamily`）。 */
