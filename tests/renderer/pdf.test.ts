@@ -46,7 +46,8 @@ describe("renderPdfTemplate — 封面", () => {
     expect(html).toContain("2 世 · 4 人");
     expect(html).not.toContain("版本 1.0");
     expect(html).not.toContain("page-footer");
-    expect(html).toContain("生成于 ");
+    expect(html).toContain("续修于 ");
+    expect(html).not.toContain("生成于 ");
   });
 
   test("封面谱题优先用 title，缺省回退项目名", () => {
@@ -147,8 +148,8 @@ describe("renderPdfTemplate — 名录", () => {
     expect(fatherAt).toBeGreaterThan(-1);
     expect(html.indexOf(">配<")).toBeGreaterThan(fatherAt);
     expect(html.indexOf(">又配<")).toBeGreaterThan(html.indexOf(">配<"));
-    expect(html).toContain("长子 文昇");
-    expect(html).toContain("长女 张氏（适 赵氏）");
+    expect(html).toMatch(/长子 <a class="pdf-link" href="#person-son">文昇<\/a>/);
+    expect(html).toMatch(/长女 <a class="pdf-link" href="#person-daughter">张氏<\/a>（适 赵氏）/);
     // 子女只列名；生卒留在下一世他自己的块里
     expect(html.indexOf("1630 — 1690")).toBeGreaterThan(sonBlock);
     expect(html.slice(fatherAt, sonBlock)).not.toContain("1630 — 1690");
@@ -174,12 +175,14 @@ describe("renderPdfTemplate — 名录", () => {
     };
     const html = renderPdfTemplate(family);
 
-    expect(html).toContain("次子 文起（出嗣 嗣父甲、嗣父乙）");
-    expect(html).toContain("次子 文起（嗣，兼祧）");
+    expect(html).toMatch(
+      /次子 <a class="pdf-link" href="#person-child">文起<\/a>（出嗣 <a class="pdf-link" href="#person-b-ad1">嗣父甲<\/a>、<a class="pdf-link" href="#person-c-ad2">嗣父乙<\/a>）/,
+    );
+    expect(html).toMatch(/次子 <a class="pdf-link" href="#person-child">文起<\/a>（嗣，兼祧）/);
     const bioAt = html.indexOf(">生父<");
     const ad1At = html.indexOf(">嗣父甲<");
-    expect(html.indexOf("出嗣 嗣父甲")).toBeGreaterThan(bioAt);
-    expect(html.indexOf("出嗣 嗣父甲")).toBeLessThan(ad1At);
+    expect(html.indexOf("出嗣 <a class=\"pdf-link\" href=\"#person-b-ad1\">嗣父甲")).toBeGreaterThan(bioAt);
+    expect(html.indexOf("出嗣 <a class=\"pdf-link\" href=\"#person-b-ad1\">嗣父甲")).toBeLessThan(ad1At);
   });
 
   test("没有关系的人只留一行标题", () => {
@@ -229,7 +232,7 @@ describe("renderPdfTemplate — 典籍主题 v1", () => {
     };
   }
 
-  test("内联 tokens.css 真源，不复制色值、不留冷灰硬编码", () => {
+  test("默认 classic 主题：内联 tokens.css 真源，保留朱墨色板、零填充色且不含图片", () => {
     const html = renderPdfTemplate(coupled());
     // :root 变量表原样进 <style>，所以 --sa-* 与 var(--sa-*) 都在
     expect(html).toContain("--sa-primary:           #8b2500");
@@ -238,6 +241,20 @@ describe("renderPdfTemplate — 典籍主题 v1", () => {
     for (const cold of ["#2b2b2b", "#7a7a7a", "#666", "#999", "#444"]) {
       expect(html).not.toContain(cold);
     }
+    expect(html).not.toContain("<img");
+    // 卡片、出嗣标与封面印章均无背景填充色
+    expect(html).toMatch(/\.person \{[\s\S]*?background: transparent;/);
+    expect(html).toMatch(/\.badge-out \{[\s\S]*?background: transparent;/);
+    expect(html).toMatch(/\.cover-seal \{[\s\S]*?background: transparent;/);
+  });
+
+  test("可选 print 主题：黑白打印友好、零填充色（仅细框）", () => {
+    const html = renderPdfTemplate(coupled(), { theme: "print" });
+    expect(html).toContain("--sa-ink: #111111;");
+    expect(html).toContain("--sa-primary: #111111;");
+    expect(html).toContain("--sa-wash-warm: transparent;");
+    expect(html).toContain("--sa-wash-ochre: transparent;");
+    expect(html).not.toContain("<img");
   });
 
   test("印刷根规则：纸面纯白、pt 字号、A4 装订版心", () => {
@@ -278,7 +295,7 @@ describe("renderPdfTemplate — 典籍主题 v1", () => {
 
   test("娶入配氏随夫同条：卡片数等于立条人数，配氏不再单占一卡", () => {
     const html = renderPdfTemplate(coupled());
-    const cards = html.match(/<article class="person">/g) ?? [];
+    const cards = html.match(/<article class="person"/g) ?? [];
     // 第二世 5 人里有 1 位娶入配氏不立条：3 条 + 第一世 2 条
     expect(cards.length).toBe(4 + 1);
     // 魏氏只出现一次，且落在丈夫所在的那一房里（下一房的眉题之前）
@@ -287,20 +304,21 @@ describe("renderPdfTemplate — 典籍主题 v1", () => {
     expect(html.indexOf("魏氏")).toBeLessThan(html.indexOf("光宗 房"));
   });
 
-  test("房支分组：房眉题带父名与房内人数；全书统一两栏网格 + 条目禁止跨页腰斩", () => {
+  test("房支分组：房眉题带父名与房内人数；默认单栏通栏 + 条目禁止跨页腰斩", () => {
     const html = renderPdfTemplate(coupled());
     expect(html).toContain("光祖 房");
     expect(html).toContain("光宗 房");
-    expect(html).toContain("grid-template-columns: repeat(2, 1fr)");
+    expect(html).toContain("grid-template-columns: 1fr;");
+    expect(html).toContain("gap: 3.5pt");
+    expect(html).toContain(".room { margin-top: 10pt; }");
+    expect(html).toContain(".room--keep { break-inside: avoid; page-break-inside: avoid; }");
     expect(html).toContain("break-inside: avoid");
     expect(html).toContain("page-break-inside: avoid");
     // 眉栏不留页底：断页前先躲
     expect(html).toContain("page-break-after: avoid");
     expect(html).not.toContain("border-left: 3px");
-    // 单人房不横拉整行：所有房支一律两栏，条目等宽
     expect(html).toContain('<div class="room-grid">');
     expect(html).not.toContain("room-grid--single");
-    expect(html).not.toContain("grid-template-columns: 1fr;");
   });
 
   test("「出嗣」在生父房、「嗣」在嗣父房，与网页标法一致", () => {
@@ -312,14 +330,170 @@ describe("renderPdfTemplate — 典籍主题 v1", () => {
       ],
     };
     const html = renderPdfTemplate(family);
-    expect(html).toContain('badge badge-out">出嗣 嗣父<');
-    expect(html).toContain("次子 文起（嗣）");
+    expect(html).toContain('<span class="badge badge-out"><a class="pdf-link" href="#person-ad">出嗣 嗣父</a></span>');
+    expect(html).toMatch(/次子 <a class="pdf-link" href="#person-kid">文起<\/a>（嗣）/);
     expect(html).toContain("生父 房");
   });
 
   test("谱题里的引号不会截断页眉 CSS 字符串", () => {
     const html = renderPdfTemplate({ name: 'a"b\\c', g: [] });
     expect(html).toContain('content: "《abc》"');
+  });
+});
+
+describe("renderPdfTemplate — PDF 选项与版式", () => {
+  test("B5 纸张与 large 字号：版心、封面高度与字号刻度同步", () => {
+    const html = renderPdfTemplate(sample(), { paper: "B5", fontSize: "large" });
+    expect(html).toContain("size: B5");
+    expect(html).toContain("margin: 15mm 13mm 15mm 17mm");
+    expect(html).toContain("height: 215mm");
+    expect(html).not.toContain("height: 256mm");
+    expect(html).toContain("--pdf-body: 11.5pt;");
+    expect(html).toContain("--pdf-small: 9.5pt;");
+    expect(html).toContain("--pdf-micro: 8.5pt;");
+    expect(html).toContain("--pdf-name: 13pt;");
+    expect(html).toContain("--pdf-gen: 14pt;");
+  });
+
+  test("自定义字体：注入 @font-face 400/700，body 字栈把 GenealogyPdfCustom 放在 var(--sa-font) 之前", () => {
+    const html = renderPdfTemplate(sample(), {
+      fontSrc: "data:font/ttf;base64,AAA",
+      fontBoldSrc: "data:font/ttf;base64,BBB",
+    });
+    expect(html).toContain('@font-face');
+    expect(html).toContain('font-family: "GenealogyPdfCustom";');
+    expect(html).toContain("font-weight: 400;");
+    expect(html).toContain("font-weight: 700;");
+    expect(html).toContain('src: url("data:font/ttf;base64,AAA");');
+    expect(html).toContain('src: url("data:font/ttf;base64,BBB");');
+    expect(html).toContain('font-family: "GenealogyPdfCustom", var(--sa-font);');
+    expect(renderPdfTemplate(sample())).not.toContain("@font-face");
+  });
+
+  test("封面字段：seal / subtitle / colophon 与默认值", () => {
+    const html = renderPdfTemplate(sample(), {
+      seal: "林",
+      subtitle: "西河堂",
+      colophon: "某氏重刊",
+    });
+    expect(html).toContain('<span class="cover-seal">林</span>');
+    expect(html).toContain('<p class="cover-brand">西河堂</p>');
+    expect(html).toContain('<p class="colophon">某氏重刊</p>');
+
+    const defaults = renderPdfTemplate(sample());
+    expect(defaults).toContain('<span class="cover-seal">谱</span>');
+    expect(defaults).toContain('<p class="cover-brand">族谱</p>');
+    expect(defaults).toContain('<p class="colophon">续修于 ');
+  });
+
+  test("房内版式固定为单栏通栏（不再提供两栏模式）", () => {
+    const html = renderPdfTemplate(sample());
+    expect(html).toContain("grid-template-columns: 1fr;");
+    expect(html).not.toContain("grid-template-columns: repeat(2, 1fr);");
+  });
+
+  test("小房支（≤3 人）加 room--keep；大房支不加", () => {
+    const make = (kids: number): Family => ({
+      name: "试卷",
+      g: [
+        {
+          n: 1,
+          p: [person("root", "父")],
+          c: { root: Array.from({ length: kids }, (_, i) => `k${i + 1}`) },
+        },
+        {
+          n: 2,
+          p: Array.from({ length: kids }, (_, i) => person(`k${i + 1}`, `子${i + 1}`)),
+        },
+      ],
+    });
+    const small = renderPdfTemplate(make(3));
+    expect((small.match(/class="room room--keep"/g) ?? []).length).toBe(2);
+    const large = renderPdfTemplate(make(4));
+    expect((large.match(/class="room room--keep"/g) ?? []).length).toBe(1);
+    expect(large).toContain("page-break-after: avoid;");
+    expect(large).toContain("page-break-inside: avoid;");
+  });
+
+  test("PDF 纯文字打印：即使族人配有 photo 也不渲染任何 img", () => {
+    const family: Family = {
+      name: "试卷",
+      g: [
+        { n: 1, p: [person("p1", "甲", { photo: "resources/a.png" })], c: { p1: ["p2"] } },
+        { n: 2, p: [person("p2", "乙", { photo: "resources/b.png" })] },
+      ],
+    };
+    const html = renderPdfTemplate(family);
+    expect(html).not.toContain("<img");
+    expect(html).not.toContain("person-photo");
+  });
+
+  test("不渲染 note 长生平", () => {
+    const html = renderPdfTemplate({
+      name: "试卷",
+      g: [{ n: 1, p: [person("p1", "甲", { note: "这段备注不应出现在 PDF" })] }],
+    });
+    expect(html).toContain("甲");
+    expect(html).not.toContain("这段备注不应出现在 PDF");
+  });
+
+  test("内部跳转：世次/人物 id、四类锚点与零额外链接样式", () => {
+    const family: Family = {
+      name: "试卷",
+      g: [
+        {
+          n: 1,
+          p: [person("root", "甲"), person("adopt", "乙")],
+          c: { root: ["kid"] },
+          a: { adopt: ["kid"] },
+        },
+        { n: 2, p: [person("kid", "丙", { rank: "次子" })] },
+      ],
+    };
+    const html = renderPdfTemplate(family);
+    expect(html).toContain('id="gen-1"');
+    expect(html).toContain('id="gen-2"');
+    expect(html).toContain('id="person-root"');
+    expect(html).toContain('id="person-kid"');
+    // 卷首目录行
+    expect(html).toContain('class="pdf-link toc-row" href="#gen-1"');
+    expect(html).toContain('class="pdf-link toc-row" href="#gen-2"');
+    // 子女姓名 → 立条人物（生父房“出嗣”链与生父子女链）
+    expect(html).toContain('class="pdf-link" href="#person-kid"');
+    // 房支眉题 → 父 id
+    expect(html).toContain('class="pdf-link room-name" href="#person-root"');
+    // 出嗣小标 → 嗣父 id
+    expect(html).toContain('class="pdf-link" href="#person-adopt">出嗣 乙</a>');
+    expect(html).toMatch(/\.pdf-link \{\s*color: inherit;\s*text-decoration: none;\s*border-bottom: none;\s*\}/);
+  });
+
+  test("未立条子女保持纯文本（不输出失效锚点）", () => {
+    const family: Family = {
+      name: "试卷",
+      g: [
+        { n: 1, p: [person("dad", "父")], c: { dad: ["married"] } },
+        {
+          n: 2,
+          p: [{ id: "married", name: "女", sex: "f" }, person("husband", "夫")],
+          m: [["husband", "married"]],
+        },
+      ],
+    };
+    const html = renderPdfTemplate(family);
+    expect(html).toContain("女");
+    expect(html).not.toContain('href="#person-married"');
+  });
+
+  test("@page front：卷首（第 2 页）右上页眉为「世次目录」", () => {
+    const html = renderPdfTemplate(sample());
+    expect(html).toContain("@page front");
+    expect(html).toMatch(/@page front \{[\s\S]*?content: "世次目录";/);
+    expect(html).toContain("page: front;");
+  });
+
+  test("纸张尺寸说明与封面高度防空白页", () => {
+    expect(renderPdfTemplate(sample())).toContain("纸张 210mm × 297mm");
+    expect(renderPdfTemplate(sample(), { paper: "B5" })).toContain("纸张 176mm × 250mm");
   });
 });
 

@@ -47,6 +47,18 @@ export type Generation = {
   o?: Record<string, string>;
 };
 
+/** PDF 输出配置（`family.toml` 的 `[pdf]` 扁平一层，全字段可选）。 */
+export type PdfConfig = {
+  font?: string;
+  font_bold?: string;
+  paper?: "A4" | "B5";
+  font_size?: "standard" | "large";
+  theme?: "print" | "classic";
+  seal?: string;
+  subtitle?: string;
+  colophon?: string;
+};
+
 /** 一个项目。 */
 export type Family = {
   name: string;
@@ -55,6 +67,8 @@ export type Family = {
   version?: string;
   /** 导出模板：已并入融合版世代名录；字段保留只为读旧文件，不再分叉。 */
   template?: string;
+  /** PDF 输出配置；`[pdf]` 表缺省即用默认版式。 */
+  pdf?: PdfConfig;
   g: Generation[];
 };
 
@@ -76,11 +90,24 @@ const isPlainRecord = (v: unknown): v is Record<string, unknown> =>
 /** `Person` 里除 `id`/`name`/`sex` 外的可选字段。解析白名单与序列化共用这一份，不许各写一份。 */
 const PERSON_FIELDS = ["rank", "zi", "born", "died", "note", "photo"] as const;
 
+/** `[pdf]` 里认识的键。解析白名单与序列化共用这一份。 */
+const PDF_FIELDS = [
+  "font",
+  "font_bold",
+  "paper",
+  "font_size",
+  "theme",
+  "seal",
+  "subtitle",
+  "colophon",
+] as const;
+
 /** 三层各自认识的键。`serializeFamily` 只会写这些，所以白名单外的一律不能过。 */
 const KNOWN_FIELDS = {
-  family: new Set<string>(["name", "title", "version", "template", "g"]),
+  family: new Set<string>(["name", "title", "version", "template", "g", "pdf"]),
   generation: new Set<string>(["n", "name", "char", "p", "m", "c", "a", "o"]),
   person: new Set<string>(["id", "name", "sex", ...PERSON_FIELDS]),
+  pdf: new Set<string>([...PDF_FIELDS]),
 };
 
 /**
@@ -154,6 +181,57 @@ function parseMarriedOut(value: unknown, n: number, path: string): Record<string
   return out;
 }
 
+/**
+ * 解析 `[pdf]` 表。`strict`（写路径 / validate）拦下未知键与非法值；
+ * `tolerant`（只读 / generate）忽略有问题的项，保证成品仍能出来。
+ */
+function parsePdfConfig(value: unknown, reject: boolean, path: string): PdfConfig | undefined {
+  if (value === undefined) return undefined;
+  if (!isPlainRecord(value)) {
+    if (reject) throw new FamilyParseError("pdf 必须是一个表（[pdf]）", path);
+    return undefined;
+  }
+  if (reject) rejectUnknownFields(value, KNOWN_FIELDS.pdf, "pdf（PDF 配置）", path);
+
+  const out: PdfConfig = {};
+  const readString = (key: "font" | "font_bold" | "seal" | "subtitle" | "colophon"): void => {
+    const raw = value[key];
+    if (raw === undefined) return;
+    if (typeof raw !== "string") {
+      if (reject) throw new FamilyParseError(`pdf.${key} 必须是字符串`, path);
+      return;
+    }
+    const text = asString(raw);
+    if (text !== undefined) out[key] = text;
+  };
+  for (const key of ["font", "font_bold", "seal", "subtitle", "colophon"] as const) {
+    readString(key);
+  }
+
+  if (value.paper !== undefined) {
+    if (value.paper === "A4" || value.paper === "B5") out.paper = value.paper;
+    else if (reject) {
+      throw new FamilyParseError(`pdf.paper 非法：${String(value.paper)}（只能是 A4 或 B5）`, path);
+    }
+  }
+  if (value.font_size !== undefined) {
+    if (value.font_size === "standard" || value.font_size === "large") out.font_size = value.font_size;
+    else if (reject) {
+      throw new FamilyParseError(
+        `pdf.font_size 非法：${String(value.font_size)}（只能是 standard 或 large）`,
+        path,
+      );
+    }
+  }
+  if (value.theme !== undefined) {
+    if (value.theme === "print" || value.theme === "classic") out.theme = value.theme;
+    else if (reject) {
+      throw new FamilyParseError(`pdf.theme 非法：${String(value.theme)}（只能是 print 或 classic）`, path);
+    }
+  }
+  return out;
+}
+
 /** 读 `family.toml`。形状不对就抛 `FamilyParseError`，不猜。`mode` 见 `ParseMode`。 */
 export function parseFamily(path: string, mode: ParseMode = "strict"): Family {
   if (!existsSync(path)) throw new FamilyParseError("文件不存在", path);
@@ -178,6 +256,7 @@ export function parseFamily(path: string, mode: ParseMode = "strict"): Family {
     title: asString(raw.title),
     version: asString(raw.version),
     template: asString(raw.template),
+    pdf: parsePdfConfig(raw.pdf, reject, path),
     g: g.map((entry, i) => {
       if (!isPlainRecord(entry)) throw new FamilyParseError(`第 ${i + 1} 个 [[g]] 不是表`, path);
       const n = typeof entry.n === "number" ? entry.n : i + 1;
@@ -262,6 +341,16 @@ export function serializeFamily(family: Family): string {
   if (family.title !== undefined) out.push(`title = ${quote(family.title)}`);
   if (family.version !== undefined) out.push(`version = ${quote(family.version)}`);
   if (family.template !== undefined) out.push(`template = ${quote(family.template)}`);
+
+  if (family.pdf !== undefined) {
+    const pdf = family.pdf;
+    out.push("", "[pdf]");
+    for (const key of PDF_FIELDS) {
+      const value = pdf[key];
+      if (value === undefined) continue;
+      out.push(`${key} = ${typeof value === "string" ? quote(value) : String(value)}`);
+    }
+  }
 
   for (const gen of family.g) {
     // 导航横幅：1500 行的文件里，帮人快速定位一世

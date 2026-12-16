@@ -10,11 +10,11 @@ import {
   createProject,
   familyStats,
   hasFamilyFile,
-  loadFamily,
   validateFamily,
   validatePhotos,
   type FamilyIssue,
   type OutputPlugin,
+  type PdfCliOptions,
 } from "../../core";
 import { templateRenderer } from "../../renderer";
 import { messageOf, processContext, readFamily, text, type Args, type CommandContext } from "../io";
@@ -72,6 +72,16 @@ export function runValidate(ctx: CommandContext = processContext()): number {
 
 /** 生成成品：HTML 一定出，PDF 用 `--pdf`。 */
 export async function runGenerate(args: Args, ctx: CommandContext = processContext()): Promise<number> {
+  const paperArg = text(args.paper);
+  if (paperArg !== undefined && paperArg !== "A4" && paperArg !== "B5") {
+    ctx.error(`错误: --paper 仅支持 A4 或 B5，收到 '${paperArg}'`);
+    return 1;
+  }
+  const themeArg = text(args.theme);
+  if (themeArg !== undefined && themeArg !== "print" && themeArg !== "classic") {
+    ctx.error(`错误: --theme 仅支持 print 或 classic，收到 '${themeArg}'`);
+    return 1;
+  }
   const family = readFamily(ctx, "tolerant");
   if (!family) return 1;
 
@@ -84,8 +94,14 @@ export async function runGenerate(args: Args, ctx: CommandContext = processConte
     ctx.log(`提示: 模板 '${requested}' 已下线，导出页统一为融合版世代名录；-t 只保留兼容，不再切换模板。`);
   }
   const outputDir = resolve(ctx.cwd, text(args.output) ?? "output");
+  const cliPdfOptions: PdfCliOptions = {};
+  const fontArg = text(args.font);
+  if (fontArg !== undefined) cliPdfOptions.font = fontArg;
+  if (paperArg !== undefined) cliPdfOptions.paper = paperArg;
+  if (themeArg !== undefined) cliPdfOptions.theme = themeArg;
+
   const plugins: OutputPlugin[] = [new HtmlOutputPlugin(templateRenderer, template, ctx.cwd)];
-  if (args.pdf === true) plugins.push(new PdfOutputPlugin(templateRenderer));
+  if (args.pdf === true) plugins.push(new PdfOutputPlugin(templateRenderer, ctx.cwd, cliPdfOptions));
 
   try {
     const written: string[] = [];

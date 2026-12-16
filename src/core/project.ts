@@ -5,8 +5,29 @@
  * 编辑动作在 `edit.ts`。
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { join } from "node:path";
-import { parseFamily, writeFamily, type Family, type FamilyIssue, type ParseMode } from "./family";
+import { isAbsolute, join, resolve } from "node:path";
+import {
+  parseFamily,
+  writeFamily,
+  type Family,
+  type FamilyIssue,
+  type ParseMode,
+  type PdfConfig,
+} from "./family";
+
+export type { PdfConfig };
+
+/** 项目资源路径：绝对路径原样用，相对路径按项目根解析。 */
+export function resolveProjectFilePath(projectDir: string, reference: string): string {
+  return isAbsolute(reference) ? reference : resolve(projectDir, reference);
+}
+
+/** 人物照片路径：沿用 `resources/` 目录约定（`photo` 可写全前缀或裸文件名）。 */
+export function resolvePhotoFilePath(projectDir: string, photo: string): string {
+  if (isAbsolute(photo)) return photo;
+  const name = photo.startsWith(`${RESOURCES_DIR}/`) ? photo.slice(RESOURCES_DIR.length + 1) : photo;
+  return join(projectDir, RESOURCES_DIR, name);
+}
 
 /** 工具版本的**单一来源**：仓库根 `package.json` 的 `version`。页面与测试不写字面版本号。 */
 export const TOOL_VERSION: string = (
@@ -65,17 +86,27 @@ export function copyPhotos(projectDir: string, outputDir: string): boolean {
   return true;
 }
 
-/** 校验每个人引用的照片都真实存在；缺档只报 warning。 */
+/** 校验每个人引用的照片与 `[pdf]` 资源都真实存在；缺档只报 warning。 */
 export function validatePhotos(family: Family, projectDir: string): FamilyIssue[] {
-  const dir = join(projectDir, RESOURCES_DIR);
   const issues: FamilyIssue[] = [];
   for (const gen of family.g) {
     for (const person of gen.p) {
       if (!person.photo) continue;
-      const name = person.photo.startsWith(`${RESOURCES_DIR}/`) ? person.photo.slice(RESOURCES_DIR.length + 1) : person.photo;
-      if (existsSync(join(dir, name))) continue;
+      const target = resolvePhotoFilePath(projectDir, person.photo);
+      if (existsSync(target)) continue;
       issues.push({ level: "warning", message: `照片缺失：${person.photo}（${person.name}）`, id: person.id });
     }
+  }
+
+  const pdfResources: [string, string | undefined][] = [
+    ["pdf.font", family.pdf?.font],
+    ["pdf.font_bold", family.pdf?.font_bold],
+  ];
+  for (const [field, reference] of pdfResources) {
+    if (!reference) continue;
+    const target = resolveProjectFilePath(projectDir, reference);
+    if (existsSync(target)) continue;
+    issues.push({ level: "warning", message: `PDF 资源缺失：${field} = ${reference}（导出将降级）` });
   }
   return issues;
 }

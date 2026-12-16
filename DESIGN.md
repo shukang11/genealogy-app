@@ -20,7 +20,7 @@
 | :--- | :--- | :--- |
 | **① 共享语义底座** | `assets/css/tokens.css` | 纸 / 墨 / 朱 / 赭色板、宋体与无衬线字栈、间距与圆角刻度、层级。HTML 与 PDF **消费同一份**。 |
 | **② HTML 屏显** | `generation.css` / `detail-panel.css` / `page.ts` | 书眉、世代轨、夫妻合卡、抽屉与 Action Sheet、聚焦连线。 |
-| **③ PDF 书册** | `src/renderer/pdf.ts` | A4 装订版心、封面、世次目录、世次眉栏、房支双栏、页眉页码。 |
+| **③ PDF 书册** | `src/renderer/pdf.ts` | A4/B5 装订版心、封面、世次目录、世次眉栏、房支单栏通栏、页眉页码。 |
 
 **四条铁律**
 
@@ -120,54 +120,59 @@
 
 ## 第四章 PDF 书册规范（`src/renderer/pdf.ts`）
 
-自包含单文件 HTML：`tokens.css` 原文内联进 `<style>`，再由 headless Chromium 打印（A4 / `preferCSSPageSize` / `printBackground`）。
+自包含单文件 HTML：`tokens.css` 原文内联进 `<style>`，本地字体由 `PdfOutputPlugin` 转为 `data:` URI 后传入；headless Chromium 打印（`preferCSSPageSize` / `printBackground` / `outline` / `tagged`）。PDF 定位为**纯文字黑白打印友好谱册**（不含照片、封面图与长生平，照片与长生平交由 HTML 交互页呈现），支持 `family.toml` 的 `[pdf]` 配置与 CLI 覆盖（`CLI > family.pdf > 默认值`）。
 
 ### 4.1 版心与页眉页码
 
-```css
-@page { size: A4; margin: 18mm 16mm 18mm 20mm; }  /* 左 20mm 为装订余量 */
-```
-
-- 页眉：`@top-left` 暖淡墨 `《谱题》`（7.5pt，`--sa-ochre`）；`@top-right` `族人名录`（`--sa-text-muted`）。
+- 纸张：`A4`（`210mm × 297mm`，`margin: 18mm 16mm 18mm 20mm`，封面高 `256mm`）或 `B5`（`176mm × 250mm`，`margin: 15mm 13mm 15mm 17mm`，封面高 `215mm`）；左/内边距留装订余量。
+- 页眉：`@top-left` 暖淡墨 `《谱题》`（`--sa-ochre`）；`@top-right` 名录页写 `族人名录`，卷首页经命名页 `@page front` 写 `世次目录`（`--sa-text-muted`）。
 - 页脚：`@bottom-center` `第 X 页 · 共 Y 页`（`counter(page)` / `counter(pages)`）。
 - `@page :first` 显式关掉三个 margin box——封面不占眉脚（少关一个就会漏出来）。
+- `.front { page: front; }` 把卷首绑定到命名页；`@page front { @top-right { content: "世次目录"; } }` 修掉第 2 页误显「族人名录」。
 - Chromium 158 实测支持 `@page` margin box；改版后**必须出图确认**页码真的在纸上。
 
 ### 4.2 封面
 
-- 固定纸面高度 `256mm`（版心 261mm 内留余量），**不用 `100vh`**——溢出会多出一张空白页。
+- 固定纸面高度随纸张变化（A4 `256mm` / B5 `215mm`），**不用 `100vh`**——溢出会多出一张空白页。
 - **双线书框**：外框 `1.6pt --sa-ink-soft`，内框 `0.5pt --sa-border-dark`，两层之间 2.6mm 留白，内框里再留 16mm 版心空白。
-- 内容自上而下：朱砂白文「谱」方印（13mm，与屏显书眉同一套印法）→ `族谱`（0.6em 字距）→ 宋体谱题 34pt / 0.16em → `N 世 · M 人` → 短双线 → `续修于 YYYY 年 M 月`。
+- 内容自上而下：白底细框方印（默认「谱」，可由 `[pdf] seal` 覆盖；13mm，无实色填充、打印友好）→ 副题（默认 `族谱`，可由 `subtitle` 覆盖，0.6em 字距）→ 宋体谱题 34pt / 0.16em → `N 世 · M 人` → 短双线 → `续修于 YYYY 年 M 月`。
 - 封面后 `break-after: page`。
 
 ### 4.3 卷首：世次目录 + 凡例
 
-- 卷首独立成页（`break-after: page`），正文名录 `break-before: page`。
-- 世次目录一世一行三列（`1fr 6.5em 4.5em`）：世次（中文数字 `第一世 · 始祖`）· 字辈细框（未定者淡色 `字辈 未定`）· `N 人`；行间细墨线。
+- 卷首独立成页（`page: front; break-after: page`），正文名录 `break-before: page`。
+- 世次目录一世一行三列（`1fr 6.5em 4.5em`）：世次（中文数字 `第一世 · 始祖`）· 字辈细框（未定者淡色 `字辈 未定`）· `N 人`；行间细墨线。**整行链接到 `#gen-N`**。
 - 凡例 6 条，只写读谱必须知道的事：分栏与房支次序、姓名与字与生卒的位置、配氏随夫与子女只列名、`嗣 / 出嗣 / 适` 的含义、不详从略、**两种人数口径**（世次眉栏含配氏，房支眉题只计立条者）。
+- 牌记（`colophon`）：卷末右对齐小字；留空默认 `续修于 YYYY 年 M 月`。
 
 ### 4.4 世次眉栏
 
-- 通栏**双细线**：上 `0.7pt --sa-hairline`（暖墨），下 `1pt --sa-primary`（朱砂）。
+- 通栏**双细线**：上 `0.7pt --sa-hairline`（暖墨），下 `1pt --sa-primary`（朱砂）。每个 `.gen-section` 带 `id="gen-N"`。
 - 左：宋体朱砂 `第 N 世 · 世名`（12.5pt / 0.1em）；中：字辈细框（赭石 7.5pt）；右：该世人数（`--sa-text-secondary`，等宽数字）。
 - `break-after: avoid` —— 眉栏绝不留页底孤行；房支 ≤2 的世整栏 `break-inside: avoid`，宁可整栏下移，也不留「眉栏 + 半世」跨页。
 
-### 4.5 房支、双栏条目、配偶随夫
+### 4.5 房支、条目版式与随夫
 
 - 归组与屏显同源：娶入配氏不立条（随夫）；其余按父系分房，无父组不设眉题置首，其余按父辈在 `family.toml` 里的次序；房内按排行（`birth_order` → 生年 → `id`）。
-- 房支眉题：`某某 房`（赭石 8.5pt / 0.12em）+ 房内人数，下压一条 `--sa-hairline-soft`；`break-after: avoid` 与首条同页。
-- 房内 **2 栏网格**（`grid-template-columns: repeat(2, 1fr)`，`gap: 4pt 6pt`）把 A4 宽度用满；**单人房也不横拉整行**（没有 `--single` 特例）——全书条目等宽，读起来才有节奏。
-- 人物条目：细墨框 `0.5pt --sa-border` + **微暖顶线** `1.2pt --sa-border-dark` + `--sa-wash-warm` 淡底 + 2px 圆角；**不再用 3px 灰粗竖线**。`break-inside: avoid` 严禁跨页腰斩。
-- 条内层级：排行（7.5pt 辅助色）→ 宋体姓名（11.5pt / 700）→ 字 → 徽章（`嗣` 朱砂细框 / `出嗣 X`、`适 X` 赭石细框）→ 生卒（右端，等宽数字）→ 配偶行（`配 / 又配`）→ 子女行（`子女` + 排行名 + `出嗣 / 嗣 / 适` 括注）。
+- 房支眉题：`某某 房`（赭石 8.5pt / 0.12em）+ 房内人数，下压一条 `--sa-hairline-soft`；`break-after: avoid` 与首条同页；父亲在立条人物中时链接到 `#person-{fatherId}`。
+- 房内版式：固定单栏通栏（`1fr`），每名立条族人占满 100% 版心宽度（卡片内文字区 `max-width: 144mm` 舒适行宽）；房内卡片 `gap: 3.5pt`，房与房之间 `margin-top: 10pt`。
+- 分页控制：小房支（`room.persons.length <= 3`）加 `.room--keep { break-inside: avoid }` 整房保持；大房支允许分页，但 `.room-head` 保持 `break-after: avoid`，单张 `.person` 保持 `break-inside: avoid`，严禁条目腰斩。
+- 人物条目：纯白底 + 细框 `0.5pt --sa-border` + `1pt --sa-border-dark` 顶线 + 2px 圆角，**不铺任何背景填充色**（卡片、徽章、封面方印均为透明白底细框）；每个立条条目带 `id="person-{id}"`。**不渲染照片与 `note` 长生平**。
+- **配色主题（`[pdf] theme` / `--theme`）**：默认 `classic`（保留朱砂/赭石线条与文字点缀，卡片、徽章、封面方印均为无填充色白底细框）；可选 `print`（纯黑白灰阶打印友好版，无彩色油墨）。
+- 条内层级：排行（7.5pt 辅助色）→ 宋体姓名（11.5pt / 700）→ 字 → 徽章（`嗣` / `出嗣 X` / `适 X` 均为白底细框）→ 生卒（右端，等宽数字）→ 配偶行（`配 / 又配`）→ 子女行（`子女` + 排行名 + `出嗣 / 嗣 / 适` 括注）。
 
-### 4.6 纸面刻度
+### 4.6 PDF 内部跳转与纸面刻度
+
+- 跳转链接统一 `.pdf-link { color: inherit; text-decoration: none; border-bottom: none; }`（零颜色变化、零下划线、零点线）。
+- 链接四类：子女姓名（立条者，男女均含）→ `#person-{childId}`；房支眉题 → `#person-{fatherId}`；出嗣小标（`出嗣 某某`）→ `#person-{adoptiveFatherId}`；卷首目录行 → `#gen-N`。未立条者保持纯文本，不输出失效锚点。
+- 字体：`[pdf] font` / `font_bold`（或 CLI `--font`）经 `data:` URI 注入 `@font-face`（家族 `GenealogyPdfCustom`，普通 400 / 粗体 700），`body` 字栈为 `"GenealogyPdfCustom", var(--sa-font)`。
 
 | 用途 | 值 |
 | :--- | :--- |
-| 正文 / 配偶与子女 | `--pdf-body` `10pt` / `--pdf-small` `8.5pt`（行高 1.55） |
-| 微标（排行、徽章、字辈、生卒、页码） | `--pdf-micro` `7.5pt` |
-| 姓名 / 世次 / 卷题 / 谱题 | `11.5pt` / `12.5pt` / `16–17pt` / `34pt` |
-| 卡片内边距 / 栏距 | `3.5pt 5pt 4pt` / `4pt 6pt` |
+| 字号档位 `standard` | `--pdf-body` `10pt` / `--pdf-small` `8.5pt` / `--pdf-micro` `7.5pt` / `--pdf-name` `11.5pt` / `--pdf-gen` `12.5pt` |
+| 长辈大字 `large` | `11.5pt` / `9.5pt` / `8.5pt` / `13pt` / `14pt` |
+| 卷题 / 谱题 | `16–17pt` / `34pt` |
+| 卡片内边距 / 栏距 | `3.5pt 5pt 4pt` / 房内 `3.5pt`、房间 `10pt` |
 
 ---
 
@@ -187,7 +192,7 @@
 | 出嗣 / 入继 | 徽章 `嗣`（去向在 `title`） | 生父房 `出嗣 X`；嗣父房 `嗣`（兼祧 `嗣 · 兼祧`） |
 | 外嫁 | 徽章 `适 X` | 徽章 `适 X` |
 | 分页 | 纵向滚世代，画布横滚 | A4 版心：封面 / 卷首 / 名录各起新页，条目与眉栏不拆 |
-| 交互 | 单击开详情、「系」聚焦、缩放、搜索 | 无交互，只有页眉页码 |
+| 交互 | 单击开详情、「系」聚焦、缩放、搜索 | 无 UI 交互，只有页眉页码与 PDF 内部跳转链接 |
 
 ---
 

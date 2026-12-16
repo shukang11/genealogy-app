@@ -8,8 +8,10 @@
 import { chromium } from "playwright";
 
 const outPath = process.argv[2];
+const paperArg = process.argv[3];
+const paper = paperArg === "B5" ? "B5" : "A4";
 if (!outPath) {
-  console.error("usage: node pdf-worker.mjs <output.pdf>  (HTML on stdin)");
+  console.error("usage: node pdf-worker.mjs <output.pdf> [A4|B5]  (HTML on stdin)");
   process.exit(1);
 }
 
@@ -49,8 +51,15 @@ const version = browser.version();
 try {
   const page = await browser.newPage();
   await page.setContent(html, { waitUntil: "networkidle" });
-  await page.pdf({ path: outPath, format: "A4", preferCSSPageSize: true, printBackground: true });
-  console.error(`[pdf] 渲染完成，浏览器 ${version}`);
+  await page.pdf({
+    path: outPath,
+    format: paper,
+    preferCSSPageSize: true,
+    printBackground: true,
+    outline: true,
+    tagged: true,
+  });
+  console.error(`[pdf] 渲染完成，浏览器 ${version}（${paper}）`);
 } catch (error) {
   console.error(`PDF 渲染失败（浏览器 ${version}）：${error instanceof Error ? error.message : String(error)}`);
   process.exitCode = 1;

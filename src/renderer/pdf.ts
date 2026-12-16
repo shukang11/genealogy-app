@@ -8,12 +8,14 @@
  *
  * 版式三件事与网页对齐：
  *   1. 夫妻同条：娶入配氏随夫排，不再各自占一个卡片；
- *   2. 房支分组：一世之内按父系分房，房内一律 2 栏排布（单人房也不横拉整行，全书节奏统一）；
+ *   2. 房支分组：一世之内按父系分房，房内固定单栏通栏排布（一人一行，节奏清晰）；
  *   3. 书册规矩：页眉谱名 / 页脚页码、眉栏不落页底、条目不跨页腰斩。
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { indexFamily, type Family } from "../core";
+import { indexFamily, type Family, type PdfRenderOptions } from "../core";
+
+export type { PdfRenderOptions } from "../core";
 import { compareBirthOrder, rankText } from "./birth-order";
 import { escapeHtml } from "./page";
 import { buildFamilyView, type ViewPerson } from "./family-view";
@@ -25,6 +27,8 @@ type ChildEntry = {
   kind: ChildKind;
   /** kind 为 "out" 时的嗣父名。 */
   adoptiveNames: string[];
+  /** 与 adoptiveNames 同序的嗣父 id，用于 PDF 内部跳转。 */
+  adoptiveIds: string[];
   /** 该子兼祧多房。 */
   concurrent: boolean;
 };
@@ -134,7 +138,9 @@ function indexKin(family: Family, byId: Map<string, ViewPerson>): Kin {
     let bucket = buckets.get(parentId);
     if (!bucket) buckets.set(parentId, (bucket = new Map()));
     let entry = bucket.get(childId);
-    if (!entry) bucket.set(childId, (entry = { person, kind: "birth", adoptiveNames: [], concurrent: false }));
+    if (!entry) {
+      bucket.set(childId, (entry = { person, kind: "birth", adoptiveNames: [], adoptiveIds: [], concurrent: false }));
+    }
     return entry;
   };
 
@@ -164,10 +170,14 @@ function indexKin(family: Family, byId: Map<string, ViewPerson>): Kin {
       continue;
     }
     const concurrent = list.length > 1;
-    const names = [...new Set(list.map((id) => byId.get(id)?.name).filter((name): name is string => !!name))];
+    const targets = [...new Set(list)]
+      .map((id) => ({ id, name: byId.get(id)?.name }))
+      .filter((target): target is { id: string; name: string } => Boolean(target.name));
+    const names = targets.map((target) => target.name);
+    const ids = targets.map((target) => target.id);
     for (const adopter of list) {
       const out = ensure(biological, kid);
-      Object.assign(out, { kind: "out" as ChildKind, adoptiveNames: names, concurrent });
+      Object.assign(out, { kind: "out" as ChildKind, adoptiveNames: names, adoptiveIds: ids, concurrent });
       const adopted = ensure(adopter, kid);
       if (adopted.kind !== "out") adopted.kind = "adopted";
       adopted.concurrent = concurrent;
@@ -181,16 +191,99 @@ function indexKin(family: Family, byId: Map<string, ViewPerson>): Kin {
   return { spouses, children };
 }
 
+/** 子女姓名做成 PDF 内部链接（仅立条者）；排行留在链接外。 */
+function childLabelHtml(person: ViewPerson, renderedPersonIds: ReadonlySet<string>): string {
+  const order = rankText(person.birth_order_text) ?? "";
+  const name = person.name ?? "";
+  const nameHtml = renderedPersonIds.has(person.id)
+    ? `<a class="pdf-link" href="#person-${escapeHtml(person.id)}">${escapeHtml(name)}</a>`
+    : escapeHtml(name);
+  if (order && name) return `${escapeHtml(order)} ${nameHtml}`;
+  return escapeHtml(order || name);
+}
+
 /** 一行子女：排行 + 名，再写出嗣 / 嗣 / 兼祧，最后写适。 */
-function formatChildLine(entry: ChildEntry): string {
-  let line = childLabel(entry.person);
+function formatChildLine(entry: ChildEntry, renderedPersonIds: ReadonlySet<string>): string {
+  let line = childLabelHtml(entry.person, renderedPersonIds);
   if (entry.kind === "out") {
-    line += `（${entry.adoptiveNames.length > 0 ? `出嗣 ${entry.adoptiveNames.join("、")}` : "出嗣"}）`;
+    if (entry.adoptiveNames.length > 0) {
+      const namesHtml = entry.adoptiveNames
+        .map((name, index) => {
+          const id = entry.adoptiveIds[index];
+          return id && renderedPersonIds.has(id)
+            ? `<a class="pdf-link" href="#person-${escapeHtml(id)}">${escapeHtml(name)}</a>`
+            : escapeHtml(name);
+        })
+        .join("、");
+      line += `（出嗣 ${namesHtml}）`;
+    } else {
+      line += "（出嗣）";
+    }
   } else if (entry.kind === "adopted") {
     line += entry.concurrent ? "（嗣，兼祧）" : "（嗣）";
   }
   const rest = marriedRest(entry.person.married_to);
-  return rest ? `${line}（适 ${rest}）` : line;
+  return rest ? `${line}（适 ${escapeHtml(rest)}）` : line;
+}
+
+type ResolvedPdfRenderOptions = {
+  paper: "A4" | "B5";
+  fontSize: "standard" | "large";
+  theme: "print" | "classic";
+  seal?: string;
+  subtitle?: string;
+  colophon?: string;
+  fontSrc?: string;
+  fontBoldSrc?: string;
+};
+
+const PAPER_SPECS = {
+  A4: { size: "A4", dims: "210mm × 297mm", margin: "18mm 16mm 18mm 20mm", coverHeight: "256mm" },
+  B5: { size: "B5", dims: "176mm × 250mm", margin: "15mm 13mm 15mm 17mm", coverHeight: "215mm" },
+} as const;
+
+const FONT_SIZE_SPECS = {
+  standard: { body: "10pt", small: "8.5pt", micro: "7.5pt", name: "11.5pt", gen: "12.5pt" },
+  large: { body: "11.5pt", small: "9.5pt", micro: "8.5pt", name: "13pt", gen: "14pt" },
+} as const;
+
+/** 合并渲染参数：显式 options 优先于 `family.pdf`，再回落默认值。 */
+function resolveRenderOptions(family: Family, options: Partial<PdfRenderOptions>): ResolvedPdfRenderOptions {
+  const pdf = family.pdf ?? {};
+  const paper = options.paper ?? pdf.paper ?? "A4";
+  const fontSize = options.fontSize ?? pdf.font_size ?? "standard";
+  const theme = options.theme ?? pdf.theme ?? "classic";
+  return {
+    paper: paper === "B5" ? "B5" : "A4",
+    fontSize: fontSize === "large" ? "large" : "standard",
+    theme: theme === "print" ? "print" : "classic",
+    seal: options.seal ?? pdf.seal,
+    subtitle: options.subtitle ?? pdf.subtitle,
+    colophon: options.colophon ?? pdf.colophon,
+    fontSrc: options.fontSrc,
+    fontBoldSrc: options.fontBoldSrc,
+  };
+}
+
+/** CSS url() 里安全的内联资源值（data URI / 本地路径）。 */
+function cssUrl(value: string): string {
+  return value.replace(/["\\\r\n]/g, "").trim();
+}
+
+/** 自定义字体 @font-face（普通 400 / 粗体 700）；字体与图片均走 data URI，离线可用。 */
+function buildFontFaces(options: ResolvedPdfRenderOptions): string {
+  const rules: string[] = [];
+  if (options.fontSrc) {
+    rules.push(
+      `  @font-face {\n    font-family: "GenealogyPdfCustom";\n    src: url("${cssUrl(options.fontSrc)}");\n    font-weight: 400;\n    font-style: normal;\n  }`,
+    );
+  }
+  if (options.fontBoldSrc) {
+    rules.push(
+      `  @font-face {\n    font-family: "GenealogyPdfCustom";\n    src: url("${cssUrl(options.fontBoldSrc)}");\n    font-weight: 700;\n    font-style: normal;\n  }`,
+    );
+  }
+  return rules.join("\n");
 }
 
 /**
@@ -199,30 +292,63 @@ function formatChildLine(entry: ChildEntry): string {
  * 排版尺度用 `--pdf-*`（pt）本地刻度：屏幕的 rem 刻度到纸上无意义，且印刷字号
  * 需要整体调一档。色彩与字栈仍取 `--sa-*`，不新造颜色。
  */
-const STYLES = `
+function buildStyles(options: ResolvedPdfRenderOptions): string {
+  const paper = PAPER_SPECS[options.paper];
+  const type = FONT_SIZE_SPECS[options.fontSize];
+  const isPrint = options.theme === "print";
+  const hasCustomFont = Boolean(options.fontSrc || options.fontBoldSrc);
+  const customFamily = hasCustomFont ? `"GenealogyPdfCustom", var(--sa-font)` : "var(--sa-font)";
+  const printPalette = isPrint
+    ? `
+    /* 黑白打印友好色板：纯黑白灰阶，无彩色油墨，纸面纯白 */
+    --sa-ink: #111111;
+    --sa-ink-soft: #222222;
+    --sa-primary: #111111;
+    --sa-ochre: #333333;
+    --sa-text-secondary: #444444;
+    --sa-text-muted: #555555;
+    --sa-text-light: #666666;
+    --sa-border-dark: #444444;
+    --sa-border-mid: #777777;
+    --sa-border: #9a9a9a;
+    --sa-border-light: #bbbbbb;
+    --sa-hairline: #888888;
+    --sa-hairline-soft: #cccccc;
+    --sa-bg: #ffffff;
+    --sa-surface: #ffffff;
+    --sa-wash-warm: transparent;
+    --sa-wash-ochre: transparent;`
+    : `
+    --sa-bg: #ffffff;
+    --sa-surface: #ffffff;
+    --sa-wash-warm: transparent;
+    --sa-wash-ochre: transparent;`;
+  const styles = `
+${buildFontFaces(options)}
   /* ── 页面：左侧 20mm 是装订余量，页眉页脚走 @page margin box ── */
   @page {
-    size: A4;
-    margin: 18mm 16mm 18mm 20mm;
+    /* 纸张 ${paper.dims} */
+    size: ${paper.size};
+    margin: ${paper.margin};
 
     @top-left {
       content: "《{{HEADER_TITLE}}》";
       font-family: var(--sa-font);
-      font-size: 7.5pt;
+      font-size: ${type.micro};
       letter-spacing: 0.14em;
       color: var(--sa-ochre);
     }
     @top-right {
       content: "族人名录";
       font-family: var(--sa-font);
-      font-size: 7.5pt;
+      font-size: ${type.micro};
       letter-spacing: 0.14em;
       color: var(--sa-text-muted);
     }
     @bottom-center {
       content: "第 " counter(page) " 页 · 共 " counter(pages) " 页";
       font-family: var(--sa-font);
-      font-size: 7.5pt;
+      font-size: ${type.micro};
       letter-spacing: 0.08em;
       color: var(--sa-text-secondary);
     }
@@ -233,19 +359,30 @@ const STYLES = `
     @top-right { content: none; }
     @bottom-center { content: none; }
   }
+  /* 卷首（第 2 页）用命名页：右上角页眉写「世次目录」。 */
+  @page front {
+    @top-right {
+      content: "世次目录";
+      font-family: var(--sa-font);
+      font-size: ${type.micro};
+      letter-spacing: 0.14em;
+      color: var(--sa-text-muted);
+    }
+  }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  :root {
+    --pdf-font: {{CUSTOM_FONT}};${printPalette}
+  }
   /* ── 印刷根规则：纸面纯白 + pt 字号刻度（唯一允许的覆写层） ── */
   body {
-    --sa-bg: #ffffff;
-    --sa-surface: #ffffff;
-    --pdf-body: 10pt;
-    --pdf-small: 8.5pt;
-    --pdf-micro: 7.5pt;
-    --pdf-name: 11.5pt;
-    --pdf-gen: 12.5pt;
-    font-family: var(--sa-font);
+    --pdf-body: ${type.body};
+    --pdf-small: ${type.small};
+    --pdf-micro: ${type.micro};
+    --pdf-name: ${type.name};
+    --pdf-gen: ${type.gen};
+    font-family: {{CUSTOM_FONT}};
     font-size: var(--pdf-body);
     line-height: 1.55;
     color: var(--sa-ink);
@@ -257,7 +394,7 @@ const STYLES = `
 
   /* ── 封面：典籍双线书框（固定纸面高度，不用 100vh，避免溢出多一页） ── */
   .cover {
-    height: 256mm;
+    height: ${paper.coverHeight};
     padding: 9mm;
     break-after: page;
     page-break-after: always;
@@ -279,21 +416,21 @@ const STYLES = `
     border: 0.5pt solid var(--sa-border-dark);
     text-align: center;
   }
-  /* 朱砂白文「谱」方印：与网页书眉同一套印法（朱底 + inset 纸白边）。 */
+  /* 封面方印：白底细框（无填充色，打印友好）。 */
   .cover-seal {
     display: flex;
     align-items: center;
     justify-content: center;
     width: 13mm;
     height: 13mm;
+    border: 1.4pt solid var(--sa-primary);
     border-radius: var(--sa-radius-sm);
-    background: var(--sa-primary);
-    box-shadow: inset 0 0 0 1pt var(--sa-seal-ink);
+    background: transparent;
     font-family: var(--sa-font);
     font-size: 24pt;
     font-weight: 700;
     line-height: 1;
-    color: var(--sa-seal-ink);
+    color: var(--sa-primary);
   }
   .cover-brand {
     font-size: var(--pdf-micro);
@@ -328,7 +465,17 @@ const STYLES = `
   }
 
   /* ── 卷首：世次目录 + 凡例 ── */
-  .front { break-after: page; page-break-after: always; }
+  /* PDF 内部跳转：零额外样式（继承颜色、无下划线、无底线）。 */
+  .pdf-link {
+    color: inherit;
+    text-decoration: none;
+    border-bottom: none;
+  }
+  .front {
+    page: front;
+    break-after: page;
+    page-break-after: always;
+  }
   .front-title {
     padding-bottom: 3pt;
     border-bottom: 0.5pt solid var(--sa-hairline);
@@ -468,8 +615,9 @@ const STYLES = `
     color: var(--sa-text-secondary);
   }
 
-  /* ── 房支：赭石小眉题 + 房内两栏紧凑条目 ── */
-  .room { margin-top: 5pt; }
+  /* ── 房支：赭石小眉题 + 房内紧凑条目 ── */
+  .room { margin-top: 10pt; }
+  .room--keep { break-inside: avoid; page-break-inside: avoid; }
   .room-head {
     display: flex;
     align-items: baseline;
@@ -484,6 +632,7 @@ const STYLES = `
     color: var(--sa-ochre);
     break-after: avoid;
     page-break-after: avoid;
+    break-inside: avoid;
   }
   .room-count {
     font-family: var(--sa-font);
@@ -492,22 +641,25 @@ const STYLES = `
     font-variant-numeric: tabular-nums;
     color: var(--sa-text-secondary);
   }
-  /* 全书统一两栏：单人房也占半栏，条目宽度一致，读起来有节奏。 */
+  /* 固定单栏通栏（一人一行）。 */
   .room-grid {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 4pt 6pt;
+    grid-template-columns: 1fr;
+    gap: 3.5pt;
   }
 
-  /* ── 人物条目：细墨框 + 微暖顶线 + 淡底，禁止跨页腰斩 ── */
+  /* ── 人物条目：纯白底 + 细框，无填充色，纯文字排版，禁止跨页腰斩 ── */
   .person {
     padding: 3.5pt 5pt 4pt;
     border: 0.5pt solid var(--sa-border);
-    border-top: 1.2pt solid var(--sa-border-dark);
+    border-top: 1pt solid var(--sa-border-dark);
     border-radius: var(--sa-radius-sm);
-    background: var(--sa-wash-warm);
+    background: transparent;
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+  .person-main {
+    max-width: 144mm;
   }
   .person-head {
     display: flex;
@@ -546,7 +698,7 @@ const STYLES = `
   .badge-adopted { border-color: var(--sa-primary); color: var(--sa-primary); }
   .badge-out {
     border-color: var(--sa-ochre);
-    background: var(--sa-wash-ochre);
+    background: transparent;
     color: var(--sa-ochre);
   }
   .kin {
@@ -566,9 +718,18 @@ const STYLES = `
     text-align: center;
   }
 `;
+  return styles
+    .replaceAll("var(--sa-font)", "var(--pdf-font, var(--sa-font))")
+    .replaceAll("{{CUSTOM_FONT}}", () => customFamily);
+}
 
-/** 一条人物条目（夫妻同条）：头部 + 配偶行 + 子女行。 */
-function renderPerson(person: ViewPerson, kin: Kin, flags: { outTo: string[]; adopted: number }): string {
+/** 一条人物条目（夫妻同条）：纯文字排版；不渲染照片与 note。 */
+function renderPerson(
+  person: ViewPerson,
+  kin: Kin,
+  flags: { outTo: { id: string; name: string }[]; adopted: number },
+  options: { renderedPersonIds: ReadonlySet<string> },
+): string {
   const head: string[] = [];
   const rank = rankText(person.birth_order_text);
   if (rank) head.push(`<span class="person-rank">${escapeHtml(rank)}</span>`);
@@ -578,7 +739,13 @@ function renderPerson(person: ViewPerson, kin: Kin, flags: { outTo: string[]; ad
     head.push(`<span class="badge badge-adopted">${flags.adopted > 1 ? "嗣 · 兼祧" : "嗣"}</span>`);
   }
   if (flags.outTo.length > 0) {
-    head.push(`<span class="badge badge-out">出嗣 ${escapeHtml(flags.outTo.join("、"))}</span>`);
+    const text = `出嗣 ${flags.outTo.map((target) => target.name).join("、")}`;
+    const linked = flags.outTo.find((target) => options.renderedPersonIds.has(target.id));
+    head.push(
+      linked
+        ? `<span class="badge badge-out"><a class="pdf-link" href="#person-${escapeHtml(linked.id)}">${escapeHtml(text)}</a></span>`
+        : `<span class="badge badge-out">${escapeHtml(text)}</span>`,
+    );
   }
   const out = marriedRest(person.married_to);
   if (out) head.push(`<span class="badge badge-out">适 ${escapeHtml(out)}</span>`);
@@ -600,13 +767,16 @@ function renderPerson(person: ViewPerson, kin: Kin, flags: { outTo: string[]; ad
   }
   const children = kin.children.get(person.id) ?? [];
   if (children.length > 0) {
-    const items = children.map((entry) => escapeHtml(formatChildLine(entry))).join("、");
+    const items = children.map((entry) => formatChildLine(entry, options.renderedPersonIds)).join("、");
     lines.push(`<p class="kin"><span class="kin-label">子女</span> ${items}</p>`);
   }
 
-  return `          <article class="person">
-            <div class="person-head">${head.join("")}</div>
-${lines.map((line) => `            ${line}`).join("\n")}${lines.length > 0 ? "\n" : ""}          </article>`;
+  const mainLines = lines.map((line) => `              ${line}`).join("\n");
+  return `          <article class="person" id="person-${escapeHtml(person.id)}">
+            <div class="person-main">
+              <div class="person-head">${head.join("")}</div>${mainLines ? `\n${mainLines}` : ""}
+            </div>
+          </article>`;
 }
 
 /** 一个房支：父名作眉题，房内按排行。 */
@@ -639,17 +809,17 @@ function groupRooms(
   return rooms;
 }
 
-/** 世次目录：一世一行（世次 · 字辈 · 人数）。 */
+/** 世次目录：一世一行（世次 · 字辈 · 人数），整行跳到对应世次。 */
 function renderToc(family: Family): string {
   const rows = [...family.g]
     .sort((a, b) => a.n - b.n)
     .map((gen) => {
-      const char = gen.char
+      const charOption = gen.char
         ? `<span class="toc-char">字辈 ${escapeHtml(gen.char)}</span>`
         : `<span class="toc-char toc-char--none">字辈 未定</span>`;
-      return `        <div class="toc-row">
-          <span class="toc-gen">${escapeHtml(bookGenerationTitle(gen.n, gen.name))}</span>${char}<span class="toc-count">${gen.p.length} 人</span>
-        </div>`;
+      return `        <a class="pdf-link toc-row" href="#gen-${gen.n}">
+          <span class="toc-gen">${escapeHtml(bookGenerationTitle(gen.n, gen.name))}</span>${charOption}<span class="toc-count">${gen.p.length} 人</span>
+        </a>`;
     })
     .join("\n");
   return `      <div class="toc">
@@ -668,7 +838,8 @@ const LEGEND = [
 ];
 
 /** 渲染 PDF 书册模板（封面 + 世次目录 + 族人名录）。 */
-export function renderPdfTemplate(family: Family): string {
+export function renderPdfTemplate(family: Family, options: Partial<PdfRenderOptions> = {}): string {
+  const renderOptions = resolveRenderOptions(family, options);
   const view = buildFamilyView(family);
   const byId = new Map(view.allPersons.map((person) => [person.id, person]));
   const kin = indexKin(family, byId);
@@ -686,8 +857,17 @@ export function renderPdfTemplate(family: Family): string {
   const now = new Date();
   const generatedText = `${now.getFullYear()} 年 ${now.getMonth() + 1} 月`;
   const headerTitle = cssText(coverTitle);
+  const sealText = renderOptions.seal?.trim() || "谱";
+  const subtitleText = renderOptions.subtitle?.trim() || "族谱";
+  const colophonText = renderOptions.colophon?.trim() || `续修于 ${generatedText}`;
 
   const sections = [...view.generations].sort((a, b) => a.number - b.number);
+  const renderedPersonIds = new Set<string>();
+  for (const gen of sections) {
+    for (const person of gen.persons) {
+      if (!index.marriedIn.has(person.id)) renderedPersonIds.add(person.id);
+    }
+  }
   const roster =
     sections.length === 0
       ? `      <p class="empty">暂无族人数据。</p>`
@@ -701,15 +881,27 @@ export function renderPdfTemplate(family: Family): string {
                 const cards = room.persons.map((person) => {
                   const adopters = index.adoptersOf.get(person.id) ?? [];
                   const outTo = index.fatherOf.has(person.id)
-                    ? [...new Set(adopters.map((id) => byId.get(id)?.name).filter((name): name is string => !!name))]
+                    ? [...new Set(adopters)]
+                        .map((id) => ({ id, name: byId.get(id)?.name }))
+                        .filter((target): target is { id: string; name: string } => Boolean(target.name))
                     : [];
-                  return renderPerson(person, kin, { outTo, adopted: outTo.length > 0 ? 0 : adopters.length });
+                  return renderPerson(
+                    person,
+                    kin,
+                    { outTo, adopted: outTo.length > 0 ? 0 : adopters.length },
+                    { renderedPersonIds },
+                  );
                 });
-                const showHead = Boolean(room.father);
-                const head = showHead
-                  ? `          <div class="room-head"><span class="room-name">${escapeHtml(room.father!.name)} 房</span><span class="room-count">${room.persons.length} 人</span></div>\n`
+                const father = room.father;
+                const head = father
+                  ? `          <div class="room-head">${
+                      renderedPersonIds.has(father.id)
+                        ? `<a class="pdf-link room-name" href="#person-${escapeHtml(father.id)}">${escapeHtml(father.name)} 房</a>`
+                        : `<span class="room-name">${escapeHtml(father.name)} 房</span>`
+                    }<span class="room-count">${room.persons.length} 人</span></div>\n`
                   : "";
-                return `        <div class="room">
+                const roomKeep = room.persons.length <= 3 ? " room--keep" : "";
+                return `        <div class="room${roomKeep}">
 ${head}          <div class="room-grid">
 ${cards.join("\n")}
           </div>
@@ -719,7 +911,7 @@ ${cards.join("\n")}
 
             const char = gen.char ? `<span class="gen-char">字辈 ${escapeHtml(gen.char)}</span>` : "";
             const keep = rooms.length <= 2 ? " gen-section--keep" : "";
-            return `      <section class="gen-section${keep}">
+            return `      <section class="gen-section${keep}" id="gen-${gen.number}">
         <header class="gen-head">
           <h3>${escapeHtml(bookGenerationTitle(gen.number, gen.name))}</h3>${char}<span class="gen-count">${gen.persons.length} 人</span>
         </header>
@@ -737,14 +929,14 @@ ${roomHtml}
     <meta name="color-scheme" content="light"/>
     <title>${escapeHtml(coverTitle)} - 族谱</title>
     <style>${tokensCss()}
-${STYLES.replace("{{HEADER_TITLE}}", headerTitle)}</style>
+${buildStyles(renderOptions).replace("{{HEADER_TITLE}}", () => headerTitle)}</style>
   </head>
   <body>
     <section class="cover">
       <div class="cover-frame">
         <div class="cover-inner">
-          <span class="cover-seal">谱</span>
-          <p class="cover-brand">族谱</p>
+          <span class="cover-seal">${escapeHtml(sealText)}</span>
+          <p class="cover-brand">${escapeHtml(subtitleText)}</p>
           <h1>${escapeHtml(coverTitle)}</h1>
           <p class="cover-stats">${view.totalGenerations} 世 · ${view.totalPersons} 人</p>
           <span class="cover-rule"></span>
@@ -760,7 +952,7 @@ ${renderToc(family)}
       <ul class="legend">
 ${legend}
       </ul>
-      <p class="colophon">生成于 ${generatedText}</p>
+      <p class="colophon">${escapeHtml(colophonText)}</p>
     </section>
 
     <section class="roster">

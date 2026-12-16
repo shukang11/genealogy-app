@@ -4,7 +4,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import { join } from "node:path";
-import { createCli, runCommand } from "../../src/cli/main";
+import { createCli, runCommand, type CommandMatch } from "../../src/cli/main";
+import { runGenerate } from "../../src/cli/commands/project";
 import type { CommandContext } from "../../src/cli/io";
 
 type ArgInfo = { value: string; required: boolean };
@@ -69,9 +70,49 @@ describe("命令注册", () => {
     expect(find("show").options).toEqual([]);
   });
 
-  test("generate：--template / --output / --pdf；validate、stats 无参数", () => {
-    expect(find("generate").options).toEqual(expect.arrayContaining(["template", "output", "pdf"]));
+  test("generate：--template / --output / --pdf / --font / --paper / --theme；validate、stats 无参数", () => {
+    expect(find("generate").options).toEqual(
+      expect.arrayContaining(["template", "output", "pdf", "font", "paper", "theme"]),
+    );
+    expect(find("generate").options).not.toContain("photos");
     for (const name of ["validate", "stats"]) expect(find(name).args).toEqual([]);
+  });
+
+  test("generate 解析 --font / --paper / --theme", () => {
+    const matched: CommandMatch[] = [];
+    createCli((match) => matched.push(match)).parse([
+      "bun",
+      "genealogy",
+      "generate",
+      "--font",
+      "f.ttf",
+      "--paper",
+      "B5",
+      "--theme",
+      "classic",
+    ]);
+    expect(matched[0]?.command).toBe("generate");
+    expect(matched[0]?.args).toMatchObject({ font: "f.ttf", paper: "B5", theme: "classic" });
+  });
+
+  test("generate 非法 --paper / --theme 给明确错误与非零退出码", async () => {
+    const paperErrors: string[] = [];
+    const paperCode = await runGenerate(
+      { paper: "B6" },
+      { cwd: "/nonexistent", log: () => {}, error: (message = "") => paperErrors.push(message) },
+    );
+    expect(paperCode).toBe(1);
+    expect(paperErrors.join("\n")).toContain("A4");
+    expect(paperErrors.join("\n")).toContain("B5");
+
+    const themeErrors: string[] = [];
+    const themeCode = await runGenerate(
+      { theme: "neon" },
+      { cwd: "/nonexistent", log: () => {}, error: (message = "") => themeErrors.push(message) },
+    );
+    expect(themeCode).toBe(1);
+    expect(themeErrors.join("\n")).toContain("print");
+    expect(themeErrors.join("\n")).toContain("classic");
   });
 });
 

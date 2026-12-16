@@ -79,6 +79,9 @@ export function createCli(onMatch?: (match: CommandMatch) => void): CAC {
     .option("-t, --template <name>", "已并入融合版世代名录；传值只温和提示")
     .option("-o, --output <dir>", "输出目录，缺省 output")
     .option("-p, --pdf", "同时生成 PDF")
+    .option("--font <path>", "PDF 字体文件（覆盖 [pdf] font）")
+    .option("--paper <A4|B5>", "PDF 纸张：A4 或 B5")
+    .option("--theme <classic|print>", "PDF 配色：classic（朱墨典籍，默认）或 print（黑白打印）")
     .action((options: Args) => on("generate", { ...options }));
 
   cli.command("stats", "项目统计").action(() => on("stats", {}));

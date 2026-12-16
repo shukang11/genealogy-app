@@ -5,10 +5,12 @@
  * `pdf` 走自包含的打印模板。旧的独立 `modern`（D3 世系图）模式已下线，外部仍传
  * 旧模板名时统一回落到融合版，CLI 只做温和提示。
  */
-import type { Family, TemplateRenderer } from "../core";
+import type { Family, PdfRenderOptions, TemplateRenderer } from "../core";
 import { buildFamilyView } from "./family-view";
 import { projectTitle, renderFocusBar, renderGenerationJump, renderPage, renderTopBar } from "./page";
 import { renderPdfTemplate } from "./pdf";
+
+export type { PdfRenderOptions } from "./pdf";
 
 /** 渲染融合版世代名录页面。 */
 export function renderGenerationTemplate(family: Family): string {
@@ -27,8 +29,8 @@ export const renderFusedTemplate = renderGenerationTemplate;
 
 /** 按模板名分派：`pdf` 走打印模板，其余（含旧 `modern`）统一走融合版。 */
 export const templateRenderer: TemplateRenderer = {
-  render(templateName: string, family: Family): string {
-    if (templateName === "pdf") return renderPdfTemplate(family);
+  render(templateName: string, family: Family, options?: Partial<PdfRenderOptions>): string {
+    if (templateName === "pdf") return renderPdfTemplate(family, options);
     return renderGenerationTemplate(family);
   },
 };
