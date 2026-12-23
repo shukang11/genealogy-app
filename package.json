@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Genealogy CLI tool - generate family tree websites from TOML data",
   "bin": {
     "genealogy": "./src/cli/main.ts"

@@ -270,3 +270,8 @@ spec-anchor.local/
 # That directory holds tracked shell state (state.ts, util.ts).
 !packages/web/src/lib/
 !packages/web/src/lib/**
+
+# Private local data and internal agent workspace
+handoff/
+.agents/
+ocr/

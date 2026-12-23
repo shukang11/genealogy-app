@@ -99,7 +99,6 @@ assets/              # 导出站静态资产（唯一真源）：css / js / vend
 tests/               # bun:test：core / cli / renderer
 docs/                # 产品规格（唯一一页 SPEC.md），spec-anchor 可预览
 fixtures/            # 端到端样例项目
-ocr/                 # 谱页 OCR 实验（独立子项目，不参与构建）
 ```
 
 ## 开发
@@ -109,7 +108,7 @@ bun test                       # 全部测试
 bunx tsc --noEmit              # 类型检查
 ```
 
-提交前跑 `bun test`（`.githooks/` 会在提交时自动跑，启用方式见 `AGENTS.md`）。
+提交前请运行 `bun test`（`.githooks/` 提供了提交前自动测试钩子）。
 
 ## 名录交互
 
@@ -127,9 +126,7 @@ bunx tsc --noEmit              # 类型检查
 ## 文档
 
 - `docs/SPEC.md`：产品规格（数据格式、校验、链路、成品契约）
-- `docs/AGENTS.md`：文档写作规则
-- `.agents/notes/`：决策记录
-- `handoff/active.md`：同任务多会话交接
+- `DESIGN.md`：视觉设计规范
 
 ## 许可证
 
